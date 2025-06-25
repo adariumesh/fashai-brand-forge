@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
@@ -67,7 +68,7 @@ const Library = () => {
         id: design.id,
         prompt: design.prompt,
         asset_url: design.asset_url,
-        placements: design.placements,
+        placements: design.placements || [],
         mockups: Array.isArray(design.mockups) ? design.mockups as Array<{placement: string, url: string}> : [],
         created_at: design.created_at
       }));
