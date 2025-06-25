@@ -1,0 +1,101 @@
+
+import { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { onAuthStateChanged, User } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { Header } from '@/components/layout/Header';
+import { BackgroundToggle } from '@/components/refine/BackgroundToggle';
+import { ImagePreview } from '@/components/refine/ImagePreview';
+import { ActionButtons } from '@/components/refine/ActionButtons';
+
+const Refine = () => {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [darkBackground, setDarkBackground] = useState(true);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const { assetUrl, prompt } = location.state || {};
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setUser(user);
+      setLoading(false);
+      if (!user) {
+        navigate('/auth');
+      }
+    });
+
+    return () => unsubscribe();
+  }, [navigate]);
+
+  useEffect(() => {
+    if (!assetUrl) {
+      navigate('/design');
+    }
+  }, [assetUrl, navigate]);
+
+  const handleProceed = () => {
+    navigate('/place', { 
+      state: { 
+        assetUrl, 
+        prompt 
+      } 
+    });
+  };
+
+  const handleRegenerate = () => {
+    navigate('/design');
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-purple-500"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+      <Header user={user} />
+      
+      <div className="container mx-auto px-4 py-12">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-8">
+            <h1 className="text-4xl font-bold text-white mb-4">
+              Perfect Your Design
+            </h1>
+            <p className="text-xl text-gray-300">
+              Review your design on different backgrounds
+            </p>
+            {prompt && (
+              <div className="mt-4 bg-slate-800/50 rounded-lg p-3 border border-purple-800/30">
+                <p className="text-purple-400 text-sm">
+                  <span className="font-semibold">Your prompt:</span> "{prompt}"
+                </p>
+              </div>
+            )}
+          </div>
+
+          <BackgroundToggle 
+            darkBackground={darkBackground}
+            onToggle={setDarkBackground}
+          />
+
+          <ImagePreview 
+            assetUrl={assetUrl}
+            darkBackground={darkBackground}
+          />
+
+          <ActionButtons 
+            onProceed={handleProceed}
+            onRegenerate={handleRegenerate}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Refine;
