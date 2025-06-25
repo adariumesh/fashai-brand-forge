@@ -9,9 +9,9 @@ interface DesignCardProps {
 }
 
 export const DesignCard = ({ design }: DesignCardProps) => {
-  const formatDate = (timestamp: any) => {
-    if (!timestamp) return '';
-    return new Date(timestamp.seconds * 1000).toLocaleDateString();
+  const formatDate = (dateString: string) => {
+    if (!dateString) return '';
+    return new Date(dateString).toLocaleDateString();
   };
 
   return (
@@ -23,7 +23,7 @@ export const DesignCard = ({ design }: DesignCardProps) => {
           </Badge>
           <div className="flex items-center text-gray-400 text-xs">
             <Calendar className="h-3 w-3 mr-1" />
-            {formatDate(design.createdAt)}
+            {formatDate(design.created_at)}
           </div>
         </div>
       </CardHeader>
@@ -31,7 +31,7 @@ export const DesignCard = ({ design }: DesignCardProps) => {
       <CardContent>
         <div className="bg-white rounded-lg p-4 mb-4">
           <img
-            src={design.assetUrl}
+            src={design.asset_url}
             alt="Design"
             className="w-full h-32 object-contain"
           />

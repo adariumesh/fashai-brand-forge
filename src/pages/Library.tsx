@@ -67,10 +67,10 @@ const Library = () => {
       const transformedDesigns = data.map(design => ({
         id: design.id,
         prompt: design.prompt,
-        assetUrl: design.asset_url,
+        asset_url: design.asset_url,
         placements: design.placements,
-        mockups: design.mockups,
-        createdAt: { seconds: new Date(design.created_at).getTime() / 1000 }
+        mockups: design.mockups || [],
+        created_at: design.created_at
       }));
 
       setDesigns(transformedDesigns);
