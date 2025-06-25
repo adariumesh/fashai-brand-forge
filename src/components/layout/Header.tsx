@@ -1,7 +1,6 @@
 
-import { User } from 'firebase/auth';
-import { signOut } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { User } from '@supabase/supabase-js';
+import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { Palette, User as UserIcon, LogOut, Library } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,7 +14,7 @@ export const Header = ({ user }: HeaderProps) => {
 
   const handleSignOut = async () => {
     try {
-      await signOut(auth);
+      await supabase.auth.signOut();
       navigate('/');
     } catch (error) {
       console.error('Error signing out:', error);

@@ -1,9 +1,8 @@
 
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { onAuthStateChanged, User } from 'firebase/auth';
-import { auth, db } from '@/lib/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { User } from '@supabase/supabase-js';
+import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
 import { PlacementControls } from '@/components/place/PlacementControls';
 import { ProductPreview } from '@/components/place/ProductPreview';
@@ -25,15 +24,26 @@ const Place = () => {
   const { assetUrl, prompt } = location.state || {};
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
       setLoading(false);
-      if (!user) {
+      if (!session?.user) {
         navigate('/auth');
       }
     });
 
-    return () => unsubscribe();
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        setUser(session?.user ?? null);
+        if (!session?.user) {
+          navigate('/auth');
+        }
+      }
+    );
+
+    return () => subscription.unsubscribe();
   }, [navigate]);
 
   useEffect(() => {
@@ -88,14 +98,17 @@ const Place = () => {
     setSaving(true);
     
     try {
-      await addDoc(collection(db, 'designs'), {
-        userId: user.uid,
-        prompt,
-        assetUrl,
-        placements: selectedPlacements,
-        mockups,
-        createdAt: new Date(),
-      });
+      const { error } = await supabase
+        .from('designs')
+        .insert({
+          user_id: user.id,
+          prompt,
+          asset_url: assetUrl,
+          placements: selectedPlacements,
+          mockups,
+        });
+
+      if (error) throw error;
 
       toast({
         title: "Design Saved!",
