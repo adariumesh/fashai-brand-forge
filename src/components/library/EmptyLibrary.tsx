@@ -9,23 +9,23 @@ interface EmptyLibraryProps {
 
 export const EmptyLibrary = ({ onCreateNew }: EmptyLibraryProps) => {
   return (
-    <Card className="bg-slate-800/50 border-purple-800/30 max-w-md mx-auto">
+    <Card className="bg-white/80 backdrop-blur-sm border-accent marble-shadow max-w-md mx-auto">
       <CardContent className="p-12 text-center">
-        <div className="bg-purple-600/20 rounded-full p-6 w-24 h-24 mx-auto mb-6 flex items-center justify-center">
-          <Palette className="h-12 w-12 text-purple-400" />
+        <div className="bg-yellow-600/10 rounded-full p-6 w-24 h-24 mx-auto mb-6 flex items-center justify-center">
+          <Palette className="h-12 w-12 text-yellow-600" />
         </div>
         
-        <h3 className="text-xl font-bold text-white mb-2">
+        <h3 className="text-xl font-bold text-slate-800 mb-2">
           No Designs Yet
         </h3>
         
-        <p className="text-gray-300 mb-6">
+        <p className="text-slate-600 mb-6">
           Start creating your first AI-powered design and build your creative library.
         </p>
         
         <Button
           onClick={onCreateNew}
-          className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
+          className="gold-gradient text-slate-800 hover:gold-glow font-semibold"
         >
           <Plus className="h-4 w-4 mr-2" />
           Create Your First Design

@@ -1,94 +1,80 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. */
+/* Promptheos Theme - Divine Creative Tools */
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 0 0% 99.5%; /* Marble white #FEFEFE */
+    --foreground: 0 0% 18%; /* Deep charcoal #2F2F2F */
 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card: 0 0% 99.5%; /* Marble white */
+    --card-foreground: 0 0% 18%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 99.5%;
+    --popover-foreground: 0 0% 18%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 43 96% 56%; /* Gold #FFD700 */
+    --primary-foreground: 0 0% 18%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 240 100% 98%; /* Soft lavender #F8F8FF */
+    --secondary-foreground: 0 0% 18%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 0 0% 96%; /* Pearl gray #F5F5F5 */
+    --muted-foreground: 0 0% 35%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 240 67% 94%; /* Soft lavender #E6E6FA */
+    --accent-foreground: 0 0% 18%;
 
     --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive-foreground: 0 0% 98%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --border: 240 67% 94%;
+    --input: 0 0% 96%;
+    --ring: 43 96% 56%; /* Gold ring */
 
-    --radius: 0.5rem;
+    --radius: 0.75rem;
 
-    --sidebar-background: 0 0% 98%;
-
-    --sidebar-foreground: 240 5.3% 26.1%;
-
-    --sidebar-primary: 240 5.9% 10%;
-
-    --sidebar-primary-foreground: 0 0% 98%;
-
-    --sidebar-accent: 240 4.8% 95.9%;
-
-    --sidebar-accent-foreground: 240 5.9% 10%;
-
-    --sidebar-border: 220 13% 91%;
-
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 0 0% 99.5%;
+    --sidebar-foreground: 0 0% 18%;
+    --sidebar-primary: 43 96% 56%;
+    --sidebar-primary-foreground: 0 0% 18%;
+    --sidebar-accent: 240 67% 94%;
+    --sidebar-accent-foreground: 0 0% 18%;
+    --sidebar-border: 240 67% 94%;
+    --sidebar-ring: 43 96% 56%;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-
+    --background: 0 0% 99.5%;
+    --foreground: 0 0% 18%;
+    --card: 0 0% 99.5%;
+    --card-foreground: 0 0% 18%;
+    --popover: 0 0% 99.5%;
+    --popover-foreground: 0 0% 18%;
+    --primary: 43 96% 56%;
+    --primary-foreground: 0 0% 18%;
+    --secondary: 240 100% 98%;
+    --secondary-foreground: 0 0% 18%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 35%;
+    --accent: 240 67% 94%;
+    --accent-foreground: 0 0% 18%;
     --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 67% 94%;
+    --input: 0 0% 96%;
+    --ring: 43 96% 56%;
+    --sidebar-background: 0 0% 99.5%;
+    --sidebar-foreground: 0 0% 18%;
+    --sidebar-primary: 43 96% 56%;
+    --sidebar-primary-foreground: 0 0% 18%;
+    --sidebar-accent: 240 67% 94%;
+    --sidebar-accent-foreground: 0 0% 18%;
+    --sidebar-border: 240 67% 94%;
+    --sidebar-ring: 43 96% 56%;
   }
 }
 
@@ -99,5 +85,34 @@
 
   body {
     @apply bg-background text-foreground;
+    background-image: 
+      radial-gradient(circle at 20% 80%, rgba(230, 230, 250, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(248, 248, 255, 0.1) 0%, transparent 50%);
+  }
+}
+
+@layer utilities {
+  .marble-gradient {
+    background: linear-gradient(135deg, #FEFEFE 0%, #F8F8FF 50%, #E6E6FA 100%);
+  }
+  
+  .gold-gradient {
+    background: linear-gradient(135deg, #FFD700 0%, #DAA520 100%);
+  }
+  
+  .gold-glow {
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+  }
+  
+  .marble-shadow {
+    box-shadow: 0 4px 20px rgba(47, 47, 47, 0.05), 0 1px 3px rgba(47, 47, 47, 0.1);
+  }
+  
+  .divine-pattern {
+    background-image: 
+      radial-gradient(circle at 50% 50%, rgba(255, 215, 0, 0.05) 0%, transparent 50%),
+      linear-gradient(45deg, rgba(230, 230, 250, 0.1) 25%, transparent 25%),
+      linear-gradient(-45deg, rgba(230, 230, 250, 0.1) 25%, transparent 25%);
+    background-size: 60px 60px, 40px 40px, 40px 40px;
   }
 }

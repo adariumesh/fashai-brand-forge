@@ -22,21 +22,21 @@ export const Header = ({ user }: HeaderProps) => {
   };
 
   return (
-    <header className="border-b border-purple-800/30 bg-slate-900/90 backdrop-blur-sm sticky top-0 z-50">
+    <header className="border-b border-accent bg-white/80 backdrop-blur-sm sticky top-0 z-50 marble-shadow">
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         <div 
           className="flex items-center space-x-2 cursor-pointer" 
           onClick={() => navigate('/')}
         >
-          <Palette className="h-8 w-8 text-purple-400" />
-          <span className="text-2xl font-bold text-white">FashAI</span>
+          <Palette className="h-8 w-8 text-yellow-600" />
+          <span className="text-2xl font-bold text-slate-800">FashAI</span>
         </div>
 
         <nav className="hidden md:flex items-center space-x-8">
-          <a href="#features" className="text-gray-300 hover:text-purple-400 transition-colors">
+          <a href="#features" className="text-slate-600 hover:text-yellow-600 transition-colors">
             Features
           </a>
-          <a href="#how-it-works" className="text-gray-300 hover:text-purple-400 transition-colors">
+          <a href="#how-it-works" className="text-slate-600 hover:text-yellow-600 transition-colors">
             How It Works
           </a>
         </nav>
@@ -48,7 +48,7 @@ export const Header = ({ user }: HeaderProps) => {
                 variant="ghost"
                 size="sm"
                 onClick={() => navigate('/library')}
-                className="text-purple-400 hover:text-purple-300"
+                className="text-yellow-600 hover:text-yellow-700 hover:bg-accent"
               >
                 <Library className="h-4 w-4 mr-2" />
                 Library
@@ -57,12 +57,12 @@ export const Header = ({ user }: HeaderProps) => {
                 variant="ghost"
                 size="sm"
                 onClick={() => navigate('/design')}
-                className="text-purple-400 hover:text-purple-300"
+                className="text-yellow-600 hover:text-yellow-700 hover:bg-accent"
               >
                 <Palette className="h-4 w-4 mr-2" />
                 Create
               </Button>
-              <div className="flex items-center space-x-2 text-gray-300">
+              <div className="flex items-center space-x-2 text-slate-600">
                 <UserIcon className="h-4 w-4" />
                 <span className="text-sm">{user.email}</span>
               </div>
@@ -70,7 +70,7 @@ export const Header = ({ user }: HeaderProps) => {
                 variant="ghost"
                 size="sm"
                 onClick={handleSignOut}
-                className="text-red-400 hover:text-red-300"
+                className="text-red-500 hover:text-red-600 hover:bg-red-50"
               >
                 <LogOut className="h-4 w-4" />
               </Button>
@@ -78,7 +78,7 @@ export const Header = ({ user }: HeaderProps) => {
           ) : (
             <Button
               onClick={() => navigate('/auth')}
-              className="bg-purple-600 hover:bg-purple-700 text-white"
+              className="gold-gradient text-slate-800 hover:gold-glow font-semibold"
             >
               Sign In
             </Button>

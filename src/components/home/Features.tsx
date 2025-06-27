@@ -28,8 +28,8 @@ export const Features = () => {
   return (
     <section id="features" className="container mx-auto px-4 py-20">
       <div className="text-center mb-16">
-        <h2 className="text-4xl font-bold text-white mb-4">Powerful Features</h2>
-        <p className="text-xl text-gray-300 max-w-2xl mx-auto">
+        <h2 className="text-4xl font-bold text-slate-800 mb-4">Powerful Features</h2>
+        <p className="text-xl text-slate-600 max-w-2xl mx-auto">
           Everything you need to create professional apparel designs
         </p>
       </div>
@@ -38,13 +38,13 @@ export const Features = () => {
         {features.map((feature, index) => (
           <div
             key={index}
-            className="bg-slate-800/50 rounded-xl p-6 border border-purple-800/30 hover:border-purple-600/50 transition-all duration-300 hover:transform hover:scale-105"
+            className="bg-white/60 backdrop-blur-sm rounded-xl p-6 border border-accent marble-shadow hover:gold-glow transition-all duration-300 hover:transform hover:scale-105"
           >
-            <div className="bg-purple-600/20 rounded-lg p-3 w-fit mb-4">
-              <feature.icon className="h-6 w-6 text-purple-400" />
+            <div className="bg-yellow-600/10 rounded-lg p-3 w-fit mb-4">
+              <feature.icon className="h-6 w-6 text-yellow-600" />
             </div>
-            <h3 className="text-white font-semibold mb-2">{feature.title}</h3>
-            <p className="text-gray-400 text-sm">{feature.description}</p>
+            <h3 className="text-slate-800 font-semibold mb-2">{feature.title}</h3>
+            <p className="text-slate-600 text-sm">{feature.description}</p>
           </div>
         ))}
       </div>
