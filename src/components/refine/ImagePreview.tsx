@@ -8,7 +8,7 @@ interface ImagePreviewProps {
 
 export const ImagePreview = ({ assetUrl, darkBackground }: ImagePreviewProps) => {
   return (
-    <Card className="bg-slate-800/50 border-purple-800/30 mb-8">
+    <Card className="bg-white/60 backdrop-blur-sm border-accent marble-shadow mb-8">
       <CardContent className="p-8">
         <div 
           className={`
@@ -27,10 +27,10 @@ export const ImagePreview = ({ assetUrl, darkBackground }: ImagePreviewProps) =>
         </div>
         
         <div className="mt-6 text-center">
-          <p className="text-gray-400 text-sm">
+          <p className="text-slate-600 text-sm">
             Your design with transparent background
           </p>
-          <p className="text-purple-400 text-xs mt-1">
+          <p className="text-yellow-600 text-xs mt-1">
             Toggle between light and dark to verify transparency
           </p>
         </div>

@@ -47,7 +47,7 @@ const Auth = () => {
         
         toast({
           title: "Account created!",
-          description: "Welcome to FashAI. You can now start creating designs.",
+          description: "Welcome to Promptheos. You can now start creating designs.",
         });
       }
       navigate('/design');
@@ -63,17 +63,17 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md bg-slate-800/50 border-purple-800/30">
+    <div className="min-h-screen marble-gradient divine-pattern flex items-center justify-center p-4">
+      <Card className="w-full max-w-md bg-white/80 backdrop-blur-sm border-accent marble-shadow">
         <CardHeader className="text-center">
           <div className="flex items-center justify-center mb-4">
-            <Palette className="h-8 w-8 text-purple-400 mr-2" />
-            <span className="text-2xl font-bold text-white">FashAI</span>
+            <Palette className="h-8 w-8 text-yellow-600 mr-2" />
+            <span className="text-2xl font-bold text-slate-800">Promptheos</span>
           </div>
-          <CardTitle className="text-white">
+          <CardTitle className="text-slate-800">
             {isLogin ? 'Welcome Back' : 'Create Account'}
           </CardTitle>
-          <CardDescription className="text-gray-400">
+          <CardDescription className="text-slate-600">
             {isLogin ? 'Sign in to continue creating' : 'Start your creative journey'}
           </CardDescription>
         </CardHeader>
@@ -87,7 +87,7 @@ const Auth = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="bg-slate-700/50 border-purple-800/30 text-white placeholder:text-gray-400"
+                className="bg-white/60 border-accent text-slate-800 placeholder:text-slate-400"
               />
             </div>
             
@@ -98,12 +98,12 @@ const Auth = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="bg-slate-700/50 border-purple-800/30 text-white placeholder:text-gray-400"
+                className="bg-white/60 border-accent text-slate-800 placeholder:text-slate-400"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white"
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-600 hover:text-slate-800"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -111,7 +111,7 @@ const Auth = () => {
             
             <Button
               type="submit"
-              className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
+              className="w-full gold-gradient text-slate-800 hover:gold-glow font-semibold"
               disabled={loading}
             >
               {loading ? 'Loading...' : (isLogin ? 'Sign In' : 'Create Account')}
@@ -121,7 +121,7 @@ const Auth = () => {
           <div className="mt-6 text-center">
             <button
               onClick={() => setIsLogin(!isLogin)}
-              className="text-purple-400 hover:text-purple-300 text-sm"
+              className="text-yellow-600 hover:text-yellow-700 text-sm"
             >
               {isLogin ? "Don't have an account? Sign up" : 'Already have an account? Sign in'}
             </button>

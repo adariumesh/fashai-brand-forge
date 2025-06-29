@@ -29,7 +29,7 @@ export const Header = ({ user }: HeaderProps) => {
           onClick={() => navigate('/')}
         >
           <Palette className="h-8 w-8 text-yellow-600" />
-          <span className="text-2xl font-bold text-slate-800">FashAI</span>
+          <span className="text-2xl font-bold text-slate-800">Promptheos</span>
         </div>
 
         <nav className="hidden md:flex items-center space-x-8">

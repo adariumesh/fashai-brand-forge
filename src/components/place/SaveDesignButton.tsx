@@ -14,7 +14,7 @@ export const SaveDesignButton = ({ onSave, loading, disabled }: SaveDesignButton
       <Button
         onClick={onSave}
         disabled={disabled || loading}
-        className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-8 py-3 text-lg font-semibold"
+        className="gold-gradient text-slate-800 hover:gold-glow px-8 py-3 text-lg font-semibold"
       >
         {loading ? (
           <>

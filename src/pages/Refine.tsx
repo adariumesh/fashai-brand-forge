@@ -61,28 +61,28 @@ const Refine = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-purple-500"></div>
+      <div className="min-h-screen marble-gradient divine-pattern flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-t-4 border-b-4 border-yellow-500"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+    <div className="min-h-screen marble-gradient divine-pattern">
       <Header user={user} />
       
       <div className="container mx-auto px-4 py-12">
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-8">
-            <h1 className="text-4xl font-bold text-white mb-4">
+            <h1 className="text-4xl font-bold text-slate-800 mb-4">
               Perfect Your Design
             </h1>
-            <p className="text-xl text-gray-300">
+            <p className="text-xl text-slate-600">
               Review your design on different backgrounds
             </p>
             {prompt && (
-              <div className="mt-4 bg-slate-800/50 rounded-lg p-3 border border-purple-800/30">
-                <p className="text-purple-400 text-sm">
+              <div className="mt-4 bg-white/60 backdrop-blur-sm rounded-lg p-3 border border-accent marble-shadow">
+                <p className="text-yellow-600 text-sm">
                   <span className="font-semibold">Your prompt:</span> "{prompt}"
                 </p>
               </div>

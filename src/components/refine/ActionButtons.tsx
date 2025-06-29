@@ -13,7 +13,7 @@ export const ActionButtons = ({ onProceed, onRegenerate }: ActionButtonsProps) =
       <Button
         variant="outline"
         onClick={onRegenerate}
-        className="border-purple-600 text-purple-400 hover:bg-purple-600 hover:text-white px-8 py-3"
+        className="border-yellow-600 text-yellow-600 hover:bg-yellow-600 hover:text-slate-800 px-8 py-3"
       >
         <RotateCcw className="h-4 w-4 mr-2" />
         Try Different Prompt
@@ -21,7 +21,7 @@ export const ActionButtons = ({ onProceed, onRegenerate }: ActionButtonsProps) =
       
       <Button
         onClick={onProceed}
-        className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-8 py-3"
+        className="gold-gradient text-slate-800 hover:gold-glow px-8 py-3"
       >
         Proceed to Placement
         <ArrowRight className="h-4 w-4 ml-2" />

@@ -10,7 +10,7 @@ interface BackgroundToggleProps {
 export const BackgroundToggle = ({ darkBackground, onToggle }: BackgroundToggleProps) => {
   return (
     <div className="flex justify-center mb-8">
-      <div className="bg-slate-800/50 rounded-lg p-1 border border-purple-800/30">
+      <div className="bg-white/60 backdrop-blur-sm rounded-lg p-1 border border-accent marble-shadow">
         <div className="flex">
           <Button
             variant={!darkBackground ? "default" : "ghost"}
@@ -18,8 +18,8 @@ export const BackgroundToggle = ({ darkBackground, onToggle }: BackgroundToggleP
             onClick={() => onToggle(false)}
             className={`
               ${!darkBackground 
-                ? "bg-purple-600 text-white" 
-                : "text-gray-400 hover:text-white hover:bg-slate-700/50"
+                ? "gold-gradient text-slate-800" 
+                : "text-slate-600 hover:text-slate-800 hover:bg-accent/50"
               }
             `}
           >
@@ -32,8 +32,8 @@ export const BackgroundToggle = ({ darkBackground, onToggle }: BackgroundToggleP
             onClick={() => onToggle(true)}
             className={`
               ${darkBackground 
-                ? "bg-purple-600 text-white" 
-                : "text-gray-400 hover:text-white hover:bg-slate-700/50"
+                ? "gold-gradient text-slate-800" 
+                : "text-slate-600 hover:text-slate-800 hover:bg-accent/50"
               }
             `}
           >
