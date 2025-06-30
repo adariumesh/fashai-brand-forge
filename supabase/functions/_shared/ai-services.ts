@@ -91,33 +91,40 @@ export class AIImageService {
       throw new Error('Stability AI API key not configured')
     }
 
-    const formData = new FormData()
-    formData.append('text_prompts[0][text]', request.prompt)
-    formData.append('text_prompts[0][weight]', '1')
-    
+    const textPrompts = [{ text: request.prompt, weight: 1 }]
     if (request.negativePrompt) {
-      formData.append('text_prompts[1][text]', request.negativePrompt)
-      formData.append('text_prompts[1][weight]', '-1')
+      textPrompts.push({ text: request.negativePrompt, weight: -1 })
     }
 
-    formData.append('cfg_scale', '7')
-    formData.append('height', (request.height || this.DEFAULT_CONFIG.height).toString())
-    formData.append('width', (request.width || this.DEFAULT_CONFIG.width).toString())
-    formData.append('samples', '1')
-    formData.append('steps', '30')
+    const requestBody = {
+      text_prompts: textPrompts,
+      cfg_scale: 7,
+      height: request.height || this.DEFAULT_CONFIG.height,
+      width: request.width || this.DEFAULT_CONFIG.width,
+      samples: 1,
+      steps: 30
+    }
 
     const response = await fetch('https://api.stability.ai/v1/generation/stable-diffusion-xl-1024-v1-0/text-to-image', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
         'Accept': 'application/json',
       },
-      body: formData
+      body: JSON.stringify(requestBody)
     })
 
     if (!response.ok) {
-      const error = await response.json()
-      throw new Error(`Stability AI error: ${error.message || response.statusText}`)
+      let errorMessage = `Stability AI error: ${response.status} ${response.statusText}`
+      try {
+        const error = await response.json()
+        errorMessage = `Stability AI error: ${error.message || error.name || errorMessage}`
+      } catch (parseError) {
+        const errorText = await response.text()
+        errorMessage = `Stability AI error: ${response.status} - ${errorText}`
+      }
+      throw new Error(errorMessage)
     }
 
     const data = await response.json()
