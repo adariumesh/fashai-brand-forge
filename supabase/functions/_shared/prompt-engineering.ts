@@ -16,6 +16,37 @@ export class PromptEngineer {
     const words = prompt.split(' ').slice(0, 4)
     return words.map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
   }
+
+  /**
+   * Generate negative prompt to avoid backgrounds and unwanted elements
+   */
+  static generateNegativePrompt(): string {
+    return [
+      "background",
+      "solid color background", 
+      "colored background",
+      "white background",
+      "black background",
+      "gradient background",
+      "textured background",
+      "pattern background",
+      "landscape",
+      "scenery",
+      "environment",
+      "room",
+      "wall",
+      "floor",
+      "surface",
+      "context",
+      "setting",
+      "backdrop",
+      "frame",
+      "border",
+      "low quality",
+      "blurry",
+      "pixelated"
+    ].join(', ')
+  }
   
   /**
    * Enhances user prompt with t-shirt design best practices
@@ -26,6 +57,9 @@ export class PromptEngineer {
     // Base requirements for t-shirt designs
     const baseRequirements = [
       "transparent background",
+      "no background",
+      "isolated on transparent",
+      "cutout style",
       "high contrast",
       "print-ready",
       "300 DPI resolution",
@@ -68,6 +102,8 @@ export class PromptEngineer {
     const enhancedPrompt = `
 Create a ${style} t-shirt design: ${userPrompt}
 
+CRITICAL: This design is for print-on-demand t-shirts. The design MUST be isolated on a completely transparent background with NO visible background elements.
+
 Design Requirements:
 - ${baseRequirements.join(', ')}
 - ${styleEnhancements[style]}
@@ -76,17 +112,19 @@ Design Requirements:
 - ${moodTones[mood]} aesthetic
 
 Technical Specifications:
-- Format: PNG with transparent background
+- Format: PNG with transparent/no background (crucial for POD)
 - Dimensions: 4000x4000 pixels minimum
 - Color mode: RGB
 - Style: Vector-like clarity, suitable for screen printing
-- Composition: Centered, leaving margin for placement flexibility
+- Composition: Centered, isolated design element only
+- Background: Completely transparent (alpha channel)
 
-Quality Standards:
-- Professional t-shirt design quality
-- Ready for commercial printing
+POD Requirements:
+- Design element only, no background scenery
+- Clean cutout style for professional printing
+- High contrast against any fabric color
+- Ready for commercial t-shirt printing
 - Scalable from small to large shirt sizes
-- High visual impact when worn
     `.trim()
 
     return enhancedPrompt

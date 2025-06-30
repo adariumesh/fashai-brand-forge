@@ -97,9 +97,11 @@ serve(async (req) => {
 
     if (availableServices.length > 0) {
       try {
-        // Generate image with AI service using enhanced prompt
+        // Generate image with AI service using enhanced prompt and negative prompt
+        const negativePrompt = PromptEngineer.generateNegativePrompt()
         const aiResult = await AIImageService.generateImage({
           prompt: enhancedPrompt,
+          negativePrompt: negativePrompt,
           width: 1024,
           height: 1024,
           quality: 'hd'
