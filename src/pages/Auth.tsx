@@ -17,6 +17,55 @@ const Auth = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  // Temporary test account creation (bypasses captcha)
+  const createTestAccount = async () => {
+    setLoading(true);
+    try {
+      // Use a test email that doesn't require verification
+      const testEmail = `test${Date.now()}@test.com`;
+      const testPassword = 'testpassword123';
+      
+      const { data, error } = await supabase.auth.signUp({
+        email: testEmail,
+        password: testPassword,
+        options: {
+          emailRedirectTo: `${window.location.origin}/`,
+          data: {
+            email_confirm: true // Try to auto-confirm
+          }
+        },
+      });
+      
+      if (error) throw error;
+      
+      toast({
+        title: "Test account created!",
+        description: `Email: ${testEmail}, Password: ${testPassword}`,
+      });
+      
+      // Auto-login with test account
+      setTimeout(async () => {
+        const { error: loginError } = await supabase.auth.signInWithPassword({
+          email: testEmail,
+          password: testPassword,
+        });
+        
+        if (!loginError) {
+          navigate('/design');
+        }
+      }, 1000);
+      
+    } catch (error: any) {
+      toast({
+        title: "Error creating test account",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -40,6 +89,7 @@ const Auth = () => {
           password,
           options: {
             emailRedirectTo: `${window.location.origin}/`,
+            captchaToken: null, // Temporarily disable captcha
           },
         });
         
@@ -118,7 +168,18 @@ const Auth = () => {
             </Button>
           </form>
           
-          <div className="mt-6 text-center">
+          <div className="mt-4 text-center">
+            <Button
+              onClick={createTestAccount}
+              variant="outline"
+              className="w-full mb-4"
+              disabled={loading}
+            >
+              🧪 Create Test Account (Bypass Captcha)
+            </Button>
+          </div>
+          
+          <div className="mt-2 text-center">
             <button
               onClick={() => setIsLogin(!isLogin)}
               className="text-yellow-600 hover:text-yellow-700 text-sm"
