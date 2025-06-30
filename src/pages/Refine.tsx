@@ -15,7 +15,7 @@ const Refine = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const { assetUrl, prompt } = location.state || {};
+  const { assetUrl, prompt, designAnalysis, enhancedPrompt } = location.state || {};
 
   useEffect(() => {
     // Get initial session
@@ -50,7 +50,9 @@ const Refine = () => {
     navigate('/place', { 
       state: { 
         assetUrl, 
-        prompt 
+        prompt,
+        designAnalysis,
+        enhancedPrompt
       } 
     });
   };

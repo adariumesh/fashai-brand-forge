@@ -11,6 +11,7 @@ import Refine from "./pages/Refine";
 import Place from "./pages/Place";
 import Library from "./pages/Library";
 import NotFound from "./pages/NotFound";
+import DevTesting from "./pages/DevTesting";
 
 const queryClient = new QueryClient();
 
@@ -27,6 +28,7 @@ const App = () => (
           <Route path="/refine" element={<Refine />} />
           <Route path="/place" element={<Place />} />
           <Route path="/library" element={<Library />} />
+          <Route path="/dev-testing" element={<DevTesting />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

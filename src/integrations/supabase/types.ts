@@ -11,32 +11,145 @@ export type Database = {
     Tables: {
       designs: {
         Row: {
+          ai_metadata: Json | null
           asset_url: string
+          cost_estimate: number | null
           created_at: string
+          description: string | null
+          design_metadata: Json | null
           id: string
+          last_viewed_at: string | null
           mockups: Json | null
           placements: string[]
           prompt: string
+          published_at: string | null
+          status: string
+          tags: string[]
+          title: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
+          ai_metadata?: Json | null
           asset_url: string
+          cost_estimate?: number | null
           created_at?: string
+          description?: string | null
+          design_metadata?: Json | null
           id?: string
+          last_viewed_at?: string | null
           mockups?: Json | null
           placements?: string[]
           prompt: string
+          published_at?: string | null
+          status?: string
+          tags?: string[]
+          title?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          ai_metadata?: Json | null
+          asset_url?: string
+          cost_estimate?: number | null
+          created_at?: string
+          description?: string | null
+          design_metadata?: Json | null
+          id?: string
+          last_viewed_at?: string | null
+          mockups?: Json | null
+          placements?: string[]
+          prompt?: string
+          published_at?: string | null
+          status?: string
+          tags?: string[]
+          title?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      design_versions: {
+        Row: {
+          ai_metadata: Json | null
+          asset_url: string
+          created_at: string
+          design_id: string
+          design_metadata: Json | null
+          id: string
+          mockups: Json | null
+          placements: string[]
+          prompt: string
+          version_number: number
+        }
+        Insert: {
+          ai_metadata?: Json | null
+          asset_url: string
+          created_at?: string
+          design_id: string
+          design_metadata?: Json | null
+          id?: string
+          mockups?: Json | null
+          placements?: string[]
+          prompt: string
+          version_number?: number
+        }
+        Update: {
+          ai_metadata?: Json | null
           asset_url?: string
           created_at?: string
+          design_id?: string
+          design_metadata?: Json | null
           id?: string
           mockups?: Json | null
           placements?: string[]
           prompt?: string
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "design_versions_design_id_fkey"
+            columns: ["design_id"]
+            isOneToOne: false
+            referencedRelation: "designs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_preferences: {
+        Row: {
+          auto_save_drafts: boolean | null
+          auto_save_interval: number | null
+          created_at: string
+          default_product_id: string | null
+          design_preferences: Json | null
+          id: string
+          notification_preferences: Json | null
+          preferred_placements: string[] | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          auto_save_drafts?: boolean | null
+          auto_save_interval?: number | null
+          created_at?: string
+          default_product_id?: string | null
+          design_preferences?: Json | null
+          id?: string
+          notification_preferences?: Json | null
+          preferred_placements?: string[] | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auto_save_drafts?: boolean | null
+          auto_save_interval?: number | null
+          created_at?: string
+          default_product_id?: string | null
+          design_preferences?: Json | null
+          id?: string
+          notification_preferences?: Json | null
+          preferred_placements?: string[] | null
           updated_at?: string
           user_id?: string
         }

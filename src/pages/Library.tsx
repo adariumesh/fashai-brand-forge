@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
 import { DesignGrid } from '@/components/library/DesignGrid';
 import { EmptyLibrary } from '@/components/library/EmptyLibrary';
+import { DraftManager } from '@/components/library/DraftManager';
 
 export interface Design {
   id: string;
@@ -102,11 +103,22 @@ const Library = () => {
             </p>
           </div>
 
-          {designs.length > 0 ? (
-            <DesignGrid designs={designs} />
-          ) : (
-            <EmptyLibrary onCreateNew={() => navigate('/design')} />
-          )}
+          <DraftManager 
+            onLoadDraft={(draft) => {
+              // Navigate to design page with draft data
+              navigate('/design', { 
+                state: { 
+                  loadDraft: true,
+                  draftId: draft.id,
+                  prompt: draft.prompt,
+                  assetUrl: draft.asset_url,
+                  designAnalysis: draft.ai_metadata?.prompt_analysis,
+                  enhancedPrompt: draft.ai_metadata?.enhanced_prompt
+                }
+              })
+            }}
+            onCreateNew={() => navigate('/design')}
+          />
         </div>
       </div>
     </div>

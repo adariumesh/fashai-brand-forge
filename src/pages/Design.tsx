@@ -6,11 +6,15 @@ import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
 import { PromptForm } from '@/components/design/PromptForm';
 import { LoadingState } from '@/components/design/LoadingState';
+import { DesignInsights } from '@/components/design/DesignInsights';
+import { apiClient, CreateAssetResponse } from '@/lib/api';
+import { Button } from '@/components/ui/button';
 
 const Design = () => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [designResult, setDesignResult] = useState<CreateAssetResponse | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -38,32 +42,31 @@ const Design = () => {
 
   const handlePromptSubmit = async (prompt: string) => {
     setIsGenerating(true);
+    setDesignResult(null);
     
     try {
-      // Call Agent 1: Asset Agent
-      const response = await fetch('/api/agent/create-asset', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ prompt }),
-      });
-
-      const result = await response.json();
+      // Call Asset Agent via Supabase Edge Function
+      const result = await apiClient.createAsset(prompt);
+      setDesignResult(result);
       
-      if (result.asset_url) {
-        // Navigate to refine page with the asset URL
-        navigate('/refine', { 
-          state: { 
-            assetUrl: result.asset_url, 
-            prompt 
-          } 
-        });
-      }
+      console.log('Design generation result:', result);
     } catch (error) {
       console.error('Error generating asset:', error);
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleProceedToRefine = () => {
+    if (designResult) {
+      navigate('/refine', { 
+        state: { 
+          assetUrl: designResult.asset_url, 
+          prompt: designResult.original_prompt,
+          designAnalysis: designResult.design_analysis,
+          enhancedPrompt: designResult.enhanced_prompt
+        } 
+      });
     }
   };
 
@@ -82,6 +85,45 @@ const Design = () => {
       <div className="container mx-auto px-4 py-12">
         {isGenerating ? (
           <LoadingState />
+        ) : designResult ? (
+          <div className="max-w-4xl mx-auto space-y-6">
+            <div className="text-center">
+              <h2 className="text-3xl font-bold text-slate-800 mb-4">Design Generated!</h2>
+              <div className="bg-white/60 backdrop-blur-sm rounded-lg p-6 marble-shadow">
+                <img 
+                  src={designResult.asset_url} 
+                  alt="Generated design"
+                  className="max-w-md mx-auto rounded-lg shadow-lg"
+                />
+              </div>
+            </div>
+            
+            {designResult.design_analysis && (
+              <DesignInsights 
+                analysis={designResult.design_analysis}
+                originalPrompt={designResult.original_prompt}
+                enhancedPrompt={designResult.enhanced_prompt}
+                aiService={designResult.ai_service}
+              />
+            )}
+            
+            <div className="flex gap-4 justify-center">
+              <Button 
+                onClick={() => setDesignResult(null)}
+                variant="outline"
+                size="lg"
+              >
+                Generate Another
+              </Button>
+              <Button 
+                onClick={handleProceedToRefine}
+                size="lg"
+                className="bg-yellow-500 hover:bg-yellow-600 text-white"
+              >
+                Proceed to Refine
+              </Button>
+            </div>
+          </div>
         ) : (
           <PromptForm onSubmit={handlePromptSubmit} />
         )}

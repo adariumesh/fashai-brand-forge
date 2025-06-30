@@ -8,6 +8,7 @@ import { PlacementControls } from '@/components/place/PlacementControls';
 import { ProductPreview } from '@/components/place/ProductPreview';
 import { SaveDesignButton } from '@/components/place/SaveDesignButton';
 import { useToast } from '@/hooks/use-toast';
+import { apiClient } from '@/lib/api';
 
 const Place = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -21,7 +22,7 @@ const Place = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const { assetUrl, prompt } = location.state || {};
+  const { assetUrl, prompt, designAnalysis, enhancedPrompt } = location.state || {};
 
   useEffect(() => {
     // Get initial session
@@ -62,20 +63,17 @@ const Place = () => {
     setGeneratingMockups(true);
     
     try {
-      // Call Agent 2: Publishing Agent
-      const response = await fetch('/api/agent/create-publication', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 
-          asset_url: assetUrl,
-          product_id: 'default-tshirt',
-          placements: selectedPlacements
-        }),
-      });
-
-      const result = await response.json();
+      // Call Publication Agent via Supabase Edge Function with design analysis
+      const result = await apiClient.createPublication(
+        assetUrl, 
+        'basic-tshirt', 
+        selectedPlacements,
+        {
+          design_analysis: designAnalysis,
+          product_color: '#ffffff',
+          style: '3d'
+        }
+      );
       
       if (result.mockups) {
         setMockups(result.mockups);
@@ -161,6 +159,7 @@ const Place = () => {
           <PlacementControls 
             selectedPlacements={selectedPlacements}
             onPlacementChange={setSelectedPlacements}
+            designAnalysis={designAnalysis}
           />
 
           <ProductPreview 
