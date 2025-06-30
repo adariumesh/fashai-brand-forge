@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Promptheos AI System</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .container { background: #f5f5f5; padding: 20px; border-radius: 10px; margin: 10px 0; }
+        button { background: #4F46E5; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #3730A3; }
+        .result { background: white; padding: 15px; border-radius: 5px; margin: 10px 0; }
+        .status { font-weight: bold; color: #059669; }
+        .error { color: #DC2626; }
+        input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; }
+        img { max-width: 300px; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <h1>🎨 Promptheos AI T-Shirt Design System Test</h1>
+    
+    <div class="container">
+        <h2>1. System Health Check</h2>
+        <button onclick="checkHealth()">Check System Status</button>
+        <div id="health-result" class="result"></div>
+    </div>
+
+    <div class="container">
+        <h2>2. AI Design Generation</h2>
+        <input id="prompt" placeholder="Enter design prompt (e.g., 'minimalist cat logo')" value="minimalist mountain logo design">
+        <br>
+        <button onclick="generateDesign(false)">Generate Real Design (Stability AI)</button>
+        <button onclick="generateDesign(true)">Generate Mock Design (Free)</button>
+        <div id="design-result" class="result"></div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://nfqvhexieeqbrounrswl.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5mcXZoZXhpZWVxYnJvdW5yc3dsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTA4NTc5NDgsImV4cCI6MjA2NjQzMzk0OH0.mityf29pTAkrLkYmJrFBwols1t8_XhBbsa7bwI0DhrA';
+
+        async function checkHealth() {
+            const result = document.getElementById('health-result');
+            result.innerHTML = '⏳ Checking system health...';
+            
+            try {
+                const response = await fetch(`${SUPABASE_URL}/functions/v1/health-check/status`, {
+                    headers: {
+                        'Authorization': `Bearer ${SUPABASE_KEY}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                result.innerHTML = `
+                    <div class="status">✅ System Status: ${data.status}</div>
+                    <p><strong>Stability AI:</strong> ${data.services?.ai_stability?.status || 'Unknown'}</p>
+                    <p><strong>Storage:</strong> ${data.services?.storage?.status || 'Unknown'}</p>
+                    <p><strong>AI Services Enabled:</strong> ${data.summary?.ai_services?.enabled || 0}</p>
+                    <p><strong>Preferred Service:</strong> ${data.summary?.ai_services?.preferred || 'None'}</p>
+                `;
+            } catch (error) {
+                result.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            }
+        }
+
+        async function generateDesign(mock = false) {
+            const prompt = document.getElementById('prompt').value;
+            const result = document.getElementById('design-result');
+            
+            if (!prompt) {
+                alert('Please enter a design prompt');
+                return;
+            }
+            
+            result.innerHTML = mock ? 
+                '⏳ Generating mock design...' : 
+                '⏳ Generating real design with Stability AI... (this may take 15-30 seconds)';
+            
+            try {
+                const response = await fetch(`${SUPABASE_URL}/functions/v1/create-asset`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${SUPABASE_KEY}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        mock: mock
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                result.innerHTML = `
+                    <div class="status">✅ Design Generated!</div>
+                    <p><strong>Service:</strong> ${data.service_used}</p>
+                    <p><strong>Enhanced Prompt:</strong> ${data.enhanced_prompt}</p>
+                    ${data.asset_url ? `<br><img src="${data.asset_url}" alt="Generated Design">` : ''}
+                    <p><strong>Style Analysis:</strong> ${data.design_analysis?.style || 'N/A'}</p>
+                `;
+            } catch (error) {
+                result.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            }
+        }
+
+        // Auto-check health on load
+        window.onload = () => checkHealth();
+    </script>
+</body>
+</html>

@@ -7,6 +7,17 @@ schemas = ["public", "graphql_public"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
-[functions]
-enabled = true
+[db]
 port = 54322
+
+[functions.create-asset]
+verify_jwt = true
+
+[functions.create-publication]  
+verify_jwt = true
+
+[functions.health-check]
+verify_jwt = false
+
+[functions.workflow-test]
+verify_jwt = true
