@@ -17,6 +17,52 @@ export interface CreateAssetResponse {
   message?: string
 }
 
+export interface CreateOrderRequest {
+  designId: string
+  productSelection: {
+    productId: string
+    variants: Array<{
+      size: string
+      color: string
+      quantity: number
+    }>
+  }
+  customerInfo: {
+    firstName: string
+    lastName: string
+    email: string
+    phone?: string
+  }
+  shippingAddress: {
+    firstName: string
+    lastName: string
+    email: string
+    phone?: string
+    country: string
+    region: string
+    address1: string
+    address2?: string
+    city: string
+    zip: string
+  }
+  paymentInfo: {
+    stripePaymentIntentId?: string
+    paymentMethod: 'stripe' | 'test'
+    totalAmount: number
+  }
+}
+
+export interface OrderResponse {
+  orderId: string
+  printifyOrderId: string
+  status: string
+  trackingNumber?: string
+  estimatedDelivery?: string
+  orderSummary: any
+  fulfillment: any
+  nextSteps: any
+}
+
 export const apiClient = {
   async createAsset(prompt: string, options?: {
     style?: string
@@ -60,6 +106,34 @@ export const apiClient = {
     
     if (error) {
       throw new Error(`Publication creation failed: ${error.message}`)
+    }
+    
+    return data
+  },
+
+  async createOrder(orderRequest: CreateOrderRequest): Promise<OrderResponse> {
+    const { data, error } = await supabase.functions.invoke('create-order', {
+      body: orderRequest
+    })
+    
+    if (error) {
+      throw new Error(`Order creation failed: ${error.message}`)
+    }
+    
+    return data as OrderResponse
+  },
+
+  async trackOrder(params: {
+    orderId?: string
+    printifyOrderId?: string
+    trackingNumber?: string
+  }) {
+    const { data, error } = await supabase.functions.invoke('track-order', {
+      body: params
+    })
+    
+    if (error) {
+      throw new Error(`Order tracking failed: ${error.message}`)
     }
     
     return data
