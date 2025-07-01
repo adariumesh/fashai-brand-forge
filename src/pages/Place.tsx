@@ -7,6 +7,7 @@ import { Header } from '@/components/layout/Header';
 import { PlacementControls } from '@/components/place/PlacementControls';
 import { ProductPreview } from '@/components/place/ProductPreview';
 import { SaveDesignButton } from '@/components/place/SaveDesignButton';
+import { PublishButton } from '@/components/design/PublishButton';
 import { useToast } from '@/hooks/use-toast';
 import { apiClient } from '@/lib/api';
 
@@ -185,12 +186,21 @@ const Place = () => {
             selectedPlacements={selectedPlacements}
           />
 
-          <div className="flex gap-4 justify-center">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <SaveDesignButton 
               onSave={handleSaveDesign}
               loading={saving}
               disabled={mockups.length === 0}
             />
+            
+            {mockups.length > 0 && (
+              <PublishButton
+                designId={prompt} // This should be the actual design ID
+                designTitle={`Design from "${prompt?.slice(0, 30)}..."`}
+                designPrompt={prompt}
+                assetUrl={assetUrl}
+              />
+            )}
             
             {mockups.length > 0 && mockups[0]?.processing_info?.service_used === 'printify' && (
               <button
@@ -200,7 +210,7 @@ const Place = () => {
                     description: "Printify integration complete. Order processing will be implemented next.",
                   });
                 }}
-                className="px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition-colors"
+                className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors"
               >
                 Proceed to Order
               </button>
