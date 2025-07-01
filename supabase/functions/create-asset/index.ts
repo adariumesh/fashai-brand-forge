@@ -116,7 +116,7 @@ serve(async (req) => {
           prompt: enhancedPrompt,
           negativePrompt: negativePrompt,
           width: 1024,
-          height: 1024,
+          height: 1280, // Rectangular for t-shirt alignment
           quality: 'hd'
         })
 
@@ -143,6 +143,7 @@ serve(async (req) => {
             }
             
             console.log(`✅ Background removed with ${backgroundRemovalResult.service} (${backgroundRemovalResult.processingTime}ms)`)
+            console.log('Background removal result URL:', backgroundRemovalResult.processedImageUrl)
           } catch (bgError) {
             console.warn('Background removal failed:', bgError.message)
             // Continue with original image if background removal fails

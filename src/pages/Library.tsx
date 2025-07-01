@@ -64,8 +64,12 @@ const Library = () => {
 
       if (error) throw error;
 
-      // Transform the data to match the expected format
-      const transformedDesigns: Design[] = data.map(design => ({
+      // Remove duplicates and transform data
+      const uniqueDesigns = data.filter((design, index, self) => 
+        index === self.findIndex(d => d.asset_url === design.asset_url && d.prompt === design.prompt)
+      );
+      
+      const transformedDesigns: Design[] = uniqueDesigns.map(design => ({
         id: design.id,
         prompt: design.prompt,
         asset_url: design.asset_url,

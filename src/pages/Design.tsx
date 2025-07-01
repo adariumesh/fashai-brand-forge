@@ -9,6 +9,7 @@ import { LoadingState } from '@/components/design/LoadingState';
 import { DesignInsights } from '@/components/design/DesignInsights';
 import { apiClient, CreateAssetResponse } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 const Design = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -16,6 +17,7 @@ const Design = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [designResult, setDesignResult] = useState<CreateAssetResponse | null>(null);
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   useEffect(() => {
     // Get initial session
@@ -52,6 +54,11 @@ const Design = () => {
       console.log('Design generation result:', result);
     } catch (error) {
       console.error('Error generating asset:', error);
+      toast({
+        title: "Generation Failed",
+        description: "Failed to generate design. Please try again with a different prompt.",
+        variant: "destructive",
+      });
     } finally {
       setIsGenerating(false);
     }
