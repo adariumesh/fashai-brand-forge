@@ -14,7 +14,24 @@ const Place = () => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedPlacements, setSelectedPlacements] = useState<string[]>(['front']);
-  const [mockups, setMockups] = useState<Array<{placement: string, url: string}>>([]);
+  const [mockups, setMockups] = useState<Array<{
+    placement: string;
+    mockupUrl: string;
+    productView: string;
+    printifyProductId: string;
+    printifyPlacementId: string;
+    variants: Array<{
+      id: string;
+      title: string;
+      price: number;
+      mockupUrl: string;
+    }>;
+    processing_info: {
+      service_used: string;
+      processing_time: number;
+      cost: number;
+    };
+  }>>([]);
   const [generatingMockups, setGeneratingMockups] = useState(false);
   const [saving, setSaving] = useState(false);
   
@@ -168,11 +185,27 @@ const Place = () => {
             selectedPlacements={selectedPlacements}
           />
 
-          <SaveDesignButton 
-            onSave={handleSaveDesign}
-            loading={saving}
-            disabled={mockups.length === 0}
-          />
+          <div className="flex gap-4 justify-center">
+            <SaveDesignButton 
+              onSave={handleSaveDesign}
+              loading={saving}
+              disabled={mockups.length === 0}
+            />
+            
+            {mockups.length > 0 && mockups[0]?.processing_info?.service_used === 'printify' && (
+              <button
+                onClick={() => {
+                  toast({
+                    title: "POD Integration Ready!",
+                    description: "Printify integration complete. Order processing will be implemented next.",
+                  });
+                }}
+                className="px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition-colors"
+              >
+                Proceed to Order
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

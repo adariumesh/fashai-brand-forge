@@ -2,8 +2,27 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2 } from 'lucide-react';
 
+interface MockupResult {
+  placement: string;
+  mockupUrl: string;
+  productView: string;
+  printifyProductId: string;
+  printifyPlacementId: string;
+  variants: Array<{
+    id: string;
+    title: string;
+    price: number;
+    mockupUrl: string;
+  }>;
+  processing_info: {
+    service_used: string;
+    processing_time: number;
+    cost: number;
+  };
+}
+
 interface ProductPreviewProps {
-  mockups: Array<{placement: string, url: string}>;
+  mockups: MockupResult[];
   loading: boolean;
   selectedPlacements: string[];
 }
@@ -44,14 +63,24 @@ export const ProductPreview = ({ mockups, loading, selectedPlacements }: Product
               <div key={index} className="text-center">
                 <div className="bg-white rounded-lg p-6 mb-4">
                   <img
-                    src={mockup.url}
+                    src={mockup.mockupUrl}
                     alt={`${mockup.placement} placement`}
                     className="w-full max-w-64 mx-auto object-contain"
                   />
                 </div>
-                <h4 className="text-white font-semibold capitalize">
-                  {mockup.placement} Placement
-                </h4>
+                <div className="space-y-2">
+                  <h4 className="text-white font-semibold capitalize">
+                    {mockup.placement} Placement
+                  </h4>
+                  <p className="text-gray-400 text-sm">
+                    {mockup.productView} view
+                  </p>
+                  {mockup.processing_info.service_used === 'printify' && (
+                    <div className="text-green-400 text-xs">
+                      ✅ Printify Ready • {mockup.variants.length} variants
+                    </div>
+                  )}
+                </div>
               </div>
             ))}
           </div>
