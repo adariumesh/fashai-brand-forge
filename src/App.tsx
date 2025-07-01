@@ -10,6 +10,7 @@ import Design from "./pages/Design";
 import Refine from "./pages/Refine";
 import Place from "./pages/Place";
 import Library from "./pages/Library";
+import Catalog from "./pages/Catalog";
 import NotFound from "./pages/NotFound";
 import DevTesting from "./pages/DevTesting";
 
@@ -28,6 +29,7 @@ const App = () => (
           <Route path="/refine" element={<Refine />} />
           <Route path="/place" element={<Place />} />
           <Route path="/library" element={<Library />} />
+          <Route path="/catalog" element={<Catalog />} />
           <Route path="/dev-testing" element={<DevTesting />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

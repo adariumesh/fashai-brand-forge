@@ -2,7 +2,7 @@
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
-import { Palette, User as UserIcon, LogOut, Library } from 'lucide-react';
+import { Palette, User as UserIcon, LogOut, Library, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface HeaderProps {
@@ -33,6 +33,12 @@ export const Header = ({ user }: HeaderProps) => {
         </div>
 
         <nav className="hidden md:flex items-center space-x-8">
+          <button 
+            onClick={() => navigate('/catalog')}
+            className="text-slate-600 hover:text-yellow-600 transition-colors"
+          >
+            Products
+          </button>
           <a href="#features" className="text-slate-600 hover:text-yellow-600 transition-colors">
             Features
           </a>
@@ -44,6 +50,15 @@ export const Header = ({ user }: HeaderProps) => {
         <div className="flex items-center space-x-4">
           {user ? (
             <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate('/catalog')}
+                className="text-yellow-600 hover:text-yellow-700 hover:bg-accent"
+              >
+                <Package className="h-4 w-4 mr-2" />
+                Catalog
+              </Button>
               <Button
                 variant="ghost"
                 size="sm"
