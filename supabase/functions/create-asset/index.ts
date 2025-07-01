@@ -6,6 +6,7 @@ import { PromptEngineer, DesignPromptConfig } from '../_shared/prompt-engineerin
 import { AIImageService } from '../_shared/ai-services.ts'
 import { StorageService } from '../_shared/storage-service.ts'
 import { DraftService } from '../_shared/draft-service.ts'
+import { BackgroundRemovalService } from '../_shared/background-removal.ts'
 
 interface CreateAssetRequest {
   prompt: string
@@ -18,6 +19,8 @@ interface CreateAssetRequest {
   draftId?: string
   title?: string
   description?: string
+  removeBackground?: boolean // POD-ready transparent background
+  mock?: boolean // For testing without consuming API credits
 }
 
 serve(async (req) => {
@@ -47,7 +50,9 @@ serve(async (req) => {
       saveAsDraft = true,
       draftId,
       title,
-      description
+      description,
+      removeBackground = true, // Default to true for POD
+      mock = false
     } = requestBody
 
     // Initialize services
@@ -95,7 +100,15 @@ serve(async (req) => {
     let aiResponse: any = null
     let storedAssetUrl: string | null = null
 
-    if (availableServices.length > 0) {
+    if (mock) {
+      // Mock mode - return placeholder without consuming API credits
+      asset_url = `https://via.placeholder.com/1024x1024/4F46E5/FFFFFF?text=${encodeURIComponent(prompt.slice(0, 20))}`
+      aiResponse = {
+        service: 'mock',
+        mock: true,
+        background_removal: removeBackground ? { service: 'mock', cost: 0 } : null
+      }
+    } else if (availableServices.length > 0) {
       try {
         // Generate image with AI service using enhanced prompt and negative prompt
         const negativePrompt = PromptEngineer.generateNegativePrompt()
@@ -109,7 +122,39 @@ serve(async (req) => {
 
         asset_url = aiResult.url
         
-        // Save the generated image to Supabase Storage
+        // Remove background for POD if requested
+        let backgroundRemovalResponse: any = null
+        if (removeBackground && !mock) {
+          try {
+            console.log('Removing background for POD compliance...')
+            const backgroundRemovalResult = await BackgroundRemovalService.removeBackground({
+              imageUrl: aiResult.url,
+              format: 'png',
+              size: 'full'
+            })
+            
+            asset_url = backgroundRemovalResult.processedImageUrl
+            backgroundRemovalResponse = {
+              service: backgroundRemovalResult.service,
+              processingTime: backgroundRemovalResult.processingTime,
+              cost: backgroundRemovalResult.cost,
+              originalSize: backgroundRemovalResult.originalSize,
+              processedSize: backgroundRemovalResult.processedSize
+            }
+            
+            console.log(`✅ Background removed with ${backgroundRemovalResult.service} (${backgroundRemovalResult.processingTime}ms)`)
+          } catch (bgError) {
+            console.warn('Background removal failed:', bgError.message)
+            // Continue with original image if background removal fails
+            backgroundRemovalResponse = { 
+              error: bgError.message, 
+              fallback: true,
+              available_services: BackgroundRemovalService.getAvailableServices()
+            }
+          }
+        }
+        
+        // Save the processed image to Supabase Storage
         try {
           const filename = `design-${Date.now()}.png`
           const uploadResult = await storageService.saveExternalImage(
@@ -129,7 +174,8 @@ serve(async (req) => {
           service: aiResult.service,
           requestId: aiResult.requestId,
           dimensions: { width: aiResult.width, height: aiResult.height },
-          stored_url: storedAssetUrl
+          stored_url: storedAssetUrl,
+          background_removal: backgroundRemovalResponse
         }
         
         console.log('AI image generated successfully:', aiResult.service)

@@ -53,6 +53,9 @@ export class ConfigManager {
     // Mockup services configuration
     this.loadMockupServiceConfigs()
 
+    // Background removal services configuration
+    this.loadBackgroundRemovalConfigs()
+
     // Storage configuration
     this.loadStorageConfig()
 
@@ -155,6 +158,53 @@ export class ConfigManager {
     this.config.set('mockupServices', mockupServices)
   }
 
+  private loadBackgroundRemovalConfigs() {
+    const backgroundRemovalServices = {
+      removebg: {
+        name: 'Remove.bg',
+        enabled: !!Deno.env.get('REMOVEBG_API_KEY'),
+        apiKey: Deno.env.get('REMOVEBG_API_KEY'),
+        baseUrl: 'https://api.remove.bg/v1.0',
+        priority: 1,
+        cost: 0.20,
+        rateLimits: {
+          requestsPerMinute: 10,
+          requestsPerHour: 100,
+          requestsPerDay: 500
+        }
+      },
+      clipdrop: {
+        name: 'ClipDrop Background Removal',
+        enabled: !!Deno.env.get('CLIPDROP_API_KEY'),
+        apiKey: Deno.env.get('CLIPDROP_API_KEY'),
+        baseUrl: 'https://clipdrop-api.co',
+        priority: 2,
+        cost: 0.02,
+        rateLimits: {
+          requestsPerMinute: 20,
+          requestsPerHour: 300,
+          requestsPerDay: 1000
+        }
+      },
+      adobe: {
+        name: 'Adobe Photoshop API',
+        enabled: !!(Deno.env.get('ADOBE_API_KEY') && Deno.env.get('ADOBE_CLIENT_ID')),
+        apiKey: Deno.env.get('ADOBE_API_KEY'),
+        clientId: Deno.env.get('ADOBE_CLIENT_ID'),
+        baseUrl: 'https://image.adobe.io',
+        priority: 3,
+        cost: 0.10,
+        rateLimits: {
+          requestsPerMinute: 5,
+          requestsPerHour: 50,
+          requestsPerDay: 200
+        }
+      }
+    }
+
+    this.config.set('backgroundRemovalServices', backgroundRemovalServices)
+  }
+
   private loadStorageConfig() {
     const storage = {
       buckets: {
@@ -217,6 +267,17 @@ export class ConfigManager {
 
   getEnabledMockupServices(): Record<string, any> {
     const services = this.getMockupServices()
+    return Object.fromEntries(
+      Object.entries(services).filter(([_, config]: [string, any]) => config.enabled)
+    )
+  }
+
+  getBackgroundRemovalServices(): Record<string, any> {
+    return this.get('backgroundRemovalServices') || {}
+  }
+
+  getEnabledBackgroundRemovalServices(): Record<string, any> {
+    const services = this.getBackgroundRemovalServices()
     return Object.fromEntries(
       Object.entries(services).filter(([_, config]: [string, any]) => config.enabled)
     )
