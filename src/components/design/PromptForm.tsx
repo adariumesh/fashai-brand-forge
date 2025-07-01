@@ -14,9 +14,13 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
 
   const examplePrompts = [
     "A cyberpunk owl wearing headphones, vector art, neon glow",
-    "Minimalist mountain landscape, black and white, geometric style",
+    "Minimalist mountain landscape, black and white, geometric style", 
     "Vintage roses with thorns, watercolor style, gothic aesthetic",
-    "Retro synthwave palm trees, sunset gradient, 80s vibe"
+    "Retro synthwave palm trees, sunset gradient, 80s vibe",
+    "Abstract geometric mandala, sacred geometry, gold and blue",
+    "Japanese wave pattern, hokusai style, traditional ink",
+    "Space cat astronaut, cosmic background, cartoon style",
+    "Typography design 'DREAM BIG', bold modern font, motivational"
   ];
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -49,11 +53,15 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
               <Textarea
-                placeholder="Describe your design idea... (e.g., 'a cyberpunk owl wearing headphones, vector art, neon glow')"
+                placeholder="Describe your design in detail... Try: 'Minimalist mountain landscape with sunset colors', 'Retro 80s neon cat with synthwave background', or 'Abstract geometric pattern in blue and gold'"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 className="min-h-32 bg-slate-700/50 border-purple-800/30 text-white placeholder:text-gray-400 resize-none"
+                maxLength={5000}
               />
+              <div className="text-right text-sm text-gray-400 mt-1">
+                {prompt.length}/5000 characters
+              </div>
             </div>
             
             <Button
@@ -77,7 +85,7 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
         </CardHeader>
         
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3">
             {examplePrompts.map((example, index) => (
               <button
                 key={index}

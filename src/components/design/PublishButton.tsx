@@ -93,7 +93,7 @@ export const PublishButton = ({ designId, designTitle, designPrompt, assetUrl }:
         </Button>
       </DialogTrigger>
       
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center text-xl">
             <Store className="h-5 w-5 mr-2 text-green-600" />

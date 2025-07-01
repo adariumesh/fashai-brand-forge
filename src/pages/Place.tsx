@@ -99,10 +99,24 @@ const Place = () => {
     } catch (error) {
       console.error('Error generating mockups:', error);
       toast({
-        title: "Error",
-        description: "Failed to generate product mockups. Please try again.",
+        title: "Mockup Generation Failed",
+        description: "Using fallback preview. Your design is still saved.",
         variant: "destructive",
       });
+      // Create fallback mockup so preview still works
+      setMockups([{
+        placement: 'front-center',
+        mockupUrl: assetUrl,
+        productView: 'front',
+        printifyProductId: 'basic-tshirt',
+        printifyPlacementId: 'front',
+        variants: [],
+        processing_info: {
+          service_used: 'fallback',
+          processing_time: 0,
+          cost: 0
+        }
+      }]);
     } finally {
       setGeneratingMockups(false);
     }
