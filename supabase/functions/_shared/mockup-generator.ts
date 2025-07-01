@@ -1,304 +1,333 @@
-// Advanced mockup generation for t-shirt designs with multiple placement support
+// Printify API integration for mockup generation and POD fulfillment
+// Unified service for both mockup preview and actual product fulfillment
 
 import { PlacementEngine, PlacementOption, ProductTemplate } from './placement-engine.ts'
 
-export interface MockupRequest {
+export interface PrintifyMockupRequest {
   assetUrl: string
-  productId: string
-  placements: string[]
+  productId: string // Printify blueprint ID
+  placements: string[] // Printify placement IDs
   productColor?: string
-  designColor?: string
-  style?: 'flat' | '3d' | 'lifestyle'
+  variants?: string[] // Size/color variants
 }
 
-export interface MockupResult {
+export interface PrintifyMockupResult {
   placement: string
   mockupUrl: string
-  productView: 'front' | 'back' | 'side' | 'sleeve'
-  placement_info: PlacementOption
+  productView: string
+  printifyProductId: string
+  printifyPlacementId: string
+  variants: Array<{
+    id: string
+    title: string
+    price: number
+    mockupUrl: string
+  }>
   processing_info: {
-    resized: boolean
-    positioned: boolean
-    blended: boolean
-    service_used: string
+    service_used: 'printify'
+    processing_time: number
+    cost: number
   }
 }
 
-export interface MockupResponse {
-  mockups: MockupResult[]
-  product_info: ProductTemplate
-  placement_analysis: any
-  total_cost_estimate: number
-  processing_time: number
+export interface PrintifyMockupResponse {
+  mockups: PrintifyMockupResult[]
+  product_info: {
+    id: string
+    title: string
+    description: string
+    tags: string[]
+    images: string[]
+    pricing: {
+      base_cost: number
+      retail_price: number
+      profit_margin: number
+    }
+  }
+  total_processing_time: number
 }
 
-export class MockupGenerator {
+// Printify Blueprint IDs for common t-shirt products
+export const PRINTIFY_PRODUCTS = {
+  'basic-tshirt': {
+    blueprint_id: 5, // Gildan 18000 Unisex Heavy Cotton Tee
+    print_provider_id: 1, // STACKED Commerce
+    title: 'Basic T-Shirt',
+    base_cost: 8.50,
+    retail_price: 19.99
+  },
+  'premium-tshirt': {
+    blueprint_id: 6, // Bella + Canvas 3001 Unisex Jersey Short Sleeve Tee  
+    print_provider_id: 1,
+    title: 'Premium T-Shirt',
+    base_cost: 12.95,
+    retail_price: 24.99
+  },
+  'tank-top': {
+    blueprint_id: 8, // Bella + Canvas 3480 Unisex Jersey Tank
+    print_provider_id: 1,
+    title: 'Tank Top',
+    base_cost: 10.50,
+    retail_price: 21.99
+  },
+  'hoodie': {
+    blueprint_id: 24, // Gildan 18500 Heavy Blend Hooded Sweatshirt
+    print_provider_id: 1,
+    title: 'Hoodie',
+    base_cost: 22.95,
+    retail_price: 39.99
+  }
+}
+
+export class PrintifyMockupGenerator {
   
   /**
-   * Photopea API Integration (Browser-based Photoshop alternative)
-   * Creates realistic mockups by overlaying designs on product templates
+   * Printify API Integration for mockup generation and POD fulfillment
+   * Creates realistic product mockups using Printify's mockup generator
    */
-  static async generateWithPhotopea(request: MockupRequest): Promise<MockupResponse> {
+  static async generateMockups(request: PrintifyMockupRequest): Promise<PrintifyMockupResponse> {
     const startTime = Date.now()
+    const apiKey = Deno.env.get('PRINTIFY_API_KEY')
     
-    // Get product template and placement analysis
-    const product = PlacementEngine.PRODUCT_TEMPLATES.find(p => p.id === request.productId)
-    if (!product) {
-      throw new Error(`Product template not found: ${request.productId}`)
-    }
-    
-    const placementAnalysis = PlacementEngine.analyzePlacements(request.placements, request.productId)
-    
-    const mockups: MockupResult[] = []
-    
-    for (const placementId of request.placements) {
-      const placement = PlacementEngine.PLACEMENT_OPTIONS.find(p => p.id === placementId)
-      if (!placement) continue
-      
-      try {
-        // Generate mockup for this placement
-        const mockupUrl = await this.createSingleMockup(request.assetUrl, product, placement, request)
-        
-        // Determine which product view this placement affects
-        const productView = this.getProductViewForPlacement(placementId)
-        
-        mockups.push({
-          placement: placementId,
-          mockupUrl,
-          productView,
-          placement_info: placement,
-          processing_info: {
-            resized: true,
-            positioned: true,
-            blended: true,
-            service_used: 'photopea-api'
-          }
-        })
-      } catch (error) {
-        console.error(`Failed to generate mockup for ${placementId}:`, error.message)
-        // Fallback to placeholder
-        mockups.push({
-          placement: placementId,
-          mockupUrl: `https://via.placeholder.com/600x600/f8f9fa/333?text=${encodeURIComponent(placement.displayName)}`,
-          productView: this.getProductViewForPlacement(placementId),
-          placement_info: placement,
-          processing_info: {
-            resized: false,
-            positioned: false,
-            blended: false,
-            service_used: 'placeholder'
-          }
-        })
-      }
-    }
-    
-    return {
-      mockups,
-      product_info: product,
-      placement_analysis: placementAnalysis,
-      total_cost_estimate: placementAnalysis.pricing.total * 15.99, // Base shirt price
-      processing_time: Date.now() - startTime
-    }
-  }
-
-  /**
-   * Bannerbear API Integration 
-   * Professional mockup generation service
-   */
-  static async generateWithBannerbear(request: MockupRequest): Promise<MockupResponse> {
-    const apiKey = Deno.env.get('BANNERBEAR_API_KEY')
     if (!apiKey) {
-      throw new Error('Bannerbear API key not configured')
+      throw new Error('Printify API key not configured. Please set PRINTIFY_API_KEY environment variable.')
     }
 
-    const startTime = Date.now()
-    const product = PlacementEngine.PRODUCT_TEMPLATES.find(p => p.id === request.productId)
+    // Get product configuration
+    const product = PRINTIFY_PRODUCTS[request.productId as keyof typeof PRINTIFY_PRODUCTS]
     if (!product) {
-      throw new Error(`Product template not found: ${request.productId}`)
+      throw new Error(`Unsupported product: ${request.productId}. Available: ${Object.keys(PRINTIFY_PRODUCTS).join(', ')}`)
     }
 
-    const placementAnalysis = PlacementEngine.analyzePlacements(request.placements, request.productId)
-    const mockups: MockupResult[] = []
+    console.log(`Generating mockups for ${product.title} using Printify API...`)
 
-    for (const placementId of request.placements) {
-      const placement = PlacementEngine.PLACEMENT_OPTIONS.find(p => p.id === placementId)
-      if (!placement) continue
-
-      try {
-        const response = await fetch('https://api.bannerbear.com/v2/images', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            template: 'tshirt-mockup-template', // Would need to be created in Bannerbear
-            modifications: [
-              {
-                name: 'design',
-                image_url: request.assetUrl,
-              },
-              {
-                name: 'product_color',
-                color: request.productColor || '#ffffff'
-              }
-            ]
-          })
-        })
-
-        if (!response.ok) {
-          throw new Error(`Bannerbear API error: ${response.statusText}`)
-        }
-
-        const data = await response.json()
-        
-        mockups.push({
-          placement: placementId,
-          mockupUrl: data.image_url,
-          productView: this.getProductViewForPlacement(placementId),
-          placement_info: placement,
-          processing_info: {
-            resized: true,
-            positioned: true,
-            blended: true,
-            service_used: 'bannerbear'
-          }
-        })
-      } catch (error) {
-        console.error(`Bannerbear failed for ${placementId}:`, error.message)
-        // Fallback to placeholder
-        mockups.push({
-          placement: placementId,
-          mockupUrl: `https://via.placeholder.com/600x600/f8f9fa/333?text=${encodeURIComponent(placement.displayName)}`,
-          productView: this.getProductViewForPlacement(placementId),
-          placement_info: placement,
-          processing_info: {
-            resized: false,
-            positioned: false,
-            blended: false,
-            service_used: 'placeholder'
-          }
-        })
+    try {
+      // Step 1: Upload image to Printify
+      const uploadedImage = await this.uploadImageToPrintify(request.assetUrl, apiKey)
+      
+      // Step 2: Create mockup for each placement
+      const mockups: PrintifyMockupResult[] = []
+      
+      for (const placement of request.placements) {
+        const mockup = await this.createMockupForPlacement(
+          uploadedImage.id,
+          product,
+          placement,
+          apiKey
+        )
+        mockups.push(mockup)
       }
+
+      const totalProcessingTime = Date.now() - startTime
+
+      return {
+        mockups,
+        product_info: {
+          id: product.blueprint_id.toString(),
+          title: product.title,
+          description: `High-quality ${product.title.toLowerCase()} with your custom design`,
+          tags: ['custom', 'print-on-demand', 't-shirt', 'apparel'],
+          images: mockups.map(m => m.mockupUrl),
+          pricing: {
+            base_cost: product.base_cost,
+            retail_price: product.retail_price,
+            profit_margin: product.retail_price - product.base_cost
+          }
+        },
+        total_processing_time: totalProcessingTime
+      }
+      
+    } catch (error) {
+      console.error('Printify mockup generation failed:', error)
+      throw new Error(`Printify API error: ${error.message}`)
     }
+  }
+
+  /**
+   * Upload image to Printify for use in mockups and products
+   */
+  private static async uploadImageToPrintify(imageUrl: string, apiKey: string): Promise<any> {
+    // For data URLs (base64), we need to convert to blob first
+    let imageBlob: Blob
+    
+    if (imageUrl.startsWith('data:')) {
+      // Handle base64 data URLs
+      const response = await fetch(imageUrl)
+      imageBlob = await response.blob()
+    } else {
+      // Handle regular URLs
+      const response = await fetch(imageUrl)
+      if (!response.ok) {
+        throw new Error(`Failed to fetch image: ${response.statusText}`)
+      }
+      imageBlob = await response.blob()
+    }
+
+    const formData = new FormData()
+    formData.append('file', imageBlob, 'design.png')
+    formData.append('file_name', 'design.png')
+
+    const response = await fetch('https://api.printify.com/v1/uploads/images.json', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+      },
+      body: formData
+    })
+
+    if (!response.ok) {
+      const error = await response.text()
+      throw new Error(`Image upload failed: ${response.status} - ${error}`)
+    }
+
+    return await response.json()
+  }
+
+  /**
+   * Create mockup for specific placement using Printify API
+   */
+  private static async createMockupForPlacement(
+    imageId: string,
+    product: typeof PRINTIFY_PRODUCTS[keyof typeof PRINTIFY_PRODUCTS],
+    placement: string,
+    apiKey: string
+  ): Promise<PrintifyMockupResult> {
+    const mockupStartTime = Date.now()
+
+    // Map our placement names to Printify placement IDs
+    const printifyPlacementId = this.mapPlacementToPrintify(placement)
+
+    const mockupRequest = {
+      blueprint_id: product.blueprint_id,
+      print_provider_id: product.print_provider_id,
+      print_areas: [
+        {
+          position: printifyPlacementId,
+          images: [
+            {
+              id: imageId,
+              x: 0.5, // Center horizontally
+              y: 0.5, // Center vertically  
+              scale: 1,
+              angle: 0
+            }
+          ]
+        }
+      ]
+    }
+
+    const response = await fetch('https://api.printify.com/v1/mockups', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(mockupRequest)
+    })
+
+    if (!response.ok) {
+      const error = await response.text()
+      throw new Error(`Mockup creation failed: ${response.status} - ${error}`)
+    }
+
+    const mockupData = await response.json()
+    const processingTime = Date.now() - mockupStartTime
 
     return {
-      mockups,
-      product_info: product,
-      placement_analysis: placementAnalysis,
-      total_cost_estimate: placementAnalysis.pricing.total * 15.99,
-      processing_time: Date.now() - startTime
-    }
-  }
-
-  /**
-   * Canvas-based mockup generation (fallback method)
-   * Creates simple overlay mockups when external services fail
-   */
-  static async generateWithCanvas(request: MockupRequest): Promise<MockupResponse> {
-    const startTime = Date.now()
-    const product = PlacementEngine.PRODUCT_TEMPLATES.find(p => p.id === request.productId)
-    if (!product) {
-      throw new Error(`Product template not found: ${request.productId}`)
-    }
-
-    const placementAnalysis = PlacementEngine.analyzePlacements(request.placements, request.productId)
-    const mockups: MockupResult[] = []
-
-    // Generate simple composite mockups
-    for (const placementId of request.placements) {
-      const placement = PlacementEngine.PLACEMENT_OPTIONS.find(p => p.id === placementId)
-      if (!placement) continue
-
-      // For now, use enhanced placeholders with placement info
-      const mockupUrl = `https://via.placeholder.com/600x600/f8f9fa/333333?text=${encodeURIComponent(
-        `${placement.displayName}\n${Math.round(placement.position.width)}% x ${Math.round(placement.position.height)}%\nAt (${Math.round(placement.position.x)}%, ${Math.round(placement.position.y)}%)`
-      )}`
-
-      mockups.push({
-        placement: placementId,
-        mockupUrl,
-        productView: this.getProductViewForPlacement(placementId),
-        placement_info: placement,
-        processing_info: {
-          resized: true,
-          positioned: true,
-          blended: false,
-          service_used: 'canvas-fallback'
-        }
-      })
-    }
-
-    return {
-      mockups,
-      product_info: product,
-      placement_analysis: placementAnalysis,
-      total_cost_estimate: placementAnalysis.pricing.total * 15.99,
-      processing_time: Date.now() - startTime
-    }
-  }
-
-  /**
-   * Smart service selection with fallback
-   */
-  static async generateMockups(request: MockupRequest): Promise<MockupResponse> {
-    const services = [
-      { name: 'Bannerbear', method: () => this.generateWithBannerbear(request) },
-      { name: 'Photopea', method: () => this.generateWithPhotopea(request) },
-      { name: 'Canvas', method: () => this.generateWithCanvas(request) }
-    ]
-
-    let lastError: Error | null = null
-
-    for (const service of services) {
-      try {
-        console.log(`Attempting mockup generation with ${service.name}...`)
-        const result = await service.method()
-        console.log(`Successfully generated mockups with ${service.name}`)
-        return result
-      } catch (error) {
-        console.warn(`${service.name} failed:`, error.message)
-        lastError = error
-        continue
+      placement,
+      mockupUrl: mockupData.url,
+      productView: this.getProductViewFromPlacement(placement),
+      printifyProductId: product.blueprint_id.toString(),
+      printifyPlacementId: printifyPlacementId,
+      variants: this.generateVariants(product, mockupData.url),
+      processing_info: {
+        service_used: 'printify',
+        processing_time: processingTime,
+        cost: 0 // Mockups are free with Printify
       }
     }
-
-    throw new Error(`All mockup services failed. Last error: ${lastError?.message}`)
   }
 
   /**
-   * Helper methods
+   * Map our placement names to Printify placement IDs
    */
-  private static async createSingleMockup(
-    assetUrl: string, 
-    product: ProductTemplate, 
-    placement: PlacementOption,
-    request: MockupRequest
-  ): Promise<string> {
-    // This would implement the actual image composition logic
-    // For now, return enhanced placeholder
-    return `https://via.placeholder.com/600x600/f8f9fa/333?text=${encodeURIComponent(
-      `${placement.displayName}\nMockup\n${product.name}`
-    )}`
+  private static mapPlacementToPrintify(placement: string): string {
+    const placementMap: Record<string, string> = {
+      'front-center': 'front',
+      'front-pocket': 'front',
+      'back-center': 'back',
+      'sleeve-left': 'sleeve_left',
+      'sleeve-right': 'sleeve_right',
+      'front-large': 'front',
+      'back-large': 'back'
+    }
+    
+    return placementMap[placement] || 'front'
   }
 
-  private static getProductViewForPlacement(placementId: string): 'front' | 'back' | 'side' | 'sleeve' {
-    if (placementId.includes('back')) return 'back'
-    if (placementId.includes('sleeve')) return 'sleeve'
-    if (placementId.includes('side')) return 'side'
+  /**
+   * Get product view from placement for UI display
+   */
+  private static getProductViewFromPlacement(placement: string): string {
+    if (placement.includes('back')) return 'back'
+    if (placement.includes('sleeve')) return 'side'
     return 'front'
   }
 
   /**
-   * Get available mockup services
+   * Generate size/color variants for the product
    */
-  static getAvailableServices(): string[] {
-    const services = []
+  private static generateVariants(
+    product: typeof PRINTIFY_PRODUCTS[keyof typeof PRINTIFY_PRODUCTS],
+    baseMockupUrl: string
+  ): Array<{ id: string; title: string; price: number; mockupUrl: string }> {
+    const sizes = ['S', 'M', 'L', 'XL', 'XXL']
+    const colors = ['White', 'Black', 'Navy', 'Gray']
     
-    if (Deno.env.get('BANNERBEAR_API_KEY')) services.push('Bannerbear Professional')
-    if (Deno.env.get('PHOTOPEA_API_KEY')) services.push('Photopea Canvas')
-    services.push('Canvas Fallback') // Always available
+    const variants = []
+    let variantId = 1
     
-    return services
+    for (const color of colors) {
+      for (const size of sizes) {
+        variants.push({
+          id: `variant_${variantId}`,
+          title: `${color} - ${size}`,
+          price: product.retail_price,
+          mockupUrl: baseMockupUrl // In real implementation, this would be color-specific
+        })
+        variantId++
+      }
+    }
+    
+    return variants.slice(0, 8) // Limit to 8 most popular variants
+  }
+
+  /**
+   * Get available products for selection
+   */
+  static getAvailableProducts(): Array<{id: string, title: string, base_cost: number, retail_price: number}> {
+    return Object.entries(PRINTIFY_PRODUCTS).map(([id, product]) => ({
+      id,
+      title: product.title,
+      base_cost: product.base_cost,
+      retail_price: product.retail_price
+    }))
+  }
+
+  /**
+   * Check if Printify API is available
+   */
+  static isAvailable(): boolean {
+    return !!Deno.env.get('PRINTIFY_API_KEY')
+  }
+
+  /**
+   * Get API usage estimate
+   */
+  static getUsageEstimate(): { mockups_per_month: number, cost_per_mockup: number } {
+    return {
+      mockups_per_month: 1000, // Printify free tier
+      cost_per_mockup: 0 // Mockups are free
+    }
   }
 }

@@ -53,6 +53,9 @@ export class ConfigManager {
     // Mockup services configuration
     this.loadMockupServiceConfigs()
 
+    // Printify POD configuration
+    this.loadPrintifyConfig()
+
     // Background removal services configuration
     this.loadBackgroundRemovalConfigs()
 
@@ -156,6 +159,33 @@ export class ConfigManager {
     }
 
     this.config.set('mockupServices', mockupServices)
+  }
+
+  private loadPrintifyConfig() {
+    const printifyConfig = {
+      enabled: !!Deno.env.get('PRINTIFY_API_KEY'),
+      apiKey: Deno.env.get('PRINTIFY_API_KEY'),
+      baseUrl: 'https://api.printify.com/v1',
+      shopId: Deno.env.get('PRINTIFY_SHOP_ID'),
+      rateLimits: {
+        requestsPerMinute: 120,
+        requestsPerHour: 2000,
+        requestsPerDay: 10000
+      },
+      features: {
+        mockupGeneration: true,
+        productCreation: true,
+        orderProcessing: true,
+        webhooks: true
+      },
+      costs: {
+        mockups: 0, // Free with Printify
+        imageUploads: 0, // Free with Printify
+        orderProcessing: 0 // Only product costs apply
+      }
+    }
+
+    this.config.set('printify', printifyConfig)
   }
 
   private loadBackgroundRemovalConfigs() {
@@ -283,6 +313,15 @@ export class ConfigManager {
     )
   }
 
+  getPrintifyConfig(): any {
+    return this.get('printify')
+  }
+
+  isPrintifyEnabled(): boolean {
+    const config = this.getPrintifyConfig()
+    return config?.enabled === true
+  }
+
   getStorageConfig(): any {
     return this.get('storage')
   }
@@ -397,6 +436,10 @@ export class ConfigManager {
       mockupServices: {
         available: Object.keys(mockupServices),
         enabled: Object.keys(this.getEnabledMockupServices())
+      },
+      printify: {
+        enabled: this.isPrintifyEnabled(),
+        features: this.getPrintifyConfig()?.features
       },
       storage: {
         buckets: this.getStorageConfig()?.buckets

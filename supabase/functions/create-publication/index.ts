@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders, handleCors } from '../_shared/cors.ts'
-import { MockupGenerator, MockupRequest } from '../_shared/mockup-generator.ts'
+import { PrintifyMockupGenerator, PrintifyMockupRequest } from '../_shared/mockup-generator.ts'
 import { PlacementEngine } from '../_shared/placement-engine.ts'
 
 interface CreatePublicationRequest {
@@ -67,24 +67,23 @@ serve(async (req) => {
       console.log('Placement suggestions:', placementSuggestions)
     }
 
-    // Check available mockup services
-    const availableServices = MockupGenerator.getAvailableServices()
-    console.log('Available mockup services:', availableServices)
+    // Check Printify API availability
+    const isPrintifyAvailable = PrintifyMockupGenerator.isAvailable()
+    console.log('Printify API available:', isPrintifyAvailable)
 
-    // Create mockup request
-    const mockupRequest: MockupRequest = {
+    // Create Printify mockup request
+    const mockupRequest: PrintifyMockupRequest = {
       assetUrl: asset_url,
       productId: product_id,
       placements: placements,
       productColor: product_color,
-      designColor: design_color,
-      style: style
+      variants: ['S', 'M', 'L', 'XL'] // Standard sizes
     }
 
     let mockupResponse
     try {
-      // Generate mockups with placement engine
-      mockupResponse = await MockupGenerator.generateMockups(mockupRequest)
+      // Generate mockups with Printify API
+      mockupResponse = await PrintifyMockupGenerator.generateMockups(mockupRequest)
       console.log('Mockup generation successful:', mockupResponse.mockups.length, 'mockups created')
     } catch (mockupError) {
       console.error('Mockup generation failed:', mockupError.message)
@@ -134,8 +133,10 @@ serve(async (req) => {
         currency: 'USD'
       },
       mockup_services: {
-        available: availableServices,
-        used: mockupResponse.mockups[0]?.processing_info?.service_used || 'unknown'
+        available: isPrintifyAvailable ? ['printify'] : [],
+        used: mockupResponse.mockups[0]?.processing_info?.service_used || 'unknown',
+        printify_available: isPrintifyAvailable,
+        usage_estimate: PrintifyMockupGenerator.getUsageEstimate()
       },
       processing_info: {
         processing_time_ms: mockupResponse.processing_time,
