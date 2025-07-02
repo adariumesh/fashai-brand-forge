@@ -9,66 +9,6 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      designs: {
-        Row: {
-          ai_metadata: Json | null
-          asset_url: string
-          cost_estimate: number | null
-          created_at: string
-          description: string | null
-          design_metadata: Json | null
-          id: string
-          last_viewed_at: string | null
-          mockups: Json | null
-          placements: string[]
-          prompt: string
-          published_at: string | null
-          status: string
-          tags: string[]
-          title: string | null
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          ai_metadata?: Json | null
-          asset_url: string
-          cost_estimate?: number | null
-          created_at?: string
-          description?: string | null
-          design_metadata?: Json | null
-          id?: string
-          last_viewed_at?: string | null
-          mockups?: Json | null
-          placements?: string[]
-          prompt: string
-          published_at?: string | null
-          status?: string
-          tags?: string[]
-          title?: string | null
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          ai_metadata?: Json | null
-          asset_url?: string
-          cost_estimate?: number | null
-          created_at?: string
-          description?: string | null
-          design_metadata?: Json | null
-          id?: string
-          last_viewed_at?: string | null
-          mockups?: Json | null
-          placements?: string[]
-          prompt?: string
-          published_at?: string | null
-          status?: string
-          tags?: string[]
-          title?: string | null
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       design_versions: {
         Row: {
           ai_metadata: Json | null
@@ -116,44 +56,168 @@ export type Database = {
           },
         ]
       }
-      user_preferences: {
+      designs: {
         Row: {
-          auto_save_drafts: boolean | null
-          auto_save_interval: number | null
+          ai_metadata: Json | null
+          asset_url: string
+          cost_estimate: number | null
           created_at: string
-          default_product_id: string | null
-          design_preferences: Json | null
+          description: string | null
+          design_metadata: Json | null
           id: string
-          notification_preferences: Json | null
-          preferred_placements: string[] | null
+          last_viewed_at: string | null
+          mockups: Json | null
+          placements: string[]
+          prompt: string
+          published_at: string | null
+          status: string
+          tags: string[] | null
+          title: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
-          auto_save_drafts?: boolean | null
-          auto_save_interval?: number | null
+          ai_metadata?: Json | null
+          asset_url: string
+          cost_estimate?: number | null
           created_at?: string
-          default_product_id?: string | null
-          design_preferences?: Json | null
+          description?: string | null
+          design_metadata?: Json | null
           id?: string
-          notification_preferences?: Json | null
-          preferred_placements?: string[] | null
+          last_viewed_at?: string | null
+          mockups?: Json | null
+          placements?: string[]
+          prompt: string
+          published_at?: string | null
+          status?: string
+          tags?: string[] | null
+          title?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
-          auto_save_drafts?: boolean | null
-          auto_save_interval?: number | null
+          ai_metadata?: Json | null
+          asset_url?: string
+          cost_estimate?: number | null
           created_at?: string
-          default_product_id?: string | null
-          design_preferences?: Json | null
+          description?: string | null
+          design_metadata?: Json | null
           id?: string
-          notification_preferences?: Json | null
-          preferred_placements?: string[] | null
+          last_viewed_at?: string | null
+          mockups?: Json | null
+          placements?: string[]
+          prompt?: string
+          published_at?: string | null
+          status?: string
+          tags?: string[] | null
+          title?: string | null
           updated_at?: string
           user_id?: string
         }
         Relationships: []
+      }
+      orders: {
+        Row: {
+          created_at: string | null
+          customer_info: Json
+          design_id: string | null
+          estimated_delivery: string | null
+          id: string
+          order_details: Json
+          printify_order_id: string | null
+          printify_product_id: string | null
+          shipping_address: Json
+          status: string | null
+          tracking_number: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          customer_info: Json
+          design_id?: string | null
+          estimated_delivery?: string | null
+          id?: string
+          order_details: Json
+          printify_order_id?: string | null
+          printify_product_id?: string | null
+          shipping_address: Json
+          status?: string | null
+          tracking_number?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          customer_info?: Json
+          design_id?: string | null
+          estimated_delivery?: string | null
+          id?: string
+          order_details?: Json
+          printify_order_id?: string | null
+          printify_product_id?: string | null
+          shipping_address?: Json
+          status?: string | null
+          tracking_number?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_design_id_fkey"
+            columns: ["design_id"]
+            isOneToOne: false
+            referencedRelation: "designs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      publications: {
+        Row: {
+          created_at: string
+          design_id: string
+          id: string
+          publication_metadata: Json
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reviewer_notes: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          design_id: string
+          id?: string
+          publication_metadata?: Json
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_notes?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          design_id?: string
+          id?: string
+          publication_metadata?: Json
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_notes?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "publications_design_id_fkey"
+            columns: ["design_id"]
+            isOneToOne: true
+            referencedRelation: "designs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

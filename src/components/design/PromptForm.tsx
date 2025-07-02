@@ -5,7 +5,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, Crown, Palette, X } from 'lucide-react';
+import { Sparkles, Crown, Palette, X, RefreshCw } from 'lucide-react';
+import { StyleGrid } from './StyleExamples';
+import { InspirationGallery } from './InspirationGallery';
 
 interface PromptFormProps {
   onSubmit: (prompt: string) => void;
@@ -17,51 +19,147 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
   const [negativePrompt, setNegativePrompt] = useState('');
   const [customStyle, setCustomStyle] = useState('');
 
+  // Enhanced style options with visual examples
   const styleOptions = [
-    'Vector Art', 'Photorealistic', 'Line Art', 'Watercolor', 
-    'Minimalist', 'Abstract', 'Vintage', 'Digital Art',
-    'Hand Drawn', 'Geometric', 'Retro', 'Modern',
-    'Gothic', 'Cyberpunk', 'Art Nouveau', 'Grunge'
-  ];
-
-  const inspirationPrompts = [
-    {
-      subject: "An Athenian owl made of polished obsidian and glowing gold circuitry",
-      style: "minimalist vector",
-      category: "Mythic Tech"
+    { 
+      name: 'Vector Art', 
+      description: 'Clean geometric shapes',
+      imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&h=120&fit=crop'
     },
-    {
-      subject: "Icarus with wings made of shattered solar panels",
-      style: "detailed illustration", 
-      category: "Divine Fusion"
+    { 
+      name: 'Photorealistic', 
+      description: 'Lifelike detailed imagery',
+      imageUrl: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=120&h=120&fit=crop'
     },
-    {
-      subject: "A single, perfect olive branch where the leaves are liquid gold",
-      style: "hyperrealistic",
-      category: "Sacred Nature"
+    { 
+      name: 'Line Art', 
+      description: 'Minimalist line drawings',
+      imageUrl: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=120&h=120&fit=crop'
     },
-    {
-      subject: "Ancient Greek column with modern circuit patterns carved into marble",
-      style: "architectural line art",
-      category: "Classical Tech"
+    { 
+      name: 'Watercolor', 
+      description: 'Soft artistic blends',
+      imageUrl: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=120&h=120&fit=crop'
     },
-    {
-      subject: "Phoenix rising with feathers made of fiber optic cables",
-      style: "cyberpunk art",
-      category: "Digital Mythology"
+    { 
+      name: 'Minimalist', 
+      description: 'Clean simple designs',
+      imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&h=120&fit=crop'
     },
-    {
-      subject: "Geometric mandala with cosmic energy flowing through golden spirals", 
-      style: "sacred geometry",
-      category: "Cosmic Harmony"
+    { 
+      name: 'Abstract', 
+      description: 'Non-representational art',
+      imageUrl: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=120&h=120&fit=crop'
+    },
+    { 
+      name: 'Vintage', 
+      description: 'Classic retro aesthetics',
+      imageUrl: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=120&h=120&fit=crop'
+    },
+    { 
+      name: 'Digital Art', 
+      description: 'Modern digital creation',
+      imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&h=120&fit=crop'
+    },
+    { 
+      name: 'Hand Drawn', 
+      description: 'Authentic sketch style',
+      imageUrl: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=120&h=120&fit=crop'
+    },
+    { 
+      name: 'Geometric', 
+      description: 'Mathematical patterns',
+      imageUrl: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=120&h=120&fit=crop'
+    },
+    { 
+      name: 'Retro', 
+      description: 'Nostalgic throwback',
+      imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&h=120&fit=crop'
+    },
+    { 
+      name: 'Modern', 
+      description: 'Contemporary aesthetics',
+      imageUrl: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=120&h=120&fit=crop'
+    },
+    { 
+      name: 'Gothic', 
+      description: 'Dark dramatic style',
+      imageUrl: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=120&h=120&fit=crop'
+    },
+    { 
+      name: 'Cyberpunk', 
+      description: 'Futuristic neon tech',
+      imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&h=120&fit=crop'
+    },
+    { 
+      name: 'Art Nouveau', 
+      description: 'Elegant organic curves',
+      imageUrl: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=120&h=120&fit=crop'
+    },
+    { 
+      name: 'Grunge', 
+      description: 'Raw textured aesthetic',
+      imageUrl: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=120&h=120&fit=crop'
     }
   ];
 
-  const toggleStyle = (style: string) => {
+  // Enhanced inspiration prompts with visual examples
+  const inspirationPrompts = [
+    {
+      id: '1',
+      subject: "An Athenian owl made of polished obsidian and glowing gold circuitry",
+      style: "minimalist vector",
+      category: "Mythic Tech",
+      imageUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=200&fit=crop",
+      variations: ['cyberpunk', 'steampunk', 'bio-tech']
+    },
+    {
+      id: '2',
+      subject: "Icarus with wings made of shattered solar panels",
+      style: "detailed illustration", 
+      category: "Divine Fusion",
+      imageUrl: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=300&h=200&fit=crop",
+      variations: ['neon', 'watercolor', 'sketch']
+    },
+    {
+      id: '3',
+      subject: "A single, perfect olive branch where the leaves are liquid gold",
+      style: "hyperrealistic",
+      category: "Sacred Nature",
+      imageUrl: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=300&h=200&fit=crop",
+      variations: ['minimalist', 'abstract', 'vintage']
+    },
+    {
+      id: '4',
+      subject: "Ancient Greek column with modern circuit patterns carved into marble",
+      style: "architectural line art",
+      category: "Classical Tech",
+      imageUrl: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=300&h=200&fit=crop",
+      variations: ['geometric', 'gothic', 'modern']
+    },
+    {
+      id: '5',
+      subject: "Phoenix rising with feathers made of fiber optic cables",
+      style: "cyberpunk art",
+      category: "Digital Mythology",
+      imageUrl: "https://images.unsplash.com/photo-1518709268805-4e9042af2176?w=300&h=200&fit=crop",
+      variations: ['neon', 'holographic', 'retro-future']
+    },
+    {
+      id: '6',
+      subject: "Geometric mandala with cosmic energy flowing through golden spirals", 
+      style: "sacred geometry",
+      category: "Cosmic Harmony",
+      imageUrl: "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=300&h=200&fit=crop",
+      variations: ['mandala', 'fractal', 'symmetrical']
+    }
+  ];
+
+  const toggleStyle = (styleName: string) => {
     setSelectedStyles(prev => 
-      prev.includes(style) 
-        ? prev.filter(s => s !== style)
-        : [...prev, style]
+      prev.includes(styleName) 
+        ? prev.filter(s => s !== styleName)
+        : [...prev, styleName]
     );
   };
 
@@ -97,8 +195,17 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
     setSelectedStyles([inspiration.style]);
   };
 
+  const generateVariation = (inspirationId: string) => {
+    const inspiration = inspirationPrompts.find(i => i.id === inspirationId);
+    if (inspiration && inspiration.variations) {
+      const randomVariation = inspiration.variations[Math.floor(Math.random() * inspiration.variations.length)];
+      setMainSubject(inspiration.subject);
+      setSelectedStyles([randomVariation]);
+    }
+  };
+
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
+    <div className="max-w-6xl mx-auto space-y-8">
       {/* Header */}
       <div className="text-center mb-12">
         <div className="flex items-center justify-center mb-6">
@@ -107,8 +214,8 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
             Prompt Builder Pro
           </h1>
         </div>
-        <p className="text-xl text-promptheos-muted-blue max-w-2xl mx-auto">
-          Craft your perfect design with our intelligent prompt builder. 
+        <p className="text-xl text-promptheos-muted-blue max-w-3xl mx-auto">
+          Craft your perfect streetwear design with our intelligent prompt builder. 
           Describe your vision, select styles, and let our AI bring it to life.
         </p>
       </div>
@@ -130,7 +237,7 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
                 Main Subject
               </label>
               <Textarea
-                placeholder="Describe your main design element... e.g., 'A majestic lion wearing a crown of stars' or 'Abstract geometric patterns flowing like water'"
+                placeholder="Describe your streetwear design... e.g., 'A majestic lion wearing a crown of stars' or 'Abstract geometric patterns flowing like water'"
                 value={mainSubject}
                 onChange={(e) => setMainSubject(e.target.value)}
                 className="min-h-24 bg-white/80 border-promptheos-gold/30 text-promptheos-charcoal placeholder:text-promptheos-muted-blue/60 resize-none focus:ring-promptheos-gold"
@@ -141,7 +248,7 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
               </div>
             </div>
 
-            {/* Style Modifiers */}
+            {/* Style Modifiers with Visual Examples */}
             <div className="space-y-4">
               <label className="text-lg font-semibold text-promptheos-charcoal block">
                 Style Modifiers
@@ -166,24 +273,12 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
                 </div>
               )}
 
-              {/* Style Options */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                {styleOptions.map((style) => (
-                  <Button
-                    key={style}
-                    type="button"
-                    variant={selectedStyles.includes(style) ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => toggleStyle(style)}
-                    className={selectedStyles.includes(style) 
-                      ? "bg-promptheos-gold hover:bg-promptheos-gold-dark text-promptheos-charcoal" 
-                      : "border-promptheos-gold/30 text-promptheos-charcoal hover:bg-promptheos-gold/10"
-                    }
-                  >
-                    {style}
-                  </Button>
-                ))}
-              </div>
+              {/* Visual Style Grid */}
+              <StyleGrid 
+                styles={styleOptions}
+                selectedStyles={selectedStyles}
+                onStyleToggle={toggleStyle}
+              />
 
               {/* Custom Style Input */}
               <div className="flex gap-2">
@@ -240,38 +335,36 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
         </CardContent>
       </Card>
 
-      {/* Inspiration Carousel */}
+      {/* Enhanced Divine Inspiration Gallery */}
       <Card className="marble-texture border-promptheos-gold/20 marble-shadow">
         <CardHeader>
-          <CardTitle className="text-promptheos-charcoal flex items-center text-xl">
-            <Palette className="h-6 w-6 mr-3 text-promptheos-gold" />
-            Divine Inspiration
+          <CardTitle className="text-promptheos-charcoal flex items-center justify-between text-xl">
+            <div className="flex items-center">
+              <Palette className="h-6 w-6 mr-3 text-promptheos-gold" />
+              Divine Inspiration
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-promptheos-gold/30 text-promptheos-charcoal hover:bg-promptheos-gold/10"
+              onClick={() => {
+                // Shuffle inspirations for variety
+                const randomInspiration = inspirationPrompts[Math.floor(Math.random() * inspirationPrompts.length)];
+                generateVariation(randomInspiration.id);
+              }}
+            >
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Random
+            </Button>
           </CardTitle>
         </CardHeader>
         
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {inspirationPrompts.map((inspiration, index) => (
-              <div
-                key={index}
-                onClick={() => loadInspiration(inspiration)}
-                className="cursor-pointer p-4 bg-white/60 hover:bg-white/80 border border-promptheos-gold/20 hover:border-promptheos-gold/40 rounded-lg transition-all duration-200 group"
-              >
-                <div className="flex items-start justify-between mb-2">
-                  <Badge variant="outline" className="text-xs text-promptheos-gold border-promptheos-gold/30">
-                    {inspiration.category}
-                  </Badge>
-                  <Sparkles className="h-4 w-4 text-promptheos-gold/60 group-hover:text-promptheos-gold transition-colors" />
-                </div>
-                <p className="text-promptheos-charcoal font-medium mb-1 text-sm leading-relaxed">
-                  {inspiration.subject}
-                </p>
-                <p className="text-promptheos-muted-blue text-xs">
-                  Style: {inspiration.style}
-                </p>
-              </div>
-            ))}
-          </div>
+          <InspirationGallery
+            inspirations={inspirationPrompts}
+            onLoadInspiration={loadInspiration}
+            onGenerateVariation={generateVariation}
+          />
         </CardContent>
       </Card>
     </div>
