@@ -29,7 +29,7 @@ interface PlacementOption {
 interface PlacementControlsProps {
   selectedPlacements: string[]
   onPlacementChange: (placements: string[]) => void
-  designAnalysis?: any
+  designAnalysis?: Record<string, unknown>
 }
 
 // Define available placement options

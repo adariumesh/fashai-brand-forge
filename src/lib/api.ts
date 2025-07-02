@@ -11,8 +11,8 @@ export interface CreateAssetResponse {
     detected_colors?: string[]
     suggestions?: string[]
   }
-  applied_config?: any
-  ai_service?: any
+  applied_config?: Record<string, unknown>
+  ai_service?: string
   status: string
   message?: string
 }
@@ -58,9 +58,9 @@ export interface OrderResponse {
   status: string
   trackingNumber?: string
   estimatedDelivery?: string
-  orderSummary: any
-  fulfillment: any
-  nextSteps: any
+  orderSummary: Record<string, unknown>
+  fulfillment: Record<string, unknown>
+  nextSteps: Record<string, unknown>
 }
 
 export const apiClient = {
@@ -89,7 +89,7 @@ export const apiClient = {
     productId: string, 
     placements: string[],
     options?: {
-      design_analysis?: any
+      design_analysis?: Record<string, unknown>
       product_color?: string
       design_color?: string
       style?: 'flat' | '3d' | 'lifestyle'

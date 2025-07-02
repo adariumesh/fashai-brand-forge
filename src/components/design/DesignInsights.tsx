@@ -15,7 +15,7 @@ interface DesignInsightsProps {
   analysis: DesignAnalysis
   originalPrompt: string
   enhancedPrompt?: string
-  aiService?: any
+  aiService?: string
 }
 
 export const DesignInsights = ({ 

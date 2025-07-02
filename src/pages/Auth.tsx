@@ -55,10 +55,10 @@ const Auth = () => {
         }
       }, 1000);
       
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error creating test account",
-        description: error.message,
+        description: error instanceof Error ? error.message : 'An error occurred',
         variant: "destructive",
       });
     } finally {
@@ -101,10 +101,10 @@ const Auth = () => {
         });
       }
       navigate('/design');
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message,
+        description: error instanceof Error ? error.message : 'An error occurred',
         variant: "destructive",
       });
     } finally {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
@@ -56,13 +56,7 @@ const AdminDashboard = () => {
     return () => subscription.unsubscribe();
   }, []);
 
-  useEffect(() => {
-    if (user) {
-      fetchPublications();
-    }
-  }, [user]);
-
-  const fetchPublications = async () => {
+  const fetchPublications = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('publications')
@@ -85,7 +79,13 @@ const AdminDashboard = () => {
         variant: "destructive",
       });
     }
-  };
+  }, [toast]);
+
+  useEffect(() => {
+    if (user) {
+      fetchPublications();
+    }
+  }, [user, fetchPublications]);
 
   const handleReview = async (publicationId: string, status: string, notes: string) => {
     setSubmitting(true);

@@ -23,9 +23,9 @@ interface WorkflowStep {
   step: string
   status: 'success' | 'error' | 'warning'
   duration: number
-  data?: any
+  data?: Record<string, unknown>
   error?: string
-  details?: any
+  details?: Record<string, unknown>
 }
 
 interface WorkflowTestResult {

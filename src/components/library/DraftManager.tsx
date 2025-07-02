@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -34,8 +34,8 @@ interface Draft {
   created_at: string
   updated_at: string
   last_viewed_at: string
-  design_metadata?: any
-  ai_metadata?: any
+  design_metadata?: Record<string, unknown>
+  ai_metadata?: Record<string, unknown>
   cost_estimate?: number
 }
 
@@ -54,11 +54,7 @@ export const DraftManager = ({ onLoadDraft, onCreateNew, currentDraft }: DraftMa
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const { toast } = useToast()
 
-  useEffect(() => {
-    fetchDrafts()
-  }, [selectedStatus])
-
-  const fetchDrafts = async () => {
+  const fetchDrafts = useCallback(async () => {
     try {
       setLoading(true)
       let query = supabase
@@ -84,7 +80,11 @@ export const DraftManager = ({ onLoadDraft, onCreateNew, currentDraft }: DraftMa
     } finally {
       setLoading(false)
     }
-  }
+  }, [selectedStatus])
+
+  useEffect(() => {
+    fetchDrafts()
+  }, [fetchDrafts])
 
   const handleSaveDraft = async (draftData: Partial<Draft>) => {
     if (!editingDraft) return
@@ -282,7 +282,7 @@ export const DraftManager = ({ onLoadDraft, onCreateNew, currentDraft }: DraftMa
             />
           </div>
         </div>
-        <Tabs value={selectedStatus} onValueChange={(value) => setSelectedStatus(value as any)}>
+        <Tabs value={selectedStatus} onValueChange={(value) => setSelectedStatus(value as 'all' | 'draft' | 'completed' | 'failed')}>
           <TabsList>
             <TabsTrigger value="all">All</TabsTrigger>
             <TabsTrigger value="draft">Drafts</TabsTrigger>

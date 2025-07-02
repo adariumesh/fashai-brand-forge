@@ -102,7 +102,7 @@ serve(async (req) => {
     console.log('Available AI services:', availableServices)
 
     let asset_url: string
-    let aiResponse: any = null
+    let aiResponse: Record<string, unknown> | null = null
     let storedAssetUrl: string | null = null
 
     if (mock) {
@@ -140,7 +140,7 @@ serve(async (req) => {
         asset_url = aiResult.url
         
         // Remove background for POD if requested
-        let backgroundRemovalResponse: any = null
+        let backgroundRemovalResponse: Record<string, unknown> | null = null
         if (removeBackground && !mock) {
           try {
             console.log('🎨 BACKGROUND REMOVAL:')
@@ -247,7 +247,7 @@ serve(async (req) => {
     const finalAssetUrl = storedAssetUrl || asset_url
 
     // Handle draft saving
-    let draftData: any = null
+    let draftData: Record<string, unknown> | null = null
     if (saveAsDraft) {
       try {
         const draftPayload = {
