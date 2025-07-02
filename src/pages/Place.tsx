@@ -205,6 +205,7 @@ const Place = () => {
         .from('designs')
         .insert({
           user_id: user.id,
+          prompt: prompt || 'Design created from Place page',
           asset_url: assetUrl,
           placements: selectedPlacements,
           mockups: mockupsForDb,

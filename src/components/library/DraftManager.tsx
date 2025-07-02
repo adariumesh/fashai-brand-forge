@@ -195,9 +195,22 @@ export const DraftManager = ({ onLoadDraft, onCreateNew, currentDraft }: DraftMa
 
   const handleDuplicateDraft = async (draft: Draft) => {
     try {
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        toast({
+          title: "Error",
+          description: "You must be logged in to duplicate drafts.",
+          variant: "destructive",
+        })
+        return
+      }
+
       const { error } = await supabase
         .from('designs')
         .insert({
+          user_id: user.id,
+          prompt: draft.prompt,
           asset_url: draft.asset_url || '',
           title: `${draft.title || 'Untitled'} (Copy)`,
           description: draft.description,

@@ -136,11 +136,7 @@ const Design = () => {
                 analysis={designResult.design_analysis}
                 originalPrompt={designResult.original_prompt}
                 enhancedPrompt={designResult.enhanced_prompt}
-                aiService={designResult.ai_service ? {
-                  service: designResult.ai_service.service,
-                  warning: designResult.ai_service.warning,
-                  error: designResult.ai_service.error
-                } : undefined}
+                aiService={typeof designResult.ai_service === 'string' ? undefined : designResult.ai_service}
               />
             )}
             
