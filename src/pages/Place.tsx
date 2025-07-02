@@ -1,41 +1,59 @@
-
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
-import { PlacementControls } from '@/components/place/PlacementControls';
-import { ProductPreview } from '@/components/place/ProductPreview';
-import { SaveDesignButton } from '@/components/place/SaveDesignButton';
-import { PublishButton } from '@/components/design/PublishButton';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { apiClient } from '@/lib/api';
+import { ShoppingCart, Truck, CreditCard, Eye } from 'lucide-react';
+
+interface PrintifyProduct {
+  id: number
+  title: string
+  description: string
+  base_price: number
+  image_url: string
+  print_areas: string[]
+  variants: Array<{
+    id: number
+    title: string
+    price: number
+    options: Record<string, unknown>
+  }>
+}
+
+interface ProductMockup {
+  placement: string
+  mockup_url: string
+  product_view: string
+  printify_product_id: number
+  printify_variant_id: number
+  product_info: {
+    title: string
+    price: number
+    color: string
+    size: string
+  }
+}
 
 const Place = () => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState<PrintifyProduct[]>([]);
+  const [selectedProduct, setSelectedProduct] = useState<PrintifyProduct | null>(null);
+  const [selectedVariant, setSelectedVariant] = useState<any>(null);
   const [selectedPlacements, setSelectedPlacements] = useState<string[]>(['front']);
-  const [mockups, setMockups] = useState<Array<{
-    placement: string;
-    mockupUrl: string;
-    productView: string;
-    printifyProductId: string;
-    printifyPlacementId: string;
-    variants: Array<{
-      id: string;
-      title: string;
-      price: number;
-      mockupUrl: string;
-    }>;
-    processing_info: {
-      service_used: string;
-      processing_time: number;
-      cost: number;
-    };
-  }>>([]);
+  const [mockups, setMockups] = useState<ProductMockup[]>([]);
   const [generatingMockups, setGeneratingMockups] = useState(false);
-  const [saving, setSaving] = useState(false);
-  
+  const [quantity, setQuantity] = useState(1);
+  const [orderStep, setOrderStep] = useState<'select' | 'preview' | 'order'>('select');
+  const [processingOrder, setProcessingOrder] = useState(false);
+
   const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -43,7 +61,7 @@ const Place = () => {
   const { assetUrl, prompt, designAnalysis, enhancedPrompt } = location.state || {};
 
   useEffect(() => {
-    // Get initial session
+    // Authentication check
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       setLoading(false);
@@ -52,7 +70,6 @@ const Place = () => {
       }
     });
 
-    // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         setUser(session?.user ?? null);
@@ -68,67 +85,112 @@ const Place = () => {
   useEffect(() => {
     if (!assetUrl) {
       navigate('/design');
+    } else {
+      fetchProducts();
     }
   }, [assetUrl, navigate]);
 
-  useEffect(() => {
-    if (selectedPlacements.length > 0) {
-      generateMockups();
+  const fetchProducts = async () => {
+    try {
+      console.log('🛍️ Fetching Printify products...');
+      const result = await apiClient.fetchPrintifyProducts();
+      setProducts(result.products || []);
+      
+      // Auto-select first product
+      if (result.products?.length > 0) {
+        setSelectedProduct(result.products[0]);
+        setSelectedVariant(result.products[0].variants[0]);
+      }
+      
+      console.log('✅ Products loaded:', result.products?.length);
+    } catch (error) {
+      console.error('❌ Failed to load products:', error);
+      toast({
+        title: "Product Loading Failed",
+        description: "Using default product catalog. Functionality may be limited.",
+        variant: "destructive",
+      });
+      
+      // Fallback to mock product
+      const fallbackProduct: PrintifyProduct = {
+        id: 1,
+        title: "Classic T-Shirt",
+        description: "100% cotton, comfortable fit",
+        base_price: 19.99,
+        image_url: "https://via.placeholder.com/300x300?text=T-Shirt",
+        print_areas: ["front", "back"],
+        variants: [
+          { id: 1, title: "White - M", price: 19.99, options: { color: "White", size: "M" } },
+          { id: 2, title: "Black - M", price: 19.99, options: { color: "Black", size: "M" } }
+        ]
+      };
+      setProducts([fallbackProduct]);
+      setSelectedProduct(fallbackProduct);
+      setSelectedVariant(fallbackProduct.variants[0]);
     }
-  }, [selectedPlacements]);
+  };
 
   const generateMockups = async () => {
+    if (!selectedProduct || !selectedVariant) return;
+
     setGeneratingMockups(true);
     
     try {
-      // Call Publication Agent via Supabase Edge Function with design analysis
-      const result = await apiClient.createPublication(
-        assetUrl, 
-        'basic-tshirt', 
-        selectedPlacements,
-        {
-          design_analysis: designAnalysis,
-          product_color: '#ffffff',
-          style: '3d'
+      console.log('🎨 Generating Printify mockups...');
+      const result = await apiClient.generatePrintifyMockups({
+        asset_url: assetUrl,
+        product_id: selectedProduct.id,
+        variant_id: selectedVariant.id,
+        placements: selectedPlacements,
+        options: {
+          design_size: 'medium',
+          design_position: 'center'
         }
-      );
+      });
       
-      if (result.mockups) {
-        setMockups(result.mockups);
-      }
+      setMockups(result.mockups || []);
+      setOrderStep('preview');
+      
+      toast({
+        title: "Mockups Generated!",
+        description: `Created ${result.mockups?.length || 0} product previews`,
+      });
+      
     } catch (error) {
-      console.error('Error generating mockups:', error);
+      console.error('❌ Mockup generation failed:', error);
       toast({
         title: "Mockup Generation Failed",
-        description: "Using fallback preview. Your design is still saved.",
+        description: "Using design preview. Product mockups may not be available.",
         variant: "destructive",
       });
-      // Create fallback mockup so preview still works
+      
+      // Create fallback mockup
       setMockups([{
-        placement: 'front-center',
-        mockupUrl: assetUrl,
-        productView: 'front',
-        printifyProductId: 'basic-tshirt',
-        printifyPlacementId: 'front',
-        variants: [],
-        processing_info: {
-          service_used: 'fallback',
-          processing_time: 0,
-          cost: 0
+        placement: 'front',
+        mockup_url: assetUrl,
+        product_view: 'front',
+        printify_product_id: selectedProduct.id,
+        printify_variant_id: selectedVariant.id,
+        product_info: {
+          title: selectedProduct.title,
+          price: selectedVariant.price,
+          color: selectedVariant.options?.color as string || 'Default',
+          size: selectedVariant.options?.size as string || 'M'
         }
       }]);
+      setOrderStep('preview');
     } finally {
       setGeneratingMockups(false);
     }
   };
 
-  const handleSaveAndSubmitForReview = async () => {
-    if (!user) return;
-    
-    setSaving(true);
-    
+  const processOrder = async () => {
+    if (!user || !selectedProduct || !selectedVariant || mockups.length === 0) return;
+
+    setProcessingOrder(true);
+
     try {
-      // First, save the design to the database
+      // First save the design
       const { data: savedDesign, error: saveError } = await supabase
         .from('designs')
         .insert({
@@ -145,45 +207,48 @@ const Place = () => {
         throw new Error(saveError?.message || 'Failed to save design');
       }
 
-      // Then, submit for review using the new Edge Function
-      const { data: submission, error: submitError } = await supabase.functions.invoke('submit-for-review', {
-        body: {
-          design_id: savedDesign.id,
-          publication_metadata: {
-            title: `Design: ${prompt?.slice(0, 50)}${prompt && prompt.length > 50 ? '...' : ''}`,
-            description: `T-shirt design with placements: ${selectedPlacements.join(', ')}`,
-            tags: ['t-shirt', 'custom-design', 'print-on-demand'],
-            category: 'apparel',
-            target_audience: 'general',
-            pricing_tier: 'standard'
-          }
-        }
+      // Create test order (in real implementation, collect payment info first)
+      const orderResult = await apiClient.createPrintifyOrder({
+        design_id: savedDesign.id,
+        product_id: selectedProduct.id,
+        variant_id: selectedVariant.id,
+        placement: selectedPlacements[0],
+        quantity: quantity,
+        customer_info: {
+          email: user.email || '',
+          first_name: user.user_metadata?.first_name || 'Test',
+          last_name: user.user_metadata?.last_name || 'User'
+        },
+        shipping_address: {
+          first_name: 'Test',
+          last_name: 'User',
+          email: user.email || '',
+          country: 'US',
+          region: 'CA',
+          address1: '123 Test Street',
+          city: 'Test City',
+          zip: '12345'
+        },
+        payment_method: 'test',
+        total_amount: selectedVariant.price * quantity
       });
 
-      if (submitError) {
-        console.warn('Design saved but submission failed:', submitError);
-        toast({
-          title: "Design Saved",
-          description: "Your design was saved but could not be submitted for review. You can submit it later from your library.",
-          variant: "default",
-        });
-      } else {
-        toast({
-          title: "Design Saved & Submitted!",
-          description: `Your design has been saved and submitted for publication review. Estimated review time: ${submission.estimated_review_time}`,
-        });
-      }
+      toast({
+        title: "Order Created Successfully!",
+        description: `Order ${orderResult.order_id} has been placed. This is a test order.`,
+      });
 
       navigate('/library');
+
     } catch (error) {
-      console.error('Error saving design:', error);
+      console.error('❌ Order processing failed:', error);
       toast({
-        title: "Error",
-        description: "Failed to save design. Please try again.",
+        title: "Order Failed",
+        description: "Failed to process order. Please try again.",
         variant: "destructive",
       });
     } finally {
-      setSaving(false);
+      setProcessingOrder(false);
     }
   };
 
@@ -201,12 +266,13 @@ const Place = () => {
       
       <div className="container mx-auto px-4 py-12">
         <div className="max-w-6xl mx-auto">
+          {/* Header */}
           <div className="text-center mb-8">
             <h1 className="text-4xl font-bold text-promptheos-charcoal mb-4">
-              Place Your Divine Design
+              Create Your Product
             </h1>
             <p className="text-xl text-promptheos-muted-blue">
-              Choose where to place your design on the product
+              Choose a product and see your design come to life
             </p>
             {prompt && (
               <div className="mt-4 marble-texture border border-promptheos-gold/20 rounded-lg p-4 divine-shadow">
@@ -217,48 +283,184 @@ const Place = () => {
             )}
           </div>
 
-          <PlacementControls 
-            selectedPlacements={selectedPlacements}
-            onPlacementChange={setSelectedPlacements}
-            designAnalysis={designAnalysis}
-          />
-
-          <ProductPreview 
-            mockups={mockups}
-            loading={generatingMockups}
-            selectedPlacements={selectedPlacements}
-          />
-
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <SaveDesignButton 
-              onSave={handleSaveAndSubmitForReview}
-              loading={saving}
-              disabled={mockups.length === 0}
-            />
-            
-            {mockups.length > 0 && (
-              <PublishButton
-                designId={prompt} // This should be the actual design ID
-                designTitle={`Design from "${prompt?.slice(0, 30)}..."`}
-                designPrompt={prompt}
-                assetUrl={assetUrl}
-              />
-            )}
-            
-            {mockups.length > 0 && mockups[0]?.processing_info?.service_used === 'printify' && (
-              <button
-                onClick={() => {
-                  toast({
-                    title: "POD Integration Ready!",
-                    description: "Printify integration complete. Order processing will be implemented next.",
-                  });
-                }}
-                className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors"
-              >
-                Proceed to Order
-              </button>
-            )}
+          {/* Progress Indicator */}
+          <div className="flex justify-center mb-8">
+            <div className="flex space-x-4">
+              <Badge variant={orderStep === 'select' ? 'default' : 'outline'} className="px-4 py-2">
+                <ShoppingCart className="w-4 h-4 mr-2" />
+                Select Product
+              </Badge>
+              <Badge variant={orderStep === 'preview' ? 'default' : 'outline'} className="px-4 py-2">
+                <Eye className="w-4 h-4 mr-2" />
+                Preview
+              </Badge>
+              <Badge variant={orderStep === 'order' ? 'default' : 'outline'} className="px-4 py-2">
+                <CreditCard className="w-4 h-4 mr-2" />
+                Order
+              </Badge>
+            </div>
           </div>
+
+          <Tabs value={orderStep} onValueChange={(value) => setOrderStep(value as any)}>
+            {/* Product Selection */}
+            <TabsContent value="select" className="space-y-6">
+              <Card className="marble-texture border-promptheos-gold/20">
+                <CardHeader>
+                  <CardTitle className="text-promptheos-charcoal">Choose Your Product</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {products.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {products.map((product) => (
+                        <Card 
+                          key={product.id}
+                          className={`cursor-pointer transition-all ${
+                            selectedProduct?.id === product.id 
+                              ? 'ring-2 ring-promptheos-gold border-promptheos-gold' 
+                              : 'hover:border-promptheos-gold/50'
+                          }`}
+                          onClick={() => setSelectedProduct(product)}
+                        >
+                          <CardContent className="p-4">
+                            <img 
+                              src={product.image_url} 
+                              alt={product.title}
+                              className="w-full h-48 object-cover rounded mb-4"
+                            />
+                            <h3 className="font-semibold text-promptheos-charcoal">{product.title}</h3>
+                            <p className="text-sm text-promptheos-muted-blue mb-2">{product.description}</p>
+                            <p className="text-lg font-bold text-promptheos-gold">${product.base_price}</p>
+                            <p className="text-xs text-promptheos-muted-blue">
+                              Print areas: {product.print_areas.join(', ')}
+                            </p>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12">
+                      <p className="text-promptheos-muted-blue">Loading products...</p>
+                    </div>
+                  )}
+
+                  {selectedProduct && (
+                    <div className="mt-6 p-4 border border-promptheos-gold/20 rounded-lg">
+                      <h4 className="font-semibold text-promptheos-charcoal mb-4">Product Options</h4>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-promptheos-charcoal mb-2">
+                            Variant
+                          </label>
+                          <Select value={selectedVariant?.id?.toString()} onValueChange={(value) => {
+                            const variant = selectedProduct.variants.find(v => v.id.toString() === value);
+                            setSelectedVariant(variant);
+                          }}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select variant" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {selectedProduct.variants.map((variant) => (
+                                <SelectItem key={variant.id} value={variant.id.toString()}>
+                                  {variant.title} - ${variant.price}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium text-promptheos-charcoal mb-2">
+                            Print Placement
+                          </label>
+                          <Select value={selectedPlacements[0]} onValueChange={(value) => {
+                            setSelectedPlacements([value]);
+                          }}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select placement" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {selectedProduct.print_areas.map((area) => (
+                                <SelectItem key={area} value={area}>
+                                  {area.charAt(0).toUpperCase() + area.slice(1)}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+
+                      <Button 
+                        onClick={generateMockups}
+                        disabled={!selectedVariant || generatingMockups}
+                        className="mt-4 gold-gradient text-promptheos-charcoal font-semibold"
+                      >
+                        {generatingMockups ? 'Generating Preview...' : 'Generate Product Preview'}
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Mockup Preview */}
+            <TabsContent value="preview" className="space-y-6">
+              <Card className="marble-texture border-promptheos-gold/20">
+                <CardHeader>
+                  <CardTitle className="text-promptheos-charcoal">Product Preview</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {mockups.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {mockups.map((mockup, index) => (
+                        <div key={index} className="text-center">
+                          <img 
+                            src={mockup.mockup_url} 
+                            alt={`${mockup.placement} view`}
+                            className="w-full max-w-md mx-auto rounded-lg shadow-lg"
+                          />
+                          <div className="mt-4 p-4 bg-promptheos-cloud-grey/20 rounded-lg">
+                            <h4 className="font-semibold text-promptheos-charcoal">
+                              {mockup.product_info.title}
+                            </h4>
+                            <p className="text-promptheos-muted-blue">
+                              {mockup.product_info.color} • {mockup.product_info.size}
+                            </p>
+                            <p className="text-lg font-bold text-promptheos-gold">
+                              ${mockup.product_info.price}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12">
+                      <p className="text-promptheos-muted-blue">No mockups available</p>
+                    </div>
+                  )}
+
+                  {mockups.length > 0 && (
+                    <div className="mt-6 flex justify-center space-x-4">
+                      <Button 
+                        variant="outline"
+                        onClick={() => setOrderStep('select')}
+                        className="border-promptheos-gold/30 text-promptheos-charcoal"
+                      >
+                        Back to Selection
+                      </Button>
+                      <Button 
+                        onClick={processOrder}
+                        disabled={processingOrder}
+                        className="gold-gradient text-promptheos-charcoal font-semibold"
+                      >
+                        {processingOrder ? 'Processing...' : 'Place Test Order'}
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
         </div>
       </div>
     </div>
