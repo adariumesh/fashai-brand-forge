@@ -30,25 +30,27 @@ Serves the built application locally for testing
 
 ## Architecture Overview
 
-This is a React + TypeScript application built with Vite that creates an AI-powered brand design tool. The application follows a multi-step workflow for design creation and refinement.
+This is a React + TypeScript application built with Vite that creates an AI-powered t-shirt design platform called Promptheos. The application follows a complete workflow from design creation to marketplace publication.
 
 ### Technology Stack
 - **Frontend**: React 18, TypeScript, Vite
 - **UI Components**: shadcn/ui with Radix UI primitives
-- **Styling**: Tailwind CSS with custom divine/marble themes
-- **Backend**: Supabase (PostgreSQL database, Auth, Storage)
+- **Styling**: Tailwind CSS with custom Promptheos theming (marble textures, gold accents)
+- **Backend**: Supabase (PostgreSQL database, Auth, Storage, Edge Functions)
 - **State Management**: TanStack Query for server state
 - **Routing**: React Router DOM
-- **Forms**: React Hook Form with Zod validation
+- **APIs**: OpenAI DALL-E, Printify POD, Clipdrop background removal
 
 ### Application Flow
-The app follows a linear workflow:
+The app follows a complete design-to-marketplace workflow:
 1. **Index** (`/`) - Landing page with authentication check
-2. **Auth** (`/auth`) - User authentication
-3. **Design** (`/design`) - Prompt input for AI asset generation
+2. **Auth** (`/auth`) - User authentication with Promptheos theming
+3. **Design** (`/design`) - Prompt Builder Pro with onboarding tour
 4. **Refine** (`/refine`) - Asset refinement and editing
-5. **Place** (`/place`) - Product placement and mockup generation
+5. **Place** (`/place`) - Product placement and "Save & Submit for Review"
 6. **Library** (`/library`) - User's saved designs
+7. **Admin** (`/admin`) - Publication review dashboard
+8. **Storefront** (`/storefront`) - Customer marketplace
 
 ### Key Architectural Patterns
 
@@ -64,13 +66,26 @@ The Design page calls external AI agents:
 - Navigation between steps passes data via React Router state
 
 #### Database Schema
-Single `designs` table with Row Level Security (RLS):
+Core tables with Row Level Security (RLS):
+
+**designs** table:
 - `id` (UUID, primary key)
 - `user_id` (UUID, foreign key to auth.users)
 - `prompt` (TEXT) - User's design prompt
 - `asset_url` (TEXT) - Generated asset URL
 - `placements` (TEXT[]) - Array of placement options
 - `mockups` (JSONB) - Generated mockup data
+- Timestamps: `created_at`, `updated_at`
+
+**publications** table (NEW):
+- `id` (UUID, primary key)
+- `design_id` (UUID, foreign key to designs)
+- `user_id` (UUID, foreign key to auth.users)
+- `status` (TEXT) - 'pending_review', 'approved', 'rejected', 'requires_changes'
+- `reviewer_notes` (TEXT) - Admin review feedback
+- `reviewed_by` (UUID) - Admin who reviewed
+- `reviewed_at` (TIMESTAMP) - Review timestamp
+- `publication_metadata` (JSONB) - Title, description, tags, etc.
 - Timestamps: `created_at`, `updated_at`
 
 #### Component Organization
@@ -85,10 +100,12 @@ components/
 └── ui/         # shadcn/ui components
 ```
 
-### Styling System
-- Custom CSS classes: `marble-gradient`, `divine-pattern`
-- Tailwind configuration includes custom animations and colors
-- Component styling follows shadcn/ui patterns with CSS-in-JS via class-variance-authority
+### Styling System - Promptheos Theme
+- **Brand Colors**: Marble whites (#F8F7F2), charcoal (#222222), gold (#D4AF37)
+- **Custom Classes**: `marble-texture`, `divine-pattern`, `gold-gradient`, `divine-shadow`
+- **Utilities**: `marble-shadow`, `gold-glow`, `cloud-texture` for premium feel
+- **Theming**: Complete HSL color variables in CSS custom properties
+- Component styling follows shadcn/ui patterns with Promptheos brand identity
 
 ### State Management Patterns
 - Server state: TanStack Query for API calls and caching
@@ -112,17 +129,22 @@ The application uses a multi-service AI architecture:
 - **Cost Optimization:** Service prioritization and rate limiting
 
 ### API Endpoints
-- `POST /functions/v1/create-asset` - AI image generation with prompt engineering
-- `POST /functions/v1/create-publication` - Mockup generation with placement analysis
+- `POST /functions/v1/create-asset` - AI image generation with comprehensive logging
+- `POST /functions/v1/create-publication` - Mockup generation with Printify integration
+- `POST /functions/v1/submit-for-review` - Publication review submission (NEW)
 - `GET /functions/v1/health-check` - System health and service status
 - `POST /functions/v1/workflow-test` - End-to-end workflow testing
+- `POST /functions/v1/storefront-api` - Customer marketplace operations
 
 ### Key Features Implemented
-- **Prompt Engineering:** Automatic enhancement of user prompts for t-shirt design
-- **Intelligent Placement:** 6+ placement options with smart suggestions
-- **Draft Management:** Auto-save, version control, and organization
-- **Testing Infrastructure:** Comprehensive testing with MockMode support
-- **Health Monitoring:** Real-time service status and diagnostics
+- **Prompt Builder Pro:** Structured interface with style modifiers and inspiration
+- **Promptheos Theming:** Complete brand identity with marble textures and gold accents  
+- **Publication Review System:** Admin dashboard for approving/rejecting designs
+- **Onboarding Tour:** Interactive guide for new users
+- **Comprehensive Logging:** Detailed debugging for all API integrations
+- **Background Removal:** POD-ready transparent backgrounds via Clipdrop
+- **Printify Integration:** Full mockup generation and product creation
+- **Save & Submit for Review:** One-click workflow from design to marketplace
 
 ### Setup Requirements
 - **Required:** Supabase project with environment variables

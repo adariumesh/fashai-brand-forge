@@ -61,12 +61,35 @@ export default {
 					'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
 					border: 'hsl(var(--sidebar-border))',
 					ring: 'hsl(var(--sidebar-ring))'
+				},
+				// Promptheos Brand Colors
+				promptheos: {
+					marble: '#F8F7F2',
+					'marble-light': '#FEFEFE',
+					'cloud-grey': '#F5F5F0',
+					charcoal: '#222222',
+					'charcoal-light': '#333333',
+					'muted-blue': '#4A5568',
+					'muted-blue-light': '#718096',
+					gold: '#D4AF37',
+					'gold-light': '#E6C659',
+					'gold-dark': '#B8941F'
 				}
 			},
 			borderRadius: {
 				lg: 'var(--radius)',
 				md: 'calc(var(--radius) - 2px)',
 				sm: 'calc(var(--radius) - 4px)'
+			},
+			backgroundImage: {
+				'marble-texture': 'radial-gradient(circle at 50% 50%, rgba(212, 175, 55, 0.05) 0%, transparent 50%), linear-gradient(135deg, #F8F7F2 0%, #FEFEFE 100%)',
+				'cloud-texture': 'radial-gradient(ellipse at top, rgba(255, 255, 255, 0.8) 0%, rgba(245, 245, 240, 0.4) 100%)',
+				'divine-gold': 'linear-gradient(135deg, #D4AF37 0%, #E6C659 50%, #B8941F 100%)'
+			},
+			boxShadow: {
+				'marble': '0 8px 32px rgba(212, 175, 55, 0.15), 0 4px 16px rgba(0, 0, 0, 0.05)',
+				'divine': '0 12px 40px rgba(212, 175, 55, 0.25), 0 6px 20px rgba(0, 0, 0, 0.1)',
+				'gold-glow': '0 0 20px rgba(212, 175, 55, 0.4), 0 0 40px rgba(212, 175, 55, 0.2)'
 			},
 			keyframes: {
 				'accordion-down': {

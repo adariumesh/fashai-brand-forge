@@ -88,6 +88,12 @@ export class PrintifyMockupGenerator {
   static async generateMockups(request: PrintifyMockupRequest): Promise<PrintifyMockupResponse> {
     const startTime = Date.now()
     const apiKey = Deno.env.get('PRINTIFY_API_KEY')
+    const shopId = Deno.env.get('PRINTIFY_SHOP_ID')
+    
+    console.log('🖨️ PRINTIFY MOCKUP GENERATION:')
+    console.log('API Key present:', !!apiKey)
+    console.log('Shop ID present:', !!shopId)
+    console.log('Request:', request)
     
     if (!apiKey) {
       throw new Error('Printify API key not configured. Please set PRINTIFY_API_KEY environment variable.')
@@ -96,25 +102,32 @@ export class PrintifyMockupGenerator {
     // Get product configuration
     const product = PRINTIFY_PRODUCTS[request.productId as keyof typeof PRINTIFY_PRODUCTS]
     if (!product) {
+      console.error('❌ Unsupported product ID:', request.productId)
+      console.log('Available products:', Object.keys(PRINTIFY_PRODUCTS))
       throw new Error(`Unsupported product: ${request.productId}. Available: ${Object.keys(PRINTIFY_PRODUCTS).join(', ')}`)
     }
 
-    console.log(`Generating mockups for ${product.title} using Printify API...`)
+    console.log('✅ Product configuration:', product)
 
     try {
       // Step 1: Upload image to Printify
+      console.log('📤 Uploading image to Printify...')
       const uploadedImage = await this.uploadImageToPrintify(request.assetUrl, apiKey)
+      console.log('✅ Image uploaded:', uploadedImage)
       
       // Step 2: Create mockup for each placement
       const mockups: PrintifyMockupResult[] = []
       
+      console.log('🎨 Creating mockups for placements:', request.placements)
       for (const placement of request.placements) {
+        console.log(`📐 Processing placement: ${placement}`)
         const mockup = await this.createMockupForPlacement(
           uploadedImage.id,
           product,
           placement,
           apiKey
         )
+        console.log(`✅ Mockup created for ${placement}:`, mockup.mockupUrl)
         mockups.push(mockup)
       }
 
@@ -147,26 +160,35 @@ export class PrintifyMockupGenerator {
    * Upload image to Printify for use in mockups and products
    */
   private static async uploadImageToPrintify(imageUrl: string, apiKey: string): Promise<any> {
+    console.log('📤 PRINTIFY IMAGE UPLOAD:')
+    console.log('Image URL:', imageUrl)
+    console.log('API Key length:', apiKey.length)
+    
     // For data URLs (base64), we need to convert to blob first
     let imageBlob: Blob
     
     if (imageUrl.startsWith('data:')) {
-      // Handle base64 data URLs
+      console.log('📄 Processing data URL (base64)...')
       const response = await fetch(imageUrl)
       imageBlob = await response.blob()
     } else {
-      // Handle regular URLs
+      console.log('🌐 Fetching image from URL...')
       const response = await fetch(imageUrl)
       if (!response.ok) {
+        console.error('❌ Failed to fetch image:', response.status, response.statusText)
         throw new Error(`Failed to fetch image: ${response.statusText}`)
       }
       imageBlob = await response.blob()
     }
 
+    console.log('📊 Image blob size:', imageBlob.size, 'bytes')
+    console.log('📊 Image blob type:', imageBlob.type)
+
     const formData = new FormData()
     formData.append('file', imageBlob, 'design.png')
     formData.append('file_name', 'design.png')
 
+    console.log('📞 Calling Printify upload API...')
     const response = await fetch('https://api.printify.com/v1/uploads/images.json', {
       method: 'POST',
       headers: {
@@ -175,12 +197,18 @@ export class PrintifyMockupGenerator {
       body: formData
     })
 
+    console.log('📨 Upload response status:', response.status)
+    console.log('📨 Upload response headers:', Object.fromEntries(response.headers.entries()))
+
     if (!response.ok) {
       const error = await response.text()
+      console.error('❌ Upload failed response:', error)
       throw new Error(`Image upload failed: ${response.status} - ${error}`)
     }
 
-    return await response.json()
+    const result = await response.json()
+    console.log('✅ Upload successful result:', result)
+    return result
   }
 
   /**
@@ -194,8 +222,14 @@ export class PrintifyMockupGenerator {
   ): Promise<PrintifyMockupResult> {
     const mockupStartTime = Date.now()
 
+    console.log('🎨 CREATING MOCKUP FOR PLACEMENT:')
+    console.log('Image ID:', imageId)
+    console.log('Product:', product)
+    console.log('Placement:', placement)
+
     // Map our placement names to Printify placement IDs
     const printifyPlacementId = this.mapPlacementToPrintify(placement)
+    console.log('Mapped Printify placement ID:', printifyPlacementId)
 
     const mockupRequest = {
       blueprint_id: product.blueprint_id,
@@ -216,6 +250,9 @@ export class PrintifyMockupGenerator {
       ]
     }
 
+    console.log('📋 Mockup request body:', JSON.stringify(mockupRequest, null, 2))
+
+    console.log('📞 Calling Printify mockup API...')
     const response = await fetch('https://api.printify.com/v1/mockups', {
       method: 'POST',
       headers: {
@@ -225,12 +262,17 @@ export class PrintifyMockupGenerator {
       body: JSON.stringify(mockupRequest)
     })
 
+    console.log('📨 Mockup response status:', response.status)
+    console.log('📨 Mockup response headers:', Object.fromEntries(response.headers.entries()))
+
     if (!response.ok) {
       const error = await response.text()
+      console.error('❌ Mockup creation failed response:', error)
       throw new Error(`Mockup creation failed: ${response.status} - ${error}`)
     }
 
     const mockupData = await response.json()
+    console.log('✅ Mockup data received:', mockupData)
     const processingTime = Date.now() - mockupStartTime
 
     return {

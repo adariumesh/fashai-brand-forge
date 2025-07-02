@@ -113,17 +113,17 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen marble-gradient divine-pattern flex items-center justify-center p-4">
-      <Card className="w-full max-w-md bg-white/80 backdrop-blur-sm border-accent marble-shadow">
+    <div className="min-h-screen marble-texture divine-pattern flex items-center justify-center p-4">
+      <Card className="w-full max-w-md marble-texture border-promptheos-gold/20 divine-shadow">
         <CardHeader className="text-center">
           <div className="flex items-center justify-center mb-4">
-            <Palette className="h-8 w-8 text-yellow-600 mr-2" />
-            <span className="text-2xl font-bold text-slate-800">Promptheos</span>
+            <Palette className="h-8 w-8 text-promptheos-gold mr-2" />
+            <span className="text-2xl font-bold text-promptheos-charcoal">Promptheos</span>
           </div>
-          <CardTitle className="text-slate-800">
+          <CardTitle className="text-promptheos-charcoal">
             {isLogin ? 'Welcome Back' : 'Create Account'}
           </CardTitle>
-          <CardDescription className="text-slate-600">
+          <CardDescription className="text-promptheos-muted-blue">
             {isLogin ? 'Sign in to continue creating' : 'Start your creative journey'}
           </CardDescription>
         </CardHeader>
@@ -137,7 +137,7 @@ const Auth = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="bg-white/60 border-accent text-slate-800 placeholder:text-slate-400"
+                className="bg-white/80 border-promptheos-gold/30 text-promptheos-charcoal placeholder:text-promptheos-muted-blue/60 focus:ring-promptheos-gold"
               />
             </div>
             
@@ -148,12 +148,12 @@ const Auth = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="bg-white/60 border-accent text-slate-800 placeholder:text-slate-400"
+                className="bg-white/80 border-promptheos-gold/30 text-promptheos-charcoal placeholder:text-promptheos-muted-blue/60 focus:ring-promptheos-gold"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-600 hover:text-slate-800"
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-promptheos-muted-blue hover:text-promptheos-charcoal"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -161,7 +161,7 @@ const Auth = () => {
             
             <Button
               type="submit"
-              className="w-full gold-gradient text-slate-800 hover:gold-glow font-semibold"
+              className="w-full gold-gradient text-promptheos-charcoal hover:gold-glow font-semibold"
               disabled={loading}
             >
               {loading ? 'Loading...' : (isLogin ? 'Sign In' : 'Create Account')}
@@ -182,7 +182,7 @@ const Auth = () => {
           <div className="mt-2 text-center">
             <button
               onClick={() => setIsLogin(!isLogin)}
-              className="text-yellow-600 hover:text-yellow-700 text-sm"
+              className="text-promptheos-gold hover:text-promptheos-gold-light text-sm"
             >
               {isLogin ? "Don't have an account? Sign up" : 'Already have an account? Sign in'}
             </button>

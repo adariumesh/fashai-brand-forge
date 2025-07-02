@@ -15,6 +15,7 @@ import Storefront from "./pages/Storefront";
 import Checkout from "./pages/Checkout";
 import NotFound from "./pages/NotFound";
 import DevTesting from "./pages/DevTesting";
+import AdminDashboard from "./pages/AdminDashboard";
 
 const queryClient = new QueryClient();
 
@@ -34,6 +35,7 @@ const App = () => (
           <Route path="/catalog" element={<Catalog />} />
           <Route path="/storefront" element={<Storefront />} />
           <Route path="/checkout" element={<Checkout />} />
+          <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/dev-testing" element={<DevTesting />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -22,33 +22,33 @@ export const Header = ({ user }: HeaderProps) => {
   };
 
   return (
-    <header className="border-b border-accent bg-white/80 backdrop-blur-sm sticky top-0 z-50 marble-shadow">
+    <header className="border-b border-promptheos-gold/20 marble-texture backdrop-blur-sm sticky top-0 z-50 divine-shadow">
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         <div 
           className="flex items-center space-x-2 cursor-pointer" 
           onClick={() => navigate('/')}
         >
-          <Palette className="h-8 w-8 text-yellow-600" />
-          <span className="text-2xl font-bold text-slate-800">Promptheos</span>
+          <Palette className="h-8 w-8 text-promptheos-gold" />
+          <span className="text-2xl font-bold text-promptheos-charcoal">Promptheos</span>
         </div>
 
         <nav className="hidden md:flex items-center space-x-8">
           <button 
             onClick={() => navigate('/storefront')}
-            className="text-slate-600 hover:text-yellow-600 transition-colors"
+            className="text-promptheos-muted-blue hover:text-promptheos-gold transition-colors"
           >
             Shop Designs
           </button>
           <button 
             onClick={() => navigate('/catalog')}
-            className="text-slate-600 hover:text-yellow-600 transition-colors"
+            className="text-promptheos-muted-blue hover:text-promptheos-gold transition-colors"
           >
             Products
           </button>
-          <a href="#features" className="text-slate-600 hover:text-yellow-600 transition-colors">
+          <a href="#features" className="text-promptheos-muted-blue hover:text-promptheos-gold transition-colors">
             Features
           </a>
-          <a href="#how-it-works" className="text-slate-600 hover:text-yellow-600 transition-colors">
+          <a href="#how-it-works" className="text-promptheos-muted-blue hover:text-promptheos-gold transition-colors">
             How It Works
           </a>
         </nav>
@@ -60,7 +60,7 @@ export const Header = ({ user }: HeaderProps) => {
                 variant="ghost"
                 size="sm"
                 onClick={() => navigate('/storefront')}
-                className="text-yellow-600 hover:text-yellow-700 hover:bg-accent"
+                className="text-promptheos-gold hover:text-promptheos-gold-light hover:bg-promptheos-gold/10"
               >
                 <Store className="h-4 w-4 mr-2" />
                 Shop
@@ -69,7 +69,7 @@ export const Header = ({ user }: HeaderProps) => {
                 variant="ghost"
                 size="sm"
                 onClick={() => navigate('/library')}
-                className="text-yellow-600 hover:text-yellow-700 hover:bg-accent"
+                className="text-promptheos-gold hover:text-promptheos-gold-light hover:bg-promptheos-gold/10"
               >
                 <Library className="h-4 w-4 mr-2" />
                 Library
@@ -78,12 +78,12 @@ export const Header = ({ user }: HeaderProps) => {
                 variant="ghost"
                 size="sm"
                 onClick={() => navigate('/design')}
-                className="text-yellow-600 hover:text-yellow-700 hover:bg-accent"
+                className="text-promptheos-gold hover:text-promptheos-gold-light hover:bg-promptheos-gold/10"
               >
                 <Palette className="h-4 w-4 mr-2" />
                 Create
               </Button>
-              <div className="flex items-center space-x-2 text-slate-600">
+              <div className="flex items-center space-x-2 text-promptheos-muted-blue">
                 <UserIcon className="h-4 w-4" />
                 <span className="text-sm">{user.email}</span>
               </div>
@@ -99,7 +99,7 @@ export const Header = ({ user }: HeaderProps) => {
           ) : (
             <Button
               onClick={() => navigate('/auth')}
-              className="gold-gradient text-slate-800 hover:gold-glow font-semibold"
+              className="gold-gradient text-promptheos-charcoal hover:gold-glow font-semibold"
             >
               Sign In
             </Button>

@@ -122,13 +122,14 @@ const Place = () => {
     }
   };
 
-  const handleSaveDesign = async () => {
+  const handleSaveAndSubmitForReview = async () => {
     if (!user) return;
     
     setSaving(true);
     
     try {
-      const { error } = await supabase
+      // First, save the design to the database
+      const { data: savedDesign, error: saveError } = await supabase
         .from('designs')
         .insert({
           user_id: user.id,
@@ -136,14 +137,42 @@ const Place = () => {
           asset_url: assetUrl,
           placements: selectedPlacements,
           mockups,
-        });
+        })
+        .select('id')
+        .single();
 
-      if (error) throw error;
+      if (saveError || !savedDesign) {
+        throw new Error(saveError?.message || 'Failed to save design');
+      }
 
-      toast({
-        title: "Design Saved!",
-        description: "Your design has been saved to your library.",
+      // Then, submit for review using the new Edge Function
+      const { data: submission, error: submitError } = await supabase.functions.invoke('submit-for-review', {
+        body: {
+          design_id: savedDesign.id,
+          publication_metadata: {
+            title: `Design: ${prompt?.slice(0, 50)}${prompt && prompt.length > 50 ? '...' : ''}`,
+            description: `T-shirt design with placements: ${selectedPlacements.join(', ')}`,
+            tags: ['t-shirt', 'custom-design', 'print-on-demand'],
+            category: 'apparel',
+            target_audience: 'general',
+            pricing_tier: 'standard'
+          }
+        }
       });
+
+      if (submitError) {
+        console.warn('Design saved but submission failed:', submitError);
+        toast({
+          title: "Design Saved",
+          description: "Your design was saved but could not be submitted for review. You can submit it later from your library.",
+          variant: "default",
+        });
+      } else {
+        toast({
+          title: "Design Saved & Submitted!",
+          description: `Your design has been saved and submitted for publication review. Estimated review time: ${submission.estimated_review_time}`,
+        });
+      }
 
       navigate('/library');
     } catch (error) {
@@ -167,21 +196,21 @@ const Place = () => {
   }
 
   return (
-    <div className="min-h-screen marble-gradient divine-pattern">
+    <div className="min-h-screen marble-texture divine-pattern">
       <Header user={user} />
       
       <div className="container mx-auto px-4 py-12">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-8">
-            <h1 className="text-4xl font-bold text-slate-800 mb-4">
-              Place Your Design
+            <h1 className="text-4xl font-bold text-promptheos-charcoal mb-4">
+              Place Your Divine Design
             </h1>
-            <p className="text-xl text-slate-600">
+            <p className="text-xl text-promptheos-muted-blue">
               Choose where to place your design on the product
             </p>
             {prompt && (
-              <div className="mt-4 bg-white/60 backdrop-blur-sm rounded-lg p-3 border border-accent marble-shadow">
-                <p className="text-yellow-600 text-sm">
+              <div className="mt-4 marble-texture border border-promptheos-gold/20 rounded-lg p-4 divine-shadow">
+                <p className="text-promptheos-gold text-sm">
                   <span className="font-semibold">Design:</span> "{prompt}"
                 </p>
               </div>
@@ -202,7 +231,7 @@ const Place = () => {
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <SaveDesignButton 
-              onSave={handleSaveDesign}
+              onSave={handleSaveAndSubmitForReview}
               loading={saving}
               disabled={mockups.length === 0}
             />

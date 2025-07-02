@@ -85,10 +85,15 @@ serve(async (req) => {
       mood: mood || promptAnalysis.mood
     }
 
+    // Add prompt engineering modifiers for transparent background optimization
+    const tshirtOptimizedPrompt = `${prompt}, vector graphic, high detail, transparent background, t-shirt design, clean edges, professional quality`
+    
     // Generate the enhanced prompt
     const enhancedPrompt = PromptEngineer.enhanceForTShirtDesign(promptConfig)
 
+    console.log('📝 PROMPT ENGINEERING:')
     console.log('Original prompt:', prompt)
+    console.log('T-shirt optimized:', tshirtOptimizedPrompt)
     console.log('Enhanced prompt:', enhancedPrompt)
     console.log('Design analysis:', promptAnalysis)
 
@@ -112,6 +117,11 @@ serve(async (req) => {
       try {
         // Generate image with AI service using enhanced prompt and negative prompt
         const negativePrompt = PromptEngineer.generateNegativePrompt()
+        console.log('🤖 AI IMAGE GENERATION:')
+        console.log('Final prompt sent to AI:', enhancedPrompt)
+        console.log('Negative prompt:', negativePrompt)
+        console.log('Dimensions: 1024x1280 (rectangular for t-shirt)')
+        
         const aiResult = await AIImageService.generateImage({
           prompt: enhancedPrompt,
           negativePrompt: negativePrompt,
@@ -120,17 +130,36 @@ serve(async (req) => {
           quality: 'hd'
         })
 
+        console.log('✅ AI Response:', {
+          url: aiResult.url,
+          service: aiResult.service,
+          requestId: aiResult.requestId,
+          dimensions: { width: aiResult.width, height: aiResult.height }
+        })
+
         asset_url = aiResult.url
         
         // Remove background for POD if requested
         let backgroundRemovalResponse: any = null
         if (removeBackground && !mock) {
           try {
-            console.log('Removing background for POD compliance...')
+            console.log('🎨 BACKGROUND REMOVAL:')
+            console.log('Input image URL:', aiResult.url)
+            console.log('Target format: PNG, size: full')
+            
             const backgroundRemovalResult = await BackgroundRemovalService.removeBackground({
               imageUrl: aiResult.url,
               format: 'png',
               size: 'full'
+            })
+            
+            console.log('✅ Background removal successful:', {
+              service: backgroundRemovalResult.service,
+              processingTime: backgroundRemovalResult.processingTime,
+              cost: backgroundRemovalResult.cost,
+              originalSize: backgroundRemovalResult.originalSize,
+              processedSize: backgroundRemovalResult.processedSize,
+              outputUrl: backgroundRemovalResult.processedImageUrl
             })
             
             asset_url = backgroundRemovalResult.processedImageUrl
@@ -142,10 +171,13 @@ serve(async (req) => {
               processedSize: backgroundRemovalResult.processedSize
             }
             
-            console.log(`✅ Background removed with ${backgroundRemovalResult.service} (${backgroundRemovalResult.processingTime}ms)`)
-            console.log('Background removal result URL:', backgroundRemovalResult.processedImageUrl)
           } catch (bgError) {
-            console.warn('Background removal failed:', bgError.message)
+            console.error('❌ Background removal failed:', {
+              error: bgError.message,
+              stack: bgError.stack,
+              availableServices: BackgroundRemovalService.getAvailableServices(),
+              inputUrl: aiResult.url
+            })
             // Continue with original image if background removal fails
             backgroundRemovalResponse = { 
               error: bgError.message, 
@@ -158,16 +190,28 @@ serve(async (req) => {
         // Save the processed image to Supabase Storage
         try {
           const filename = `design-${Date.now()}.png`
+          console.log('💾 STORAGE UPLOAD:')
+          console.log('Uploading to Supabase Storage:', filename)
+          console.log('Source URL:', asset_url)
+          
           const uploadResult = await storageService.saveExternalImage(
             user.id,
-            aiResult.url,
+            asset_url, // Use final processed image URL (with background removed if applicable)
             filename,
             'design-assets'
           )
           storedAssetUrl = uploadResult.publicUrl
-          console.log('Image saved to storage:', uploadResult.path)
+          console.log('✅ Storage upload successful:', {
+            path: uploadResult.path,
+            publicUrl: uploadResult.publicUrl
+          })
         } catch (storageError) {
-          console.warn('Failed to save image to storage:', storageError.message)
+          console.error('❌ Storage upload failed:', {
+            error: storageError.message,
+            stack: storageError.stack,
+            filename: `design-${Date.now()}.png`,
+            sourceUrl: asset_url
+          })
           // Continue with external URL if storage fails
         }
 

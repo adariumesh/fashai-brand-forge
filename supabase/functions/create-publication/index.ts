@@ -49,27 +49,36 @@ serve(async (req) => {
       )
     }
 
-    console.log('Publication request:', {
-      asset_url,
-      product_id,
-      placements,
-      style
-    })
+    console.log('🖼️ PUBLICATION REQUEST:')
+    console.log('Asset URL:', asset_url)
+    console.log('Product ID:', product_id)
+    console.log('Placements:', placements)
+    console.log('Style:', style)
+    console.log('Product Color:', product_color)
 
     // Analyze placement selections
     const placementAnalysis = PlacementEngine.analyzePlacements(placements, product_id)
-    console.log('Placement analysis:', placementAnalysis)
+    console.log('📊 PLACEMENT ANALYSIS:', {
+      selectedPlacements: placementAnalysis.placements.length,
+      conflicts: placementAnalysis.conflicts.length,
+      suggestions: placementAnalysis.suggestions.length,
+      totalPricing: placementAnalysis.pricing.total
+    })
 
     // Get suggestions if design analysis is available
     let placementSuggestions: string[] = []
     if (design_analysis) {
       placementSuggestions = PlacementEngine.suggestPlacements(design_analysis)
-      console.log('Placement suggestions:', placementSuggestions)
+      console.log('🎯 AI PLACEMENT SUGGESTIONS:', placementSuggestions)
     }
 
     // Check Printify API availability
     const isPrintifyAvailable = PrintifyMockupGenerator.isAvailable()
-    console.log('Printify API available:', isPrintifyAvailable)
+    console.log('🖨️ PRINTIFY STATUS:', {
+      available: isPrintifyAvailable,
+      apiKey: !!Deno.env.get('PRINTIFY_API_KEY'),
+      shopId: !!Deno.env.get('PRINTIFY_SHOP_ID')
+    })
 
     // Create Printify mockup request
     const mockupRequest: PrintifyMockupRequest = {
@@ -80,13 +89,30 @@ serve(async (req) => {
       variants: ['S', 'M', 'L', 'XL'] // Standard sizes
     }
 
+    console.log('🔄 MOCKUP REQUEST:', {
+      request: mockupRequest,
+      requestBodyForPrintify: JSON.stringify(mockupRequest, null, 2)
+    })
+
     let mockupResponse
     try {
       // Generate mockups with Printify API
+      console.log('📞 Calling Printify API...')
       mockupResponse = await PrintifyMockupGenerator.generateMockups(mockupRequest)
-      console.log('Mockup generation successful:', mockupResponse.mockups.length, 'mockups created')
+      
+      console.log('✅ MOCKUP GENERATION SUCCESS:', {
+        mockupsCount: mockupResponse.mockups.length,
+        processingTime: mockupResponse.processing_time,
+        totalCost: mockupResponse.total_cost_estimate,
+        response: mockupResponse
+      })
     } catch (mockupError) {
-      console.error('Mockup generation failed:', mockupError.message)
+      console.error('❌ MOCKUP GENERATION FAILED:', {
+        error: mockupError.message,
+        stack: mockupError.stack,
+        request: mockupRequest,
+        printifyAvailable: isPrintifyAvailable
+      })
       
       // Fallback: create basic mockup data
       mockupResponse = {

@@ -21,3 +21,6 @@ verify_jwt = false
 
 [functions.workflow-test]
 verify_jwt = true
+
+[functions.submit-for-review]
+verify_jwt = true

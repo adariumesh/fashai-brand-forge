@@ -93,16 +93,16 @@ const Library = () => {
   }
 
   return (
-    <div className="min-h-screen marble-gradient divine-pattern">
+    <div className="min-h-screen marble-texture divine-pattern">
       <Header user={user} />
       
       <div className="container mx-auto px-4 py-12">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-8">
-            <h1 className="text-4xl font-bold text-slate-800 mb-4">
-              Your Design Library
+            <h1 className="text-4xl font-bold text-promptheos-charcoal mb-4">
+              Your Divine Design Library
             </h1>
-            <p className="text-xl text-slate-600">
+            <p className="text-xl text-promptheos-muted-blue">
               All your created designs in one place
             </p>
           </div>

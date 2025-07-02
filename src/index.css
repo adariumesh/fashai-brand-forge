@@ -7,74 +7,76 @@
 
 @layer base {
   :root {
-    --background: 0 0% 99.5%; /* Marble white #FEFEFE */
-    --foreground: 210 40% 18%; /* Deep charcoal #2F2F2F */
+    /* Promptheos Brand Colors in HSL */
+    --background: 42 30% 97%; /* Marble white #F8F7F2 */
+    --foreground: 0 0% 13%; /* Deep charcoal #222222 */
 
-    --card: 0 0% 99.5%; /* Marble white */
-    --card-foreground: 210 40% 18%;
+    --card: 42 30% 97%; /* Marble white */
+    --card-foreground: 0 0% 13%;
 
-    --popover: 0 0% 99.5%;
-    --popover-foreground: 210 40% 18%;
+    --popover: 42 30% 97%;
+    --popover-foreground: 0 0% 13%;
 
-    --primary: 43 96% 56%; /* Gold #FFD700 */
-    --primary-foreground: 210 40% 18%;
+    --primary: 43 72% 52%; /* Promptheos Gold #D4AF37 */
+    --primary-foreground: 0 0% 13%;
 
-    --secondary: 240 100% 98%; /* Soft lavender #F8F8FF */
-    --secondary-foreground: 210 40% 18%;
+    --secondary: 42 15% 96%; /* Cloud grey #F5F5F0 */
+    --secondary-foreground: 0 0% 13%;
 
-    --muted: 0 0% 96%; /* Pearl gray #F5F5F5 */
-    --muted-foreground: 210 40% 35%;
+    --muted: 42 15% 96%; /* Cloud grey */
+    --muted-foreground: 210 10% 40%; /* Muted blue #4A5568 */
 
-    --accent: 240 67% 94%; /* Soft lavender #E6E6FA */
-    --accent-foreground: 210 40% 18%;
+    --accent: 43 72% 52%; /* Gold accent */
+    --accent-foreground: 0 0% 13%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 240 67% 94%;
-    --input: 0 0% 96%;
-    --ring: 43 96% 56%; /* Gold ring */
+    --border: 42 15% 90%; /* Light cloud grey */
+    --input: 42 15% 96%;
+    --ring: 43 72% 52%; /* Gold ring */
 
     --radius: 0.75rem;
 
-    --sidebar-background: 0 0% 99.5%;
-    --sidebar-foreground: 210 40% 18%;
-    --sidebar-primary: 43 96% 56%;
-    --sidebar-primary-foreground: 210 40% 18%;
-    --sidebar-accent: 240 67% 94%;
-    --sidebar-accent-foreground: 210 40% 18%;
-    --sidebar-border: 240 67% 94%;
-    --sidebar-ring: 43 96% 56%;
+    --sidebar-background: 42 30% 97%;
+    --sidebar-foreground: 0 0% 13%;
+    --sidebar-primary: 43 72% 52%;
+    --sidebar-primary-foreground: 0 0% 13%;
+    --sidebar-accent: 42 15% 96%;
+    --sidebar-accent-foreground: 0 0% 13%;
+    --sidebar-border: 42 15% 90%;
+    --sidebar-ring: 43 72% 52%;
   }
 
   .dark {
-    --background: 0 0% 99.5%;
-    --foreground: 210 40% 18%;
-    --card: 0 0% 99.5%;
-    --card-foreground: 210 40% 18%;
-    --popover: 0 0% 99.5%;
-    --popover-foreground: 210 40% 18%;
-    --primary: 43 96% 56%;
-    --primary-foreground: 210 40% 18%;
-    --secondary: 240 100% 98%;
-    --secondary-foreground: 210 40% 18%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 210 40% 35%;
-    --accent: 240 67% 94%;
-    --accent-foreground: 210 40% 18%;
+    /* Dark mode uses same Promptheos colors for consistency */
+    --background: 42 30% 97%;
+    --foreground: 0 0% 13%;
+    --card: 42 30% 97%;
+    --card-foreground: 0 0% 13%;
+    --popover: 42 30% 97%;
+    --popover-foreground: 0 0% 13%;
+    --primary: 43 72% 52%;
+    --primary-foreground: 0 0% 13%;
+    --secondary: 42 15% 96%;
+    --secondary-foreground: 0 0% 13%;
+    --muted: 42 15% 96%;
+    --muted-foreground: 210 10% 40%;
+    --accent: 43 72% 52%;
+    --accent-foreground: 0 0% 13%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 67% 94%;
-    --input: 0 0% 96%;
-    --ring: 43 96% 56%;
-    --sidebar-background: 0 0% 99.5%;
-    --sidebar-foreground: 210 40% 18%;
-    --sidebar-primary: 43 96% 56%;
-    --sidebar-primary-foreground: 210 40% 18%;
-    --sidebar-accent: 240 67% 94%;
-    --sidebar-accent-foreground: 210 40% 18%;
-    --sidebar-border: 240 67% 94%;
-    --sidebar-ring: 43 96% 56%;
+    --border: 42 15% 90%;
+    --input: 42 15% 96%;
+    --ring: 43 72% 52%;
+    --sidebar-background: 42 30% 97%;
+    --sidebar-foreground: 0 0% 13%;
+    --sidebar-primary: 43 72% 52%;
+    --sidebar-primary-foreground: 0 0% 13%;
+    --sidebar-accent: 42 15% 96%;
+    --sidebar-accent-foreground: 0 0% 13%;
+    --sidebar-border: 42 15% 90%;
+    --sidebar-ring: 43 72% 52%;
   }
 }
 
@@ -86,37 +88,53 @@
   body {
     @apply bg-background text-foreground;
     background-image: 
-      radial-gradient(circle at 20% 80%, rgba(230, 230, 250, 0.1) 0%, transparent 50%),
-      radial-gradient(circle at 80% 20%, rgba(248, 248, 255, 0.1) 0%, transparent 50%);
+      radial-gradient(circle at 20% 80%, rgba(212, 175, 55, 0.03) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(248, 247, 242, 0.8) 0%, transparent 50%),
+      linear-gradient(135deg, rgba(248, 247, 242, 0.4) 0%, rgba(254, 254, 254, 0.2) 100%);
   }
 }
 
 @layer utilities {
+  /* Promptheos Brand Utilities */
   .marble-gradient {
-    background: linear-gradient(135deg, #FEFEFE 0%, #F8F8FF 50%, #E6E6FA 100%);
+    background: linear-gradient(135deg, #F8F7F2 0%, #FEFEFE 50%, #F5F5F0 100%);
   }
   
   .gold-gradient {
-    background: linear-gradient(135deg, #FFD700 0%, #DAA520 100%);
+    background: linear-gradient(135deg, #D4AF37 0%, #E6C659 50%, #B8941F 100%);
   }
   
   .gold-glow {
-    box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.4), 0 0 40px rgba(212, 175, 55, 0.2);
   }
   
   .marble-shadow {
-    box-shadow: 0 4px 20px rgba(47, 47, 47, 0.05), 0 1px 3px rgba(47, 47, 47, 0.1);
+    box-shadow: 0 8px 32px rgba(212, 175, 55, 0.15), 0 4px 16px rgba(0, 0, 0, 0.05);
+  }
+  
+  .divine-shadow {
+    box-shadow: 0 12px 40px rgba(212, 175, 55, 0.25), 0 6px 20px rgba(0, 0, 0, 0.1);
   }
   
   .divine-pattern {
     background-image: 
-      radial-gradient(circle at 50% 50%, rgba(255, 215, 0, 0.05) 0%, transparent 50%),
-      linear-gradient(45deg, rgba(230, 230, 250, 0.1) 25%, transparent 25%),
-      linear-gradient(-45deg, rgba(230, 230, 250, 0.1) 25%, transparent 25%);
+      radial-gradient(circle at 50% 50%, rgba(212, 175, 55, 0.05) 0%, transparent 50%),
+      linear-gradient(45deg, rgba(248, 247, 242, 0.1) 25%, transparent 25%),
+      linear-gradient(-45deg, rgba(248, 247, 242, 0.1) 25%, transparent 25%);
     background-size: 60px 60px, 40px 40px, 40px 40px;
   }
   
   .promptheos-gradient {
-    background: linear-gradient(135deg, #FEFEFE 0%, #E6E6FA 100%);
+    background: linear-gradient(135deg, #F8F7F2 0%, #FEFEFE 100%);
+  }
+  
+  .cloud-texture {
+    background-image: radial-gradient(ellipse at top, rgba(255, 255, 255, 0.8) 0%, rgba(245, 245, 240, 0.4) 100%);
+  }
+  
+  .marble-texture {
+    background-image: 
+      radial-gradient(circle at 50% 50%, rgba(212, 175, 55, 0.05) 0%, transparent 50%), 
+      linear-gradient(135deg, #F8F7F2 0%, #FEFEFE 100%);
   }
 }
