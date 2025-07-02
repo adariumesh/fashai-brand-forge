@@ -190,15 +190,23 @@ const Place = () => {
     setProcessingOrder(true);
 
     try {
-      // First save the design
+      // First save the design - convert mockups to JSON-compatible format
+      const mockupsForDb = mockups.map(mockup => ({
+        placement: mockup.placement,
+        mockup_url: mockup.mockup_url,
+        product_view: mockup.product_view,
+        printify_product_id: mockup.printify_product_id,
+        printify_variant_id: mockup.printify_variant_id,
+        product_info: mockup.product_info
+      }));
+
       const { data: savedDesign, error: saveError } = await supabase
         .from('designs')
         .insert({
-          user_id: user.id,
           prompt,
           asset_url: assetUrl,
           placements: selectedPlacements,
-          mockups,
+          mockups: mockupsForDb,
         })
         .select('id')
         .single();

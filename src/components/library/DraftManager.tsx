@@ -69,7 +69,25 @@ export const DraftManager = ({ onLoadDraft, onCreateNew, currentDraft }: DraftMa
       const { data, error } = await query
 
       if (error) throw error
-      setDrafts(data || [])
+      
+      // Transform the data to match Draft interface
+      const transformedDrafts: Draft[] = (data || []).map(design => ({
+        id: design.id,
+        title: design.title || undefined,
+        description: design.description || undefined,
+        prompt: design.prompt,
+        asset_url: design.asset_url,
+        status: design.status as 'draft' | 'completed' | 'archived',
+        tags: design.tags || [],
+        created_at: design.created_at,
+        updated_at: design.updated_at,
+        last_viewed_at: design.last_viewed_at || design.created_at,
+        design_metadata: design.design_metadata as Record<string, unknown> || {},
+        ai_metadata: design.ai_metadata as Record<string, unknown> || {},
+        cost_estimate: design.cost_estimate || undefined
+      }))
+      
+      setDrafts(transformedDrafts)
     } catch (error) {
       console.error('Error fetching drafts:', error)
       toast({
@@ -80,7 +98,7 @@ export const DraftManager = ({ onLoadDraft, onCreateNew, currentDraft }: DraftMa
     } finally {
       setLoading(false)
     }
-  }, [selectedStatus])
+  }, [selectedStatus, toast])
 
   useEffect(() => {
     fetchDrafts()
@@ -183,11 +201,11 @@ export const DraftManager = ({ onLoadDraft, onCreateNew, currentDraft }: DraftMa
           prompt: draft.prompt,
           title: `${draft.title || 'Untitled'} (Copy)`,
           description: draft.description,
-          asset_url: draft.asset_url,
+          asset_url: draft.asset_url || '',
           placements: [],
           mockups: [],
-          design_metadata: draft.design_metadata,
-          ai_metadata: draft.ai_metadata,
+          design_metadata: draft.design_metadata || {},
+          ai_metadata: draft.ai_metadata || {},
           tags: draft.tags,
           status: 'draft'
         })
@@ -282,7 +300,7 @@ export const DraftManager = ({ onLoadDraft, onCreateNew, currentDraft }: DraftMa
             />
           </div>
         </div>
-        <Tabs value={selectedStatus} onValueChange={(value) => setSelectedStatus(value as 'all' | 'draft' | 'completed' | 'failed')}>
+        <Tabs value={selectedStatus} onValueChange={(value) => setSelectedStatus(value as 'all' | 'draft' | 'completed' | 'archived')}>
           <TabsList>
             <TabsTrigger value="all">All</TabsTrigger>
             <TabsTrigger value="draft">Drafts</TabsTrigger>

@@ -1,3 +1,4 @@
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -11,11 +12,17 @@ interface DesignAnalysis {
   suggestions?: string[]
 }
 
+interface AIServiceInfo {
+  service?: string
+  warning?: string
+  error?: string
+}
+
 interface DesignInsightsProps {
   analysis: DesignAnalysis
   originalPrompt: string
   enhancedPrompt?: string
-  aiService?: string
+  aiService?: AIServiceInfo
 }
 
 export const DesignInsights = ({ 
