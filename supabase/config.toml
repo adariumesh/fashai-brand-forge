@@ -24,3 +24,12 @@ verify_jwt = true
 
 [functions.submit-for-review]
 verify_jwt = true
+
+[functions.printify-products]
+verify_jwt = false
+
+[functions.printify-mockups]
+verify_jwt = true
+
+[functions.printify-orders]
+verify_jwt = true

@@ -137,5 +137,76 @@ export const apiClient = {
     }
     
     return data
+  },
+
+  // Printify Integration Methods
+  async fetchPrintifyProducts() {
+    const { data, error } = await supabase.functions.invoke('printify-products')
+    
+    if (error) {
+      throw new Error(`Failed to fetch products: ${error.message}`)
+    }
+    
+    return data
+  },
+
+  async generatePrintifyMockups(params: {
+    asset_url: string
+    product_id: number
+    variant_id?: number
+    placements: string[]
+    options?: {
+      background_color?: string
+      design_size?: 'small' | 'medium' | 'large'
+      design_position?: 'center' | 'top' | 'bottom'
+    }
+  }) {
+    const { data, error } = await supabase.functions.invoke('printify-mockups', {
+      body: params
+    })
+    
+    if (error) {
+      throw new Error(`Mockup generation failed: ${error.message}`)
+    }
+    
+    return data
+  },
+
+  async createPrintifyOrder(orderRequest: {
+    design_id: string
+    product_id: number
+    variant_id: number
+    placement: string
+    quantity: number
+    customer_info: {
+      email: string
+      first_name: string
+      last_name: string
+      phone?: string
+    }
+    shipping_address: {
+      first_name: string
+      last_name: string
+      email: string
+      phone?: string
+      country: string
+      region: string
+      address1: string
+      address2?: string
+      city: string
+      zip: string
+    }
+    payment_method: 'test' | 'stripe' | 'printify'
+    total_amount: number
+  }) {
+    const { data, error } = await supabase.functions.invoke('printify-orders', {
+      body: orderRequest
+    })
+    
+    if (error) {
+      throw new Error(`Order creation failed: ${error.message}`)
+    }
+    
+    return data
   }
 }
