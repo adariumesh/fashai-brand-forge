@@ -25,11 +25,11 @@ verify_jwt = true
 [functions.submit-for-review]
 verify_jwt = true
 
-[functions.printify-products]
+[functions.printify-products-standalone]
 verify_jwt = false
 
-[functions.printify-mockups]
+[functions.printify-mockups-standalone]
 verify_jwt = true
 
-[functions.printify-orders]
+[functions.printify-orders-standalone]
 verify_jwt = true

@@ -141,7 +141,7 @@ export const apiClient = {
 
   // Printify Integration Methods
   async fetchPrintifyProducts() {
-    const { data, error } = await supabase.functions.invoke('printify-products')
+    const { data, error } = await supabase.functions.invoke('printify-products-standalone')
     
     if (error) {
       throw new Error(`Failed to fetch products: ${error.message}`)
@@ -161,7 +161,7 @@ export const apiClient = {
       design_position?: 'center' | 'top' | 'bottom'
     }
   }) {
-    const { data, error } = await supabase.functions.invoke('printify-mockups', {
+    const { data, error } = await supabase.functions.invoke('printify-mockups-standalone', {
       body: params
     })
     
@@ -199,7 +199,7 @@ export const apiClient = {
     payment_method: 'test' | 'stripe' | 'printify'
     total_amount: number
   }) {
-    const { data, error } = await supabase.functions.invoke('printify-orders', {
+    const { data, error } = await supabase.functions.invoke('printify-orders-standalone', {
       body: orderRequest
     })
     
