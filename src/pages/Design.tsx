@@ -136,7 +136,11 @@ const Design = () => {
                 analysis={designResult.design_analysis}
                 originalPrompt={designResult.original_prompt}
                 enhancedPrompt={designResult.enhanced_prompt}
-                aiService={designResult.ai_service}
+                aiService={designResult.ai_service ? {
+                  service: designResult.ai_service.service,
+                  warning: designResult.ai_service.warning,
+                  error: designResult.ai_service.error
+                } : undefined}
               />
             )}
             

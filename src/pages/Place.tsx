@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
@@ -203,7 +204,7 @@ const Place = () => {
       const { data: savedDesign, error: saveError } = await supabase
         .from('designs')
         .insert({
-          prompt,
+          user_id: user.id,
           asset_url: assetUrl,
           placements: selectedPlacements,
           mockups: mockupsForDb,

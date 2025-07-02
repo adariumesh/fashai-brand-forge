@@ -198,10 +198,9 @@ export const DraftManager = ({ onLoadDraft, onCreateNew, currentDraft }: DraftMa
       const { error } = await supabase
         .from('designs')
         .insert({
-          prompt: draft.prompt,
+          asset_url: draft.asset_url || '',
           title: `${draft.title || 'Untitled'} (Copy)`,
           description: draft.description,
-          asset_url: draft.asset_url || '',
           placements: [],
           mockups: [],
           design_metadata: draft.design_metadata || {},
