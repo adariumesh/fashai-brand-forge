@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
@@ -9,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { apiClient } from '@/lib/api';
-import { Search, Grid, List } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
 interface PrintifyProduct {
@@ -30,7 +31,6 @@ interface PrintifyProduct {
       [key: string]: unknown;
     };
   }>;
-}
 }
 
 const Catalog = () => {
@@ -237,43 +237,6 @@ const Catalog = () => {
               </div>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default Catalog;
-            </p>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {pricingTiers.map((tier) => (
-                <Card key={tier.id} className="bg-white/80 backdrop-blur-sm marble-shadow">
-                  <CardHeader className="text-center">
-                    <CardTitle className="text-lg">{tier.name}</CardTitle>
-                    <p className="text-sm text-slate-600">{tier.description}</p>
-                    <div className="text-2xl font-bold text-yellow-600">
-                      {tier.discountPercent}% OFF
-                    </div>
-                    <p className="text-sm text-slate-500">
-                      {tier.minQuantity}+ items
-                    </p>
-                  </CardHeader>
-                  <CardContent>
-                    <ul className="space-y-2 text-sm">
-                      {tier.features.map((feature, index) => (
-                        <li key={index} className="flex items-center">
-                          <TrendingUp className="h-4 w-4 text-green-500 mr-2" />
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-
         </div>
       </div>
     </div>
