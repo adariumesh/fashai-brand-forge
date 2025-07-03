@@ -6,8 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Sparkles, Crown, Palette, X, RefreshCw } from 'lucide-react';
-import { StyleGrid } from './StyleExamples';
-import { InspirationGallery } from './InspirationGallery';
+import { StyleGrid, STYLE_EXAMPLES } from './StyleExamples';
+import { InspirationGallery, DIVINE_INSPIRATIONS } from './InspirationGallery';
 
 interface PromptFormProps {
   onSubmit: (prompt: string) => void;
@@ -18,90 +18,6 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
   const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
   const [negativePrompt, setNegativePrompt] = useState('');
   const [customStyle, setCustomStyle] = useState('');
-
-  // Enhanced style options with visual examples
-  const styleOptions = [
-    { 
-      name: 'Vector Art', 
-      description: 'Clean geometric shapes',
-      imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&h=120&fit=crop'
-    },
-    { 
-      name: 'Photorealistic', 
-      description: 'Lifelike detailed imagery',
-      imageUrl: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=120&h=120&fit=crop'
-    },
-    { 
-      name: 'Line Art', 
-      description: 'Minimalist line drawings',
-      imageUrl: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=120&h=120&fit=crop'
-    },
-    { 
-      name: 'Watercolor', 
-      description: 'Soft artistic blends',
-      imageUrl: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=120&h=120&fit=crop'
-    },
-    { 
-      name: 'Minimalist', 
-      description: 'Clean simple designs',
-      imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&h=120&fit=crop'
-    },
-    { 
-      name: 'Abstract', 
-      description: 'Non-representational art',
-      imageUrl: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=120&h=120&fit=crop'
-    },
-    { 
-      name: 'Vintage', 
-      description: 'Classic retro aesthetics',
-      imageUrl: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=120&h=120&fit=crop'
-    },
-    { 
-      name: 'Digital Art', 
-      description: 'Modern digital creation',
-      imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&h=120&fit=crop'
-    },
-    { 
-      name: 'Hand Drawn', 
-      description: 'Authentic sketch style',
-      imageUrl: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=120&h=120&fit=crop'
-    },
-    { 
-      name: 'Geometric', 
-      description: 'Mathematical patterns',
-      imageUrl: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=120&h=120&fit=crop'
-    },
-    { 
-      name: 'Retro', 
-      description: 'Nostalgic throwback',
-      imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&h=120&fit=crop'
-    },
-    { 
-      name: 'Modern', 
-      description: 'Contemporary aesthetics',
-      imageUrl: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=120&h=120&fit=crop'
-    },
-    { 
-      name: 'Gothic', 
-      description: 'Dark dramatic style',
-      imageUrl: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=120&h=120&fit=crop'
-    },
-    { 
-      name: 'Cyberpunk', 
-      description: 'Futuristic neon tech',
-      imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&h=120&fit=crop'
-    },
-    { 
-      name: 'Art Nouveau', 
-      description: 'Elegant organic curves',
-      imageUrl: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=120&h=120&fit=crop'
-    },
-    { 
-      name: 'Grunge', 
-      description: 'Raw textured aesthetic',
-      imageUrl: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=120&h=120&fit=crop'
-    }
-  ];
 
   // Enhanced inspiration prompts with visual examples
   const inspirationPrompts = [
@@ -170,6 +86,14 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
     }
   };
 
+  const handleStyleToggle = (styleId: string) => {
+    setSelectedStyles(prev => 
+      prev.includes(styleId) 
+        ? prev.filter(id => id !== styleId)
+        : [...prev, styleId]
+    );
+  };
+
   const removeStyle = (style: string) => {
     setSelectedStyles(prev => prev.filter(s => s !== style));
   };
@@ -177,7 +101,10 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
   const buildPrompt = () => {
     let prompt = mainSubject.trim();
     if (selectedStyles.length > 0) {
-      prompt += `, ${selectedStyles.join(', ')}`;
+      const selectedStylePrompts = selectedStyles
+        .map(styleId => STYLE_EXAMPLES.find(s => s.id === styleId)?.prompt)
+        .filter(Boolean);
+      prompt += `, ${selectedStylePrompts.join(', ')}`;
     }
     return prompt;
   };
@@ -249,7 +176,13 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
             </div>
 
             {/* Style Modifiers with Visual Examples */}
-            <div className="space-y-4">
+            <StyleGrid 
+              selectedStyles={selectedStyles}
+              onStyleToggle={handleStyleToggle}
+            />
+
+            {/* Style Modifiers - Legacy */}
+            <div className="space-y-4 hidden">
               <label className="text-lg font-semibold text-promptheos-charcoal block">
                 Style Modifiers
               </label>
@@ -336,37 +269,14 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
       </Card>
 
       {/* Enhanced Divine Inspiration Gallery */}
-      <Card className="marble-texture border-promptheos-gold/20 marble-shadow">
-        <CardHeader>
-          <CardTitle className="text-promptheos-charcoal flex items-center justify-between text-xl">
-            <div className="flex items-center">
-              <Palette className="h-6 w-6 mr-3 text-promptheos-gold" />
-              Divine Inspiration
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-promptheos-gold/30 text-promptheos-charcoal hover:bg-promptheos-gold/10"
-              onClick={() => {
-                // Shuffle inspirations for variety
-                const randomInspiration = inspirationPrompts[Math.floor(Math.random() * inspirationPrompts.length)];
-                generateVariation(randomInspiration.id);
-              }}
-            >
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Random
-            </Button>
-          </CardTitle>
-        </CardHeader>
-        
-        <CardContent>
-          <InspirationGallery
-            inspirations={inspirationPrompts}
-            onLoadInspiration={loadInspiration}
-            onGenerateVariation={generateVariation}
-          />
-        </CardContent>
-      </Card>
+      <InspirationGallery
+        onSelectInspiration={(prompt) => {
+          setMainSubject(prompt);
+        }}
+        onVariationGenerate={(basePrompt, variationPrompt) => {
+          setMainSubject(variationPrompt);
+        }}
+      />
     </div>
   );
 };
