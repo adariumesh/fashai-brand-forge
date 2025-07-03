@@ -94,6 +94,8 @@ export type Database = {
           title?: string | null
           updated_at?: string
           user_id: string
+          asset_status?: string
+          approved_at?: string
         }
         Update: {
           ai_metadata?: Json | null

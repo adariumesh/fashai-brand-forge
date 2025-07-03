@@ -1,68 +1,51 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { ShoppingCart, Star, TrendingUp, Package, Palette } from 'lucide-react';
+import { apiClient } from '@/lib/api';
+import { Search, Grid, List } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 
-interface ProductVariant {
-  id: string;
-  title: string;
-  size: string;
-  color: string;
-  price: number;
-  baseCost: number;
-  margin: number;
-  isAvailable: boolean;
-}
-
-interface ProductTemplate {
-  id: string;
+interface PrintifyProduct {
+  id: number;
   title: string;
   description: string;
-  category: string;
-  basePrice: number;
-  markup: number;
-  variants: ProductVariant[];
-  placementOptions: string[];
-  features: string[];
-  specifications: {
-    material: string;
-    weight: string;
-    fit: string;
-    care: string[];
-  };
+  base_price: number;
+  image_url: string;
+  print_areas: string[];
+  tags: string[];
+  variants: Array<{
+    id: number;
+    title: string;
+    price: number;
+    options: {
+      color?: string;
+      size?: string;
+      [key: string]: unknown;
+    };
+  }>;
 }
-
-interface PricingTier {
-  id: string;
-  name: string;
-  description: string;
-  minQuantity: number;
-  maxQuantity?: number;
-  discountPercent: number;
-  features: string[];
 }
 
 const Catalog = () => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [products, setProducts] = useState<ProductTemplate[]>([]);
-  const [pricingTiers, setPricingTiers] = useState<PricingTier[]>([]);
+  const [products, setProducts] = useState<PrintifyProduct[]>([]);
+  const [filteredProducts, setFilteredProducts] = useState<PrintifyProduct[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedProduct, setSelectedProduct] = useState<ProductTemplate | null>(null);
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
-  const [quantity, setQuantity] = useState(1);
-  const [pricing, setPricing] = useState<any>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
+  const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  const { designId, assetUrl, prompt } = location.state || {};
 
   useEffect(() => {
     // Get initial session
@@ -82,70 +65,78 @@ const Catalog = () => {
   }, []);
 
   useEffect(() => {
-    fetchProductCatalog();
-  }, []);
+    if (!designId || !assetUrl) {
+      navigate('/design');
+    } else {
+      fetchProducts();
+    }
+  }, [designId, assetUrl, navigate]);
 
   useEffect(() => {
-    if (selectedProduct && selectedVariant) {
-      fetchPricing();
-    }
-  }, [selectedProduct, selectedVariant, quantity]);
+    filterProducts();
+  }, [products, selectedCategory, searchQuery]);
 
-  const fetchProductCatalog = async () => {
+  const fetchProducts = async () => {
     try {
-      const { data, error } = await supabase.functions.invoke('product-catalog', {
-        body: {}
-      });
-
-      if (error) throw error;
-
-      setProducts(data.products);
-      setPricingTiers(data.pricing_tiers);
-      console.log('Product catalog loaded:', data.products.length, 'products');
+      const result = await apiClient.fetchPrintifyProducts();
+      setProducts(result.products || []);
     } catch (error) {
-      console.error('Error fetching catalog:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load product catalog. Please try again.",
-        variant: "destructive",
-      });
+      const fallbackProducts: PrintifyProduct[] = [
+        {
+          id: 1,
+          title: "Classic T-Shirt",
+          description: "100% cotton, comfortable fit",
+          base_price: 19.99,
+          image_url: "https://via.placeholder.com/300x300?text=T-Shirt",
+          print_areas: ["front", "back"],
+          tags: ["t-shirt", "cotton"],
+          variants: [
+            { id: 1, title: "White - M", price: 19.99, options: { color: "White", size: "M" } }
+          ]
+        }
+      ];
+      setProducts(fallbackProducts);
     }
   };
 
-  const fetchPricing = async () => {
-    if (!selectedProduct || !selectedVariant) return;
+  const filterProducts = () => {
+    let filtered = products;
 
-    try {
-      const { data, error } = await supabase.functions.invoke('product-catalog', {
-        body: {},
-        // Note: This would need to be implemented as a separate endpoint
-      });
-
-      if (error) throw error;
-      setPricing(data);
-    } catch (error) {
-      console.error('Error fetching pricing:', error);
+    if (selectedCategory !== 'all') {
+      filtered = filtered.filter(product => 
+        product.tags.includes(selectedCategory) || 
+        product.title.toLowerCase().includes(selectedCategory)
+      );
     }
-  };
 
-  const handleStartDesign = () => {
-    if (!user) {
-      navigate('/auth');
-      return;
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(product => 
+        product.title.toLowerCase().includes(query) ||
+        product.description.toLowerCase().includes(query)
+      );
     }
-    navigate('/design');
+
+    setFilteredProducts(filtered);
   };
 
-  const handleSelectProduct = (product: ProductTemplate) => {
-    setSelectedProduct(product);
-    setSelectedVariant(product.variants[0] || null);
+  const handleProductSelect = (product: PrintifyProduct) => {
+    navigate('/placement', {
+      state: {
+        designId,
+        assetUrl,
+        prompt,
+        selectedProduct: product
+      }
+    });
   };
 
-  const categories = ['all', ...new Set(products.map(p => p.category))];
-
-  const filteredProducts = selectedCategory === 'all' 
-    ? products 
-    : products.filter(p => p.category === selectedCategory);
+  const categories = [
+    { value: 'all', label: 'All Products' },
+    { value: 't-shirt', label: 'T-Shirts' },
+    { value: 'hoodie', label: 'Hoodies' },
+    { value: 'tank', label: 'Tank Tops' }
+  ];
 
   if (loading) {
     return (
@@ -156,149 +147,103 @@ const Catalog = () => {
   }
 
   return (
-    <div className="min-h-screen marble-gradient divine-pattern">
+    <div className="min-h-screen marble-texture divine-pattern">
       <Header user={user} />
       
       <div className="container mx-auto px-4 py-12">
         <div className="max-w-7xl mx-auto">
-          
-          {/* Hero Section */}
-          <div className="text-center mb-12">
-            <h1 className="text-5xl font-bold text-slate-800 mb-6">
-              Product Catalog
+          <div className="text-center mb-8">
+            <h1 className="text-4xl font-bold text-promptheos-charcoal mb-4">
+              Select Your Product
             </h1>
-            <p className="text-xl text-slate-600 mb-8 max-w-3xl mx-auto">
-              Premium quality apparel perfect for showcasing your AI-generated designs. 
-              Choose from our curated collection of products designed for comfort, durability, and style.
+            <p className="text-xl text-promptheos-muted-blue">
+              Choose the perfect product for your streetwear design
             </p>
-            
-            <div className="flex justify-center gap-4 mb-8">
-              <Button onClick={handleStartDesign} size="lg" className="bg-yellow-500 hover:bg-yellow-600">
-                <Palette className="mr-2 h-5 w-5" />
-                Start Designing
-              </Button>
-              <Button variant="outline" size="lg">
-                <Package className="mr-2 h-5 w-5" />
-                View Samples
-              </Button>
-            </div>
           </div>
 
-          <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="mb-8">
-            <TabsList className="grid w-full grid-cols-2 lg:grid-cols-5">
-              {categories.map(category => (
-                <TabsTrigger key={category} value={category} className="capitalize">
-                  {category === 'all' ? 'All Products' : category}
-                </TabsTrigger>
-              ))}
-            </TabsList>
+          <div className="flex flex-col lg:flex-row gap-8">
+            <div className="lg:w-1/4">
+              <Card className="marble-texture border-promptheos-gold/20">
+                <CardHeader>
+                  <CardTitle className="text-promptheos-charcoal text-lg">Filters</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map(category => (
+                        <SelectItem key={category.value} value={category.value}>
+                          {category.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
 
-            <TabsContent value={selectedCategory} className="mt-8">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Input
+                      placeholder="Search products..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="lg:w-3/4">
+              <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
                 {filteredProducts.map((product) => (
-                  <Card key={product.id} className="bg-white/80 backdrop-blur-sm hover:bg-white/90 transition-all duration-300 marble-shadow">
-                    <CardHeader>
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <CardTitle className="text-xl text-slate-800">{product.title}</CardTitle>
-                          <p className="text-slate-600 mt-2">{product.description}</p>
-                        </div>
-                        <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
+                  <Card 
+                    key={product.id}
+                    className="marble-texture border-promptheos-gold/20 hover:border-promptheos-gold cursor-pointer transition-all hover:shadow-lg"
+                    onClick={() => handleProductSelect(product)}
+                  >
+                    <CardContent className="p-4">
+                      <img 
+                        src={product.image_url} 
+                        alt={product.title}
+                        className="w-full h-48 object-cover rounded mb-4"
+                      />
+                      
+                      <h3 className="font-semibold text-promptheos-charcoal mb-2">
+                        {product.title}
+                      </h3>
+                      <p className="text-sm text-promptheos-muted-blue mb-3">
+                        {product.description}
+                      </p>
+                      
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="text-lg font-bold text-promptheos-gold">
+                          From ${product.base_price}
+                        </span>
+                        <Badge variant="outline" className="text-xs">
                           {product.variants.length} variants
                         </Badge>
                       </div>
-                    </CardHeader>
-                    
-                    <CardContent>
-                      <div className="space-y-4">
-                        {/* Price Range */}
-                        <div className="flex justify-between items-center">
-                          <span className="text-2xl font-bold text-slate-800">
-                            ${Math.min(...product.variants.map(v => v.price)).toFixed(2)}
-                          </span>
-                          <span className="text-sm text-slate-500">
-                            Starting from
-                          </span>
-                        </div>
 
-                        {/* Features */}
-                        <div className="space-y-2">
-                          <h4 className="font-semibold text-slate-700">Features:</h4>
-                          <ul className="text-sm text-slate-600 space-y-1">
-                            {product.features.slice(0, 3).map((feature, index) => (
-                              <li key={index} className="flex items-center">
-                                <Star className="h-3 w-3 text-yellow-500 mr-2" />
-                                {feature}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        {/* Specifications */}
-                        <div className="space-y-2">
-                          <h4 className="font-semibold text-slate-700">Specifications:</h4>
-                          <div className="text-sm text-slate-600">
-                            <p><strong>Material:</strong> {product.specifications.material}</p>
-                            <p><strong>Weight:</strong> {product.specifications.weight}</p>
-                            <p><strong>Fit:</strong> {product.specifications.fit}</p>
-                          </div>
-                        </div>
-
-                        {/* Available Sizes & Colors */}
-                        <div className="space-y-2">
-                          <h4 className="font-semibold text-slate-700">Available Options:</h4>
-                          <div className="flex flex-wrap gap-1">
-                            {[...new Set(product.variants.map(v => v.size))].map(size => (
-                              <Badge key={size} variant="outline" className="text-xs">
-                                {size}
-                              </Badge>
-                            ))}
-                          </div>
-                          <div className="flex flex-wrap gap-1 mt-2">
-                            {[...new Set(product.variants.map(v => v.color))].slice(0, 4).map(color => (
-                              <Badge key={color} variant="outline" className="text-xs">
-                                {color}
-                              </Badge>
-                            ))}
-                            {[...new Set(product.variants.map(v => v.color))].length > 4 && (
-                              <Badge variant="outline" className="text-xs">
-                                +{[...new Set(product.variants.map(v => v.color))].length - 4} more
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex gap-2 pt-4">
-                          <Button 
-                            onClick={() => handleSelectProduct(product)}
-                            className="flex-1"
-                            variant="outline"
-                          >
-                            View Details
-                          </Button>
-                          <Button 
-                            onClick={handleStartDesign}
-                            className="flex-1 bg-yellow-500 hover:bg-yellow-600"
-                          >
-                            <ShoppingCart className="mr-2 h-4 w-4" />
-                            Create Design
-                          </Button>
-                        </div>
-                      </div>
+                      <Button 
+                        size="sm"
+                        className="w-full gold-gradient text-promptheos-charcoal font-semibold"
+                      >
+                        Select Product
+                      </Button>
                     </CardContent>
                   </Card>
                 ))}
               </div>
-            </TabsContent>
-          </Tabs>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
-          {/* Pricing Tiers Section */}
-          <div className="mt-16">
-            <h2 className="text-3xl font-bold text-slate-800 text-center mb-8">
-              Volume Pricing
-            </h2>
-            <p className="text-center text-slate-600 mb-8">
-              Save more when you order in bulk. Perfect for teams, events, and businesses.
+export default Catalog;
             </p>
             
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

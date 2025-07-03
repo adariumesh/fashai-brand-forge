@@ -72,9 +72,9 @@ const Design = () => {
     }
   };
 
-  const handleProceedToRefine = () => {
+  const handleProceedToReview = () => {
     if (designResult) {
-      navigate('/refine', { 
+      navigate('/review', { 
         state: { 
           assetUrl: designResult.asset_url, 
           prompt: designResult.original_prompt,
@@ -150,11 +150,11 @@ const Design = () => {
                 Generate Another
               </Button>
               <Button 
-                onClick={handleProceedToRefine}
+                onClick={handleProceedToReview}
                 size="lg"
                 className="gold-gradient hover:gold-glow text-promptheos-charcoal px-8 py-3 font-semibold"
               >
-                Proceed to Refine
+                Review & Approve Design
               </Button>
             </div>
           </div>
