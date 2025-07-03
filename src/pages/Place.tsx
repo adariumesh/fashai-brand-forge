@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { apiClient } from '@/lib/api';
+import { createDesignInsert, validateDesignInsert } from '@/lib/database-utils';
 import { ShoppingCart, Truck, CreditCard, Eye } from 'lucide-react';
 
 interface PrintifyProduct {
@@ -191,25 +192,34 @@ const Place = () => {
     setProcessingOrder(true);
 
     try {
-      // First save the design - convert mockups to JSON-compatible format
-      const mockupsForDb = mockups.map(mockup => ({
-        placement: mockup.placement,
-        mockup_url: mockup.mockup_url,
-        product_view: mockup.product_view,
-        printify_product_id: mockup.printify_product_id,
-        printify_variant_id: mockup.printify_variant_id,
-        product_info: mockup.product_info
-      }));
+      // Validate required fields
+      const validation = validateDesignInsert({
+        user_id: user.id,
+        prompt: prompt || 'Custom design',
+        asset_url: assetUrl
+      })
 
+      if (!validation.isValid) {
+        throw new Error(`Invalid design data: ${validation.errors.join(', ')}`)
+      }
+
+      // Create properly typed design insert
+      const designInsert = createDesignInsert({
+        user_id: user.id,
+        prompt: prompt || 'Custom design',
+        asset_url: assetUrl,
+        placements: selectedPlacements,
+        mockups: mockups,
+        title: prompt ? `Design: ${prompt.slice(0, 50)}${prompt.length > 50 ? '...' : ''}` : 'Custom Design',
+        description: `T-shirt design with placements: ${selectedPlacements.join(', ')}`,
+        tags: ['t-shirt', 'custom-design', 'print-on-demand'],
+        status: 'completed'
+      })
+
+      // First save the design
       const { data: savedDesign, error: saveError } = await supabase
         .from('designs')
-        .insert({
-          user_id: user.id,
-          prompt: prompt || 'Design created from Place page',
-          asset_url: assetUrl,
-          placements: selectedPlacements,
-          mockups: mockupsForDb,
-        })
+        .insert(designInsert)
         .select('id')
         .single();
 

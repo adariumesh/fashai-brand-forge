@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { createDesignInsert, validateDesignInsert } from '@/lib/database-utils'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -195,32 +196,41 @@ export const DraftManager = ({ onLoadDraft, onCreateNew, currentDraft }: DraftMa
 
   const handleDuplicateDraft = async (draft: Draft) => {
     try {
-      // Get current user
+      // Get current user from auth context (assuming it's available in parent scope)
       const { data: { user } } = await supabase.auth.getUser()
+      
       if (!user) {
-        toast({
-          title: "Error",
-          description: "You must be logged in to duplicate drafts.",
-          variant: "destructive",
-        })
-        return
+        throw new Error('User not authenticated')
       }
+
+      // Validate required fields
+      const validation = validateDesignInsert({
+        user_id: user.id,
+        prompt: draft.prompt,
+        asset_url: draft.asset_url
+      })
+
+      if (!validation.isValid) {
+        throw new Error(`Invalid design data: ${validation.errors.join(', ')}`)
+      }
+
+      const designInsert = createDesignInsert({
+        user_id: user.id,
+        prompt: draft.prompt,
+        title: `${draft.title || 'Untitled'} (Copy)`,
+        description: draft.description,
+        asset_url: draft.asset_url,
+        placements: [],
+        mockups: [],
+        design_metadata: draft.design_metadata,
+        ai_metadata: draft.ai_metadata,
+        tags: draft.tags,
+        status: 'draft'
+      })
 
       const { error } = await supabase
         .from('designs')
-        .insert({
-          user_id: user.id,
-          prompt: draft.prompt,
-          asset_url: draft.asset_url || '',
-          title: `${draft.title || 'Untitled'} (Copy)`,
-          description: draft.description,
-          placements: [],
-          mockups: [],
-          design_metadata: draft.design_metadata || {},
-          ai_metadata: draft.ai_metadata || {},
-          tags: draft.tags,
-          status: 'draft'
-        })
+        .insert(designInsert)
 
       if (error) throw error
 
