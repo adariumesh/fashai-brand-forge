@@ -5,6 +5,7 @@ import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
 import { Hero } from '@/components/home/Hero';
+import { PricingBanner } from '@/components/home/PricingBanner';
 import { Features } from '@/components/home/Features';
 import { HowItWorks } from '@/components/home/HowItWorks';
 import { Footer } from '@/components/layout/Footer';
@@ -51,6 +52,14 @@ const Index = () => {
     <div className="min-h-screen marble-gradient divine-pattern">
       <Header user={user} />
       <Hero onGetStarted={handleGetStarted} />
+      
+      {/* Pricing Banner prominently placed after Hero */}
+      <section className="container mx-auto px-4 py-8">
+        <div className="max-w-md mx-auto">
+          <PricingBanner />
+        </div>
+      </section>
+      
       <Features />
       <HowItWorks />
       <Footer />

@@ -94,8 +94,6 @@ export type Database = {
           title?: string | null
           updated_at?: string
           user_id: string
-          asset_status?: string
-          approved_at?: string
         }
         Update: {
           ai_metadata?: Json | null
@@ -121,45 +119,57 @@ export type Database = {
       orders: {
         Row: {
           created_at: string | null
+          currency: string | null
           customer_info: Json
           design_id: string | null
           estimated_delivery: string | null
           id: string
           order_details: Json
+          payment_method: string | null
+          payment_status: string | null
           printify_order_id: string | null
           printify_product_id: string | null
           shipping_address: Json
           status: string | null
+          total_amount: number | null
           tracking_number: string | null
           updated_at: string | null
           user_id: string
         }
         Insert: {
           created_at?: string | null
-          customer_info: Json
+          currency?: string | null
+          customer_info?: Json
           design_id?: string | null
           estimated_delivery?: string | null
           id?: string
-          order_details: Json
+          order_details?: Json
+          payment_method?: string | null
+          payment_status?: string | null
           printify_order_id?: string | null
           printify_product_id?: string | null
-          shipping_address: Json
+          shipping_address?: Json
           status?: string | null
+          total_amount?: number | null
           tracking_number?: string | null
           updated_at?: string | null
           user_id: string
         }
         Update: {
           created_at?: string | null
+          currency?: string | null
           customer_info?: Json
           design_id?: string | null
           estimated_delivery?: string | null
           id?: string
           order_details?: Json
+          payment_method?: string | null
+          payment_status?: string | null
           printify_order_id?: string | null
           printify_product_id?: string | null
           shipping_address?: Json
           status?: string | null
+          total_amount?: number | null
           tracking_number?: string | null
           updated_at?: string | null
           user_id?: string
