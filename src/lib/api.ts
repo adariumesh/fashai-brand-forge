@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client'
+import { ErrorRecovery, aiGenerationBreaker, printifyBreaker } from '@/utils/errorRecovery'
 
 export interface CreateAssetResponse {
   asset_url: string
@@ -15,6 +16,39 @@ export interface CreateAssetResponse {
   ai_service?: string
   status: string
   message?: string
+  design_id?: string
+}
+
+export interface CachedProduct {
+  id: string
+  printify_id: number
+  title: string
+  description: string
+  brand: string
+  model: string
+  images: Array<{
+    src: string
+    alt: string
+  }>
+  variants: Array<{
+    id: number
+    title: string
+    price: number
+    options: {
+      size?: string
+      color?: string
+      [key: string]: unknown
+    }
+  }>
+  print_areas: string[]
+  print_providers: any[]
+  tags: string[]
+  base_price: number
+  is_available: boolean
+  popularity_score: number
+  category: string
+  blueprint_id: number
+  cached_at: string
 }
 
 export interface CreateOrderRequest {
@@ -63,25 +97,79 @@ export interface OrderResponse {
   nextSteps: Record<string, unknown>
 }
 
+export interface QuickGenerateResponse {
+  success: boolean
+  design_id: string
+  asset_url: string
+  original_prompt: string
+  enhanced_prompt?: string
+  design_analysis?: any
+  product_info?: {
+    product_id: string
+    blueprint_id: number
+    title: string
+    base_price: number
+  }
+  mockup_url?: string
+  ai_service?: string
+  processing_time_ms: number
+  message: string
+}
+
 export const apiClient = {
+  // New unified generation function for 60-second flow with error recovery
+  async quickGenerate(prompt: string, userId?: string): Promise<QuickGenerateResponse> {
+    return await aiGenerationBreaker.execute(async () => {
+      return await ErrorRecovery.retryApiCall(
+        async () => {
+          const { data, error } = await supabase.functions.invoke('quick-generate', {
+            body: { 
+              prompt,
+              user_id: userId,
+              auto_product_creation: true
+            }
+          })
+          
+          if (error) {
+            throw new Error(`Quick generation failed: ${error.message}`)
+          }
+          
+          return data
+        },
+        'quick-generate',
+        {
+          success: false,
+          design_id: `fallback-${Date.now()}`,
+          asset_url: `https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=512&h=512&fit=crop&q=80&txt=${encodeURIComponent(prompt)}`,
+          original_prompt: prompt,
+          enhanced_prompt: prompt,
+          processing_time_ms: 0,
+          message: 'Using fallback design due to service issues'
+        } as QuickGenerateResponse
+      )
+    })
+  },
+
+  // Legacy function for backward compatibility
   async createAsset(prompt: string, options?: {
     style?: string
     category?: string
     colors?: string[]
     mood?: string
   }): Promise<CreateAssetResponse> {
-    const { data, error } = await supabase.functions.invoke('create-asset', {
-      body: { 
-        prompt,
-        ...options
-      }
-    })
+    // Use quick generate but transform response to match old interface
+    const quickResult = await this.quickGenerate(prompt, options?.userId)
     
-    if (error) {
-      throw new Error(`Asset creation failed: ${error.message}`)
+    return {
+      asset_url: quickResult.asset_url,
+      original_prompt: quickResult.original_prompt,
+      enhanced_prompt: quickResult.enhanced_prompt,
+      design_analysis: quickResult.design_analysis,
+      ai_service: quickResult.ai_service,
+      status: quickResult.success ? 'success' : 'failed',
+      message: quickResult.message,
+      design_id: quickResult.design_id
     }
-    
-    return data as CreateAssetResponse
   },
 
   async createPublication(
@@ -139,15 +227,22 @@ export const apiClient = {
     return data
   },
 
-  // Printify Integration Methods
+  // Printify Integration Methods with error recovery
   async fetchPrintifyProducts() {
-    const { data, error } = await supabase.functions.invoke('printify-products-standalone')
-    
-    if (error) {
-      throw new Error(`Failed to fetch products: ${error.message}`)
-    }
-    
-    return data
+    return await printifyBreaker.execute(async () => {
+      return await ErrorRecovery.retryApiCall(
+        async () => {
+          const { data, error } = await supabase.functions.invoke('printify-products-standalone')
+          
+          if (error) {
+            throw new Error(`Failed to fetch products: ${error.message}`)
+          }
+          
+          return data
+        },
+        'printify-products'
+      )
+    })
   },
 
   async generatePrintifyMockups(params: {
@@ -208,5 +303,103 @@ export const apiClient = {
     }
     
     return data
+  },
+
+  // Cached Printify Products for instant loading with error recovery
+  async getCachedProducts(): Promise<CachedProduct[]> {
+    return await ErrorRecovery.retryApiCall(
+      async () => {
+        const { data, error } = await supabase.functions.invoke('printify-cache', {
+          method: 'GET'
+        })
+        
+        if (error) {
+          // Fallback to direct database query
+          const { data: cachedProducts, error: dbError } = await supabase
+            .from('printify_product_cache')
+            .select('*')
+            .eq('is_available', true)
+            .order('popularity_score', { ascending: false })
+            .limit(10)
+          
+          if (dbError) {
+            throw new Error(`Failed to get cached products: ${dbError.message}`)
+          }
+          
+          return cachedProducts || []
+        }
+        
+        return data?.products || []
+      },
+      'cached-products',
+      [] // Empty array as fallback
+    )
+  },
+
+  async refreshProductCache(): Promise<{ success: boolean; count: number }> {
+    const { data, error } = await supabase.functions.invoke('printify-cache', {
+      method: 'POST'
+    })
+    
+    if (error) {
+      throw new Error(`Cache refresh failed: ${error.message}`)
+    }
+    
+    return {
+      success: data?.success || false,
+      count: data?.count || 0
+    }
+  },
+
+  // Get best-selling product for auto-selection
+  async getDefaultProduct(): Promise<CachedProduct | null> {
+    const { data: product, error } = await supabase
+      .from('printify_product_cache')
+      .select('*')
+      .eq('is_available', true)
+      .order('popularity_score', { ascending: false })
+      .limit(1)
+      .single()
+    
+    if (error) {
+      console.warn('Failed to get default product:', error)
+      return null
+    }
+    
+    return product
+  },
+
+  // Get smart product defaults: best-selling t-shirt, size medium, front placement
+  async getSmartDefaults(): Promise<{
+    product: CachedProduct | null;
+    defaultSize: string;
+    defaultPlacement: string;
+    defaultVariant: any;
+  }> {
+    const product = await this.getDefaultProduct()
+    
+    if (!product) {
+      return {
+        product: null,
+        defaultSize: 'M',
+        defaultPlacement: 'front',
+        defaultVariant: null
+      }
+    }
+
+    // Find medium size variant
+    const mediumVariant = product.variants.find(v => 
+      v.options.size === 'M' || 
+      v.options.size === 'Medium' ||
+      v.title.includes('Medium') ||
+      v.title.includes(' M ')
+    ) || product.variants[0] // Fallback to first variant
+
+    return {
+      product,
+      defaultSize: 'M',
+      defaultPlacement: 'front',
+      defaultVariant: mediumVariant
+    }
   }
 }

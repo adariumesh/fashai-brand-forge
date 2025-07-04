@@ -2,6 +2,32 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## 🎯 STRATEGIC FOCUS: "AI STREETWEAR IN 60 SECONDS"
+
+**Core Mission**: Transform Promptheos from a complex design platform into a simple consumer app for instant AI t-shirt purchases.
+
+**Target User Journey**: Landing Page → Pick Style → AI Generates → Buy Now (60 seconds total)
+
+**Key Principle**: Every feature must reduce time to purchase, work on mobile, and be intuitive for non-designers.
+
+## ❌ WHAT NOT TO BUILD
+
+- Complex design tools or professional features
+- Multi-step approval workflows
+- Advanced placement controls
+- Technical AI explanations
+- Desktop-first interfaces
+- Features that delay purchase decisions
+
+## ✅ WHAT TO PRIORITIZE
+
+- Mobile-first design patterns
+- Guest checkout capabilities
+- One-click purchase flows
+- Simple visual style selection
+- Instant product previews
+- Payment method optimization
+
 ## Common Development Commands
 
 ### Development Server
@@ -10,153 +36,234 @@ npm run dev
 ```
 Starts the Vite development server on port 8080 with hot reloading
 
-### Build
+### Build & Deploy
 ```bash
 npm run build        # Production build
 npm run build:dev    # Development build
+supabase functions deploy  # Deploy Edge Functions
 ```
 
-### Linting
+### Linting & Testing
 ```bash
 npm run lint
+npm run test
 ```
-Runs ESLint with the configured rules
-
-### Preview
-```bash
-npm run preview
-```
-Serves the built application locally for testing
 
 ## Architecture Overview
 
-This is a React + TypeScript application built with Vite that creates an AI-powered t-shirt design platform called Promptheos. The application follows a complete workflow from design creation to marketplace publication.
+This is a React + TypeScript application built with Vite that creates a simplified AI-powered t-shirt ordering platform.
 
 ### Technology Stack
 - **Frontend**: React 18, TypeScript, Vite
 - **UI Components**: shadcn/ui with Radix UI primitives
-- **Styling**: Tailwind CSS with custom Promptheos theming (marble textures, gold accents)
+- **Styling**: Tailwind CSS with Promptheos branding (marble textures, gold accents)
 - **Backend**: Supabase (PostgreSQL database, Auth, Storage, Edge Functions)
 - **State Management**: TanStack Query for server state
 - **Routing**: React Router DOM
-- **APIs**: OpenAI DALL-E, Printify POD, Clipdrop background removal
+- **APIs**: OpenAI DALL-E, Printify POD API
 
-### Application Flow
-The app follows a complete design-to-marketplace workflow:
-1. **Index** (`/`) - Landing page with authentication check
-2. **Auth** (`/auth`) - User authentication with Promptheos theming
-3. **Design** (`/design`) - Prompt Builder Pro with onboarding tour
-4. **Refine** (`/refine`) - Asset refinement and editing
-5. **Place** (`/place`) - Product placement and "Save & Submit for Review"
-6. **Library** (`/library`) - User's saved designs
-7. **Admin** (`/admin`) - Publication review dashboard
-8. **Storefront** (`/storefront`) - Customer marketplace
+### Simplified Application Flow (TARGET)
+1. **Landing** (`/`) - Quick prompt input with style selection
+2. **Generate** - AI creates design with instant preview
+3. **Purchase** (`/checkout`) - One-page mobile-optimized checkout
 
 ### Key Architectural Patterns
 
-#### Authentication Flow
-- Uses Supabase Auth with session management
-- Auth state is managed at the page level with useEffect hooks
-- Protected routes redirect to `/auth` if no session exists
-- User session is passed down to Header component
+#### Mobile-First Design
+- All components must work on mobile devices
+- Touch-optimized interfaces with large tap targets
+- Responsive design with mobile breakpoint priority
+- Sticky purchase buttons and simplified navigation
 
-#### AI Agent Integration
-The Design page calls external AI agents:
-- Asset Agent (`/api/agent/create-asset`) - Generates initial design assets
-- Navigation between steps passes data via React Router state
+#### Guest-First Experience
+- No authentication required for initial purchase
+- Optional account creation after purchase
+- Guest checkout with minimal required information
 
-#### Database Schema
-Core tables with Row Level Security (RLS):
+#### Instant Gratification
+- Real-time design generation feedback
+- Immediate product mockup display
+- Quick style selection with visual previews
+- One-tap payment options (Apple Pay, Google Pay)
 
-**designs** table:
-- `id` (UUID, primary key)
-- `user_id` (UUID, foreign key to auth.users)
-- `prompt` (TEXT) - User's design prompt
-- `asset_url` (TEXT) - Generated asset URL
-- `placements` (TEXT[]) - Array of placement options
-- `mockups` (JSONB) - Generated mockup data
-- Timestamps: `created_at`, `updated_at`
+### Database Schema (SIMPLIFIED)
 
-**publications** table (NEW):
-- `id` (UUID, primary key)
-- `design_id` (UUID, foreign key to designs)
-- `user_id` (UUID, foreign key to auth.users)
-- `status` (TEXT) - 'pending_review', 'approved', 'rejected', 'requires_changes'
-- `reviewer_notes` (TEXT) - Admin review feedback
-- `reviewed_by` (UUID) - Admin who reviewed
-- `reviewed_at` (TIMESTAMP) - Review timestamp
-- `publication_metadata` (JSONB) - Title, description, tags, etc.
-- Timestamps: `created_at`, `updated_at`
+**Core Tables**:
+- `designs` - Minimal design storage (prompt, asset_url, user_id)
+- `orders` - Direct purchase records with Printify integration
+- `printify_cache` - Cached product data for instant loading
 
-#### Component Organization
+**Removed Complexity**:
+- No approval workflows
+- No marketplace functionality
+- No complex user management
+- No design versioning
+
+### Printify Integration Strategy
+
+#### Core API Endpoints
+- `POST /v1/uploads` - Upload AI-generated designs
+- `GET /v1/catalog/blueprints.json` - Get product templates
+- `POST /v1/shops/{shop_id}/products.json` - Create products
+- `POST /v1/shops/{shop_id}/orders.json` - Process orders
+- `GET /v1/shops/{shop_id}/orders/{order_id}.json` - Track orders
+
+#### Optimization Patterns
+- **Product Caching**: Pre-cache popular products for instant loading
+- **Bulk Operations**: Process multiple items in parallel
+- **Error Recovery**: Automatic retry with fallback providers
+- **Mobile Optimization**: Simplified product selection for mobile
+
+#### Edge Functions Architecture
+```
+functions/
+├── quick-generate/     # Single endpoint for AI → Product → Mockup
+├── instant-purchase/   # Streamlined checkout processing
+├── printify-cache/     # Real-time product data caching
+└── order-tracking/     # Simple order status updates
+```
+
+### Component Organization (SIMPLIFIED)
 ```
 components/
-├── design/     # Design creation flow
-├── home/       # Landing page sections
-├── layout/     # Header, Footer
-├── library/    # Design library management
-├── place/      # Product placement
-├── refine/     # Asset refinement
-└── ui/         # shadcn/ui components
+├── mobile/         # Mobile-specific components
+├── purchase/       # Checkout and payment
+├── quick-start/    # Landing page conversion
+└── ui/            # Basic shadcn/ui components only
 ```
 
 ### Styling System - Promptheos Theme
 - **Brand Colors**: Marble whites (#F8F7F2), charcoal (#222222), gold (#D4AF37)
-- **Custom Classes**: `marble-texture`, `divine-pattern`, `gold-gradient`, `divine-shadow`
-- **Utilities**: `marble-shadow`, `gold-glow`, `cloud-texture` for premium feel
-- **Theming**: Complete HSL color variables in CSS custom properties
-- Component styling follows shadcn/ui patterns with Promptheos brand identity
+- **Mobile-First**: All responsive utilities start with mobile
+- **Touch-Friendly**: Minimum 44px tap targets
+- **Performance**: Minimal CSS, optimized for mobile networks
 
 ### State Management Patterns
-- Server state: TanStack Query for API calls and caching
-- Local state: React useState for component state
-- Navigation state: React Router state for passing data between pages
-- No global client state management (Redux/Zustand) - data flows through props and router state
+- **Local State**: React useState for immediate UI feedback
+- **Server State**: TanStack Query for API calls with caching
+- **Navigation**: React Router state for purchase flow
+- **No Global State**: Keep complexity minimal
 
-## Development Notes
+## Development Guidelines
 
-### Supabase Integration
-- Client configured in `src/integrations/supabase/client.ts`
-- Types auto-generated in `src/integrations/supabase/types.ts`
-- Database policies ensure users only access their own designs
-- **Edge Functions deployed:** create-asset, create-publication, workflow-test, health-check
+### Mobile-First Development
+1. **Always start with mobile breakpoint**
+2. **Test on actual mobile devices**
+3. **Optimize for thumb navigation**
+4. **Prioritize load speed on mobile networks**
 
-### AI Integration Architecture
-The application uses a multi-service AI architecture:
-- **Primary Services:** OpenAI DALL-E 3, Replicate Flux Pro, Stability AI SDXL
-- **Fallback System:** Automatically switches between services if one fails
-- **Mock Mode:** Complete testing without API consumption
-- **Cost Optimization:** Service prioritization and rate limiting
+### Performance Requirements
+- **Page Load**: <3 seconds on mobile
+- **AI Generation**: <30 seconds with progress feedback
+- **Checkout Flow**: <60 seconds total time
+- **API Responses**: <2 seconds for cached data
 
-### API Endpoints
-- `POST /functions/v1/create-asset` - AI image generation with comprehensive logging
-- `POST /functions/v1/create-publication` - Mockup generation with Printify integration
-- `POST /functions/v1/submit-for-review` - Publication review submission (NEW)
-- `GET /functions/v1/health-check` - System health and service status
-- `POST /functions/v1/workflow-test` - End-to-end workflow testing
-- `POST /functions/v1/storefront-api` - Customer marketplace operations
+### User Experience Principles
+1. **Reduce Cognitive Load**: Minimal choices, clear CTAs
+2. **Mobile Optimization**: Touch-first design patterns
+3. **Instant Feedback**: Real-time progress and previews
+4. **Error Recovery**: Graceful fallbacks, no dead ends
+5. **Social Proof**: Reviews, examples, urgency indicators
 
-### Key Features Implemented
-- **Prompt Builder Pro:** Structured interface with style modifiers and inspiration
-- **Promptheos Theming:** Complete brand identity with marble textures and gold accents  
-- **Publication Review System:** Admin dashboard for approving/rejecting designs
-- **Onboarding Tour:** Interactive guide for new users
-- **Comprehensive Logging:** Detailed debugging for all API integrations
-- **Background Removal:** POD-ready transparent backgrounds via Clipdrop
-- **Printify Integration:** Full mockup generation and product creation
-- **Save & Submit for Review:** One-click workflow from design to marketplace
+### Printify Best Practices
+- **Rate Limiting**: 600 requests/minute (10 per second)
+- **Image Requirements**: PNG/JPEG, max 50MB, 300+ DPI
+- **Error Handling**: Comprehensive retry logic
+- **Caching Strategy**: Minimize API calls with smart caching
+- **Webhook Integration**: Real-time order status updates
 
-### Setup Requirements
-- **Required:** Supabase project with environment variables
-- **Required:** At least one AI service API key (OpenAI recommended)
-- **Optional:** Mockup service API keys for professional product visualization
-- **See SETUP.md for complete configuration guide**
+### Code Quality Standards
+- **TypeScript**: Strict mode, proper interfaces
+- **Mobile Testing**: Test all features on mobile first
+- **Performance**: Monitor bundle size and API response times
+- **Accessibility**: Minimum WCAG 2.1 AA compliance
+- **Error Boundaries**: Graceful error handling throughout
 
-### Custom Hooks
-- `use-mobile.tsx` - Responsive design hook
-- `use-toast.ts` - Toast notification management
+## Critical Success Metrics
 
-### Build Configuration
-- Vite config includes path aliases (`@` -> `./src`)
-- Development mode includes lovable-tagger for component identification
-- Server configured to run on `::` (all interfaces) port 8080
+### User Experience Metrics
+- **Time to First Design**: Target <30 seconds
+- **Mobile Completion Rate**: Target >70%
+- **Guest Conversion**: Target >80% guest checkouts
+- **Cart Abandonment**: Target <30%
+
+### Technical Performance
+- **API Response Time**: <2 seconds average
+- **Mobile Page Speed**: >90 Lighthouse score
+- **Error Rate**: <1% failed transactions
+- **Uptime**: >99.9% availability
+
+### Business Metrics
+- **Conversion Rate**: Landing → Purchase
+- **Average Order Value**: Revenue per transaction
+- **Customer Acquisition Cost**: Marketing efficiency
+- **Repeat Purchase Rate**: Customer retention
+
+## Quick Reference Commands
+
+### Supabase Edge Functions
+```bash
+# Deploy all functions
+supabase functions deploy
+
+# Deploy specific function
+supabase functions deploy quick-generate
+
+# Local development
+supabase functions serve
+
+# View logs
+supabase functions logs quick-generate
+```
+
+### Development Workflow
+```bash
+# Start development
+npm run dev
+
+# Test mobile responsiveness
+npm run dev -- --host 0.0.0.0
+
+# Build and test
+npm run build && npm run preview
+
+# Deploy to production
+npm run build && supabase functions deploy
+```
+
+## Environment Variables
+
+### Required for Development
+```bash
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+OPENAI_API_KEY=your_openai_key
+PRINTIFY_API_TOKEN=your_printify_token
+PRINTIFY_SHOP_ID=your_shop_id
+```
+
+### Optional Enhancements
+```bash
+STRIPE_PUBLISHABLE_KEY=your_stripe_key
+STRIPE_SECRET_KEY=your_stripe_secret
+GOOGLE_ANALYTICS_ID=your_ga_id
+```
+
+## Deployment Checklist
+
+### Pre-Deploy Verification
+- [ ] Mobile responsiveness tested on real devices
+- [ ] Guest checkout flow works end-to-end
+- [ ] Printify integration handles errors gracefully
+- [ ] Payment processing tested with Stripe test cards
+- [ ] Performance metrics meet targets
+- [ ] All environment variables configured
+
+### Post-Deploy Monitoring
+- [ ] Monitor conversion rates and user flow
+- [ ] Track mobile vs desktop completion rates
+- [ ] Watch for API errors and response times
+- [ ] Collect user feedback on checkout experience
+- [ ] A/B test key conversion points
+
+Remember: Every feature should serve the "60-second purchase" goal. When in doubt, choose simplicity over sophistication.

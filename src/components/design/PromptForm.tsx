@@ -5,9 +5,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, Crown, Palette, X, RefreshCw } from 'lucide-react';
+import { Sparkles, Crown, X } from 'lucide-react';
 import { StyleGrid, STYLE_EXAMPLES } from './StyleExamples';
-import { InspirationGallery, DIVINE_INSPIRATIONS } from './InspirationGallery';
+import { InspirationGallery } from './InspirationGallery';
 
 interface PromptFormProps {
   onSubmit: (prompt: string) => void;
@@ -19,57 +19,6 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
   const [negativePrompt, setNegativePrompt] = useState('');
   const [customStyle, setCustomStyle] = useState('');
 
-  // Enhanced inspiration prompts with visual examples
-  const inspirationPrompts = [
-    {
-      id: '1',
-      subject: "An Athenian owl made of polished obsidian and glowing gold circuitry",
-      style: "minimalist vector",
-      category: "Mythic Tech",
-      imageUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&h=200&fit=crop",
-      variations: ['cyberpunk', 'steampunk', 'bio-tech']
-    },
-    {
-      id: '2',
-      subject: "Icarus with wings made of shattered solar panels",
-      style: "detailed illustration", 
-      category: "Divine Fusion",
-      imageUrl: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=300&h=200&fit=crop",
-      variations: ['neon', 'watercolor', 'sketch']
-    },
-    {
-      id: '3',
-      subject: "A single, perfect olive branch where the leaves are liquid gold",
-      style: "hyperrealistic",
-      category: "Sacred Nature",
-      imageUrl: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=300&h=200&fit=crop",
-      variations: ['minimalist', 'abstract', 'vintage']
-    },
-    {
-      id: '4',
-      subject: "Ancient Greek column with modern circuit patterns carved into marble",
-      style: "architectural line art",
-      category: "Classical Tech",
-      imageUrl: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=300&h=200&fit=crop",
-      variations: ['geometric', 'gothic', 'modern']
-    },
-    {
-      id: '5',
-      subject: "Phoenix rising with feathers made of fiber optic cables",
-      style: "cyberpunk art",
-      category: "Digital Mythology",
-      imageUrl: "https://images.unsplash.com/photo-1518709268805-4e9042af2176?w=300&h=200&fit=crop",
-      variations: ['neon', 'holographic', 'retro-future']
-    },
-    {
-      id: '6',
-      subject: "Geometric mandala with cosmic energy flowing through golden spirals", 
-      style: "sacred geometry",
-      category: "Cosmic Harmony",
-      imageUrl: "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=300&h=200&fit=crop",
-      variations: ['mandala', 'fractal', 'symmetrical']
-    }
-  ];
 
   const toggleStyle = (styleName: string) => {
     setSelectedStyles(prev => 
@@ -117,19 +66,6 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
     }
   };
 
-  const loadInspiration = (inspiration: typeof inspirationPrompts[0]) => {
-    setMainSubject(inspiration.subject);
-    setSelectedStyles([inspiration.style]);
-  };
-
-  const generateVariation = (inspirationId: string) => {
-    const inspiration = inspirationPrompts.find(i => i.id === inspirationId);
-    if (inspiration && inspiration.variations) {
-      const randomVariation = inspiration.variations[Math.floor(Math.random() * inspiration.variations.length)];
-      setMainSubject(inspiration.subject);
-      setSelectedStyles([randomVariation]);
-    }
-  };
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">

@@ -1,14 +1,15 @@
 
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
-import { PromptForm } from '@/components/design/PromptForm';
+import { SimplePromptForm } from '@/components/design/SimplePromptForm';
 import { LoadingState } from '@/components/design/LoadingState';
 import { DesignInsights } from '@/components/design/DesignInsights';
-import { OnboardingTour } from '@/components/design/OnboardingTour';
-import { apiClient, CreateAssetResponse } from '@/lib/api';
+import { SimpleTooltip } from '@/components/design/SimpleTooltip';
+import { StickyPurchaseButton } from '@/components/mobile/StickyPurchaseButton';
+import { apiClient, CreateAssetResponse, QuickGenerateResponse } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 
@@ -17,51 +18,77 @@ const Design = () => {
   const [loading, setLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [designResult, setDesignResult] = useState<CreateAssetResponse | null>(null);
+  const [quickResult, setQuickResult] = useState<QuickGenerateResponse | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
 
   useEffect(() => {
-    // Get initial session
+    // Get initial session (but don't require authentication)
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       setLoading(false);
-      if (!session?.user) {
-        navigate('/auth');
-      } else {
-        // Check if user is new (show onboarding)
+      
+      // Check if user is new (show onboarding) - only for authenticated users
+      if (session?.user) {
         const hasSeenOnboarding = localStorage.getItem(`promptheos_onboarding_${session.user.id}`);
         if (!hasSeenOnboarding) {
+          setShowOnboarding(true);
+        }
+      } else {
+        // Guest user - check if they've seen guest onboarding
+        const hasSeenGuestOnboarding = localStorage.getItem('promptheos_guest_onboarding');
+        if (!hasSeenGuestOnboarding) {
           setShowOnboarding(true);
         }
       }
     });
 
-    // Listen for auth changes
+    // Listen for auth changes (but allow guests)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         setUser(session?.user ?? null);
-        if (!session?.user) {
-          navigate('/auth');
-        }
       }
     );
 
     return () => subscription.unsubscribe();
   }, [navigate]);
 
+  // Auto-generate when coming from landing page
+  useEffect(() => {
+    const state = location.state;
+    if (state?.autoGenerate && state?.prompt && !isGenerating && !designResult) {
+      handlePromptSubmit(state.prompt);
+    }
+  }, [location.state, isGenerating, designResult]);
+
   const handlePromptSubmit = async (prompt: string) => {
     setIsGenerating(true);
     setDesignResult(null);
+    setQuickResult(null);
     
     try {
-      // Call Asset Agent via Supabase Edge Function
-      const result = await apiClient.createAsset(prompt);
-      setDesignResult(result);
+      // Use unified quick generate function for 60-second flow
+      const result = await apiClient.quickGenerate(prompt, user?.id);
+      setQuickResult(result);
       
-      console.log('Design generation result:', result);
+      // Also set legacy result for compatibility
+      setDesignResult({
+        asset_url: result.asset_url,
+        original_prompt: result.original_prompt,
+        enhanced_prompt: result.enhanced_prompt,
+        design_analysis: result.design_analysis,
+        ai_service: result.ai_service,
+        status: result.success ? 'success' : 'failed',
+        message: result.message,
+        design_id: result.design_id
+      });
+      
+      console.log('Quick generation result:', result);
+      console.log('Processing time:', result.processing_time_ms + 'ms');
     } catch (error) {
-      console.error('Error generating asset:', error);
+      console.error('Error generating design:', error);
       toast({
         title: "Generation Failed",
         description: "Failed to generate design. Please try again with a different prompt.",
@@ -72,14 +99,14 @@ const Design = () => {
     }
   };
 
-  const handleProceedToReview = () => {
+  const handleProceedToPurchase = () => {
     if (designResult) {
-      navigate('/review', { 
+      // Go directly to guest checkout for 60-second flow
+      navigate('/checkout/guest', { 
         state: { 
           assetUrl: designResult.asset_url, 
           prompt: designResult.original_prompt,
-          designAnalysis: designResult.design_analysis,
-          enhancedPrompt: designResult.enhanced_prompt
+          designId: designResult.design_id
         } 
       });
     }
@@ -88,6 +115,8 @@ const Design = () => {
   const handleOnboardingComplete = () => {
     if (user) {
       localStorage.setItem(`promptheos_onboarding_${user.id}`, 'completed');
+    } else {
+      localStorage.setItem('promptheos_guest_onboarding', 'completed');
     }
     setShowOnboarding(false);
     toast({
@@ -99,6 +128,8 @@ const Design = () => {
   const handleOnboardingSkip = () => {
     if (user) {
       localStorage.setItem(`promptheos_onboarding_${user.id}`, 'skipped');
+    } else {
+      localStorage.setItem('promptheos_guest_onboarding', 'skipped');
     }
     setShowOnboarding(false);
   };
@@ -150,24 +181,38 @@ const Design = () => {
                 Generate Another
               </Button>
               <Button 
-                onClick={handleProceedToReview}
+                onClick={handleProceedToPurchase}
                 size="lg"
                 className="gold-gradient hover:gold-glow text-promptheos-charcoal px-8 py-3 font-semibold"
               >
-                Review & Approve Design
+                Buy This T-Shirt - $19.99
               </Button>
             </div>
           </div>
         ) : (
-          <PromptForm onSubmit={handlePromptSubmit} />
+          <SimplePromptForm 
+            onSubmit={handlePromptSubmit} 
+            initialPrompt={location.state?.prompt || ''}
+          />
         )}
       </div>
       
-      {/* Onboarding Tour */}
+      {/* Simple Tooltip Tour */}
       {showOnboarding && (
-        <OnboardingTour
-          onComplete={handleOnboardingComplete}
+        <SimpleTooltip
+          onDismiss={handleOnboardingComplete}
           onSkip={handleOnboardingSkip}
+        />
+      )}
+      
+      {/* Sticky Purchase Button */}
+      {!isGenerating && (
+        <StickyPurchaseButton
+          price={19.99}
+          onPurchase={designResult ? handleProceedToPurchase : () => {}}
+          disabled={!designResult}
+          loading={isGenerating}
+          variant={designResult ? 'purchase' : 'generate'}
         />
       )}
     </div>
