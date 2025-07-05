@@ -45,7 +45,25 @@ export const ProductCatalog = ({ onProductSelect, selectedProduct }: ProductCata
         .limit(6);
 
       if (error) throw error;
-      setProducts(data || []);
+      
+      // Transform database data to match Product interface
+      const transformedProducts: Product[] = (data || []).map(item => ({
+        id: item.id,
+        printify_id: item.printify_id,
+        title: item.title,
+        description: item.description || '',
+        base_price: Number(item.base_price || 19.99),
+        images: Array.isArray(item.images) ? item.images as Array<{ src: string; alt: string }> : [],
+        variants: Array.isArray(item.variants) ? item.variants as Array<{
+          id: number;
+          title: string;
+          price: number;
+          options: { size?: string; color?: string };
+        }> : [],
+        tags: Array.isArray(item.tags) ? item.tags : []
+      }));
+      
+      setProducts(transformedProducts);
     } catch (error) {
       console.error('Error fetching products:', error);
     } finally {

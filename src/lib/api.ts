@@ -164,7 +164,7 @@ export const apiClient = {
     mood?: string
   }): Promise<CreateAssetResponse> {
     // Use quick generate but transform response to match old interface
-    const quickResult = await this.quickGenerate(prompt, options?.userId)
+    const quickResult = await this.quickGenerate(prompt)
     
     return {
       asset_url: quickResult.asset_url,
@@ -332,7 +332,33 @@ export const apiClient = {
             throw new Error(`Failed to get cached products: ${dbError.message}`)
           }
           
-          return cachedProducts || []
+          // Transform database data to match CachedProduct interface
+          const transformedProducts: CachedProduct[] = (cachedProducts || []).map(item => ({
+            id: item.id,
+            printify_id: item.printify_id,
+            title: item.title,
+            description: item.description || '',
+            brand: item.brand || '',
+            model: item.model || '',
+            images: Array.isArray(item.images) ? item.images as Array<{ src: string; alt: string }> : [],
+            variants: Array.isArray(item.variants) ? item.variants as Array<{
+              id: number;
+              title: string;
+              price: number;
+              options: { size?: string; color?: string; [key: string]: unknown };
+            }> : [],
+            print_areas: Array.isArray(item.print_areas) ? item.print_areas as string[] : [],
+            print_providers: Array.isArray(item.print_providers) ? item.print_providers : [],
+            tags: Array.isArray(item.tags) ? item.tags : [],
+            base_price: Number(item.base_price || 19.99),
+            is_available: Boolean(item.is_available),
+            popularity_score: Number(item.popularity_score || 0),
+            category: item.category || 'T-Shirts',
+            blueprint_id: Number(item.blueprint_id || 0),
+            cached_at: item.cached_at
+          }));
+          
+          return transformedProducts
         }
         
         return data?.products || []

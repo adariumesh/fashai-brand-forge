@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -36,7 +37,7 @@ export const MobilePayment = ({
       // Mock Apple Pay flow
       await new Promise(resolve => setTimeout(resolve, 2000));
       
-      const mockPaymentData = {
+      const mockPaymentData: PaymentData = {
         method: 'apple-pay',
         transactionId: `apple-${Date.now()}`,
         amount: amount,
@@ -66,7 +67,7 @@ export const MobilePayment = ({
       // Mock Google Pay flow
       await new Promise(resolve => setTimeout(resolve, 2000));
       
-      const mockPaymentData = {
+      const mockPaymentData: PaymentData = {
         method: 'google-pay',
         transactionId: `google-${Date.now()}`,
         amount: amount,
@@ -96,7 +97,7 @@ export const MobilePayment = ({
       // Mock card payment flow
       await new Promise(resolve => setTimeout(resolve, 2000));
       
-      const mockPaymentData = {
+      const mockPaymentData: PaymentData = {
         method: 'card',
         transactionId: `card-${Date.now()}`,
         amount: amount,
