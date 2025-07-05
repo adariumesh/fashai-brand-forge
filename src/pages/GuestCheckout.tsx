@@ -23,10 +23,23 @@ interface GuestCheckoutData {
   state?: string;
 }
 
-interface DesignData {
+interface CheckoutData {
+  // Design information
   assetUrl?: string;
   prompt?: string;
   designId?: string;
+  designAnalysis?: any;
+  enhancedPrompt?: string;
+  // Product selection
+  selectedProduct?: any;
+  selectedVariant?: any;
+  selectedPlacements?: string[];
+  quantity?: number;
+  // Mockup information
+  mockups?: any[];
+  // Pricing
+  unitPrice?: number;
+  totalAmount?: number;
 }
 
 const GuestCheckout = () => {
@@ -50,32 +63,46 @@ const GuestCheckout = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  // Get design data from previous step
-  const designData: DesignData = location.state || {};
+  // Get complete checkout data from previous step (Place page)
+  const checkoutInfo: CheckoutData = location.state || {};
+
+  // Calculate pricing (will update when defaultVariant loads)
+  const unitPrice = checkoutInfo.unitPrice || defaultVariant?.price || 19.99;
+  const quantity = checkoutInfo.quantity || 1;
+  const subtotal = unitPrice * quantity;
+  const shipping = 4.99;
+  const total = subtotal + shipping;
 
   useEffect(() => {
     // If no design data, redirect back to create
-    if (!designData.assetUrl && !designData.prompt) {
+    if (!checkoutInfo.assetUrl && !checkoutInfo.prompt) {
       navigate('/');
     }
-  }, [designData, navigate]);
+  }, [checkoutInfo, navigate]);
 
-  // Load smart product defaults for instant checkout
+  // Use product data from Place page, or load defaults as fallback
   useEffect(() => {
-    const loadSmartDefaults = async () => {
-      try {
-        const defaults = await apiClient.getSmartDefaults();
-        setDefaultProduct(defaults.product);
-        setDefaultVariant(defaults.defaultVariant);
-      } catch (error) {
-        console.error('Failed to load smart defaults:', error);
-      } finally {
-        setProductLoading(false);
-      }
-    };
-
-    loadSmartDefaults();
-  }, []);
+    if (checkoutInfo.selectedProduct && checkoutInfo.selectedVariant) {
+      // Use the product selected in Place page
+      setDefaultProduct(checkoutInfo.selectedProduct);
+      setDefaultVariant(checkoutInfo.selectedVariant);
+      setProductLoading(false);
+    } else {
+      // Fallback: load smart defaults for backward compatibility
+      const loadSmartDefaults = async () => {
+        try {
+          const defaults = await apiClient.getSmartDefaults();
+          setDefaultProduct(defaults.product);
+          setDefaultVariant(defaults.defaultVariant);
+        } catch (error) {
+          console.error('Failed to load smart defaults:', error);
+        } finally {
+          setProductLoading(false);
+        }
+      };
+      loadSmartDefaults();
+    }
+  }, [checkoutInfo]);
 
   const handleInputChange = (field: keyof GuestCheckoutData, value: string) => {
     setCheckoutData(prev => ({
@@ -144,18 +171,21 @@ const GuestCheckout = () => {
         customerInfo: checkoutData,
         paymentData,
         orderStatus: 'processing',
-        total: 24.98, // $19.99 + $4.99 shipping
+        total: total,
         estimatedDelivery: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
       };
 
-      // Store order in localStorage for guest users
-      const guestOrders = JSON.parse(localStorage.getItem('guestOrders') || '[]');
-      guestOrders.push(orderData);
-      localStorage.setItem('guestOrders', JSON.stringify(guestOrders));
-
-      // Navigate to order confirmation
+      // TODO: Integrate with payment processor (Stripe, etc.)
+      // TODO: Create actual order in database via Printify API
+      // For now, simulate successful order placement
+      
+      // Navigate to order confirmation  
       navigate('/order-confirmation', { 
-        state: { orderData, isGuest: true } 
+        state: { 
+          orderData, 
+          isGuest: true,
+          message: "Order simulation completed. Payment integration pending."
+        } 
       });
 
     } catch (error) {
@@ -214,13 +244,13 @@ const GuestCheckout = () => {
 
       <div className="container mx-auto px-4 py-6 max-w-2xl">
         {/* Design Preview */}
-        {designData.assetUrl && (
+        {checkoutInfo.assetUrl && (
           <Card className="mb-6 border-promptheos-gold/20">
             <CardContent className="p-4">
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
                   <img 
-                    src={designData.assetUrl} 
+                    src={checkoutInfo.assetUrl} 
                     alt="Your design"
                     className="w-full h-full object-cover"
                   />
@@ -230,20 +260,20 @@ const GuestCheckout = () => {
                     {defaultProduct?.title || 'Custom AI T-Shirt Design'}
                   </h3>
                   <p className="text-sm text-promptheos-muted-blue truncate">
-                    {designData.prompt || 'Your unique design'}
+                    {checkoutInfo.prompt || 'Your unique design'}
                   </p>
                   <div className="flex items-center gap-2 mt-1">
                     <Badge variant="outline" className="text-xs">
                       {defaultProduct?.brand || 'Premium'} • Size: {defaultVariant?.options?.size || 'M'}
                     </Badge>
                     <Badge variant="outline" className="text-xs">
-                      Front Print
+                      {checkoutInfo.selectedPlacements?.[0] || 'Front'} Print
                     </Badge>
                   </div>
                 </div>
                 <div className="text-right">
                   <div className="text-lg font-semibold text-promptheos-charcoal">
-                    ${defaultVariant?.price || defaultProduct?.base_price || 19.99}
+                    ${(checkoutInfo.unitPrice || defaultVariant?.price || defaultProduct?.base_price || 19.99).toFixed(2)}
                   </div>
                   {defaultProduct && (
                     <div className="text-xs text-promptheos-muted-blue">
@@ -359,8 +389,8 @@ const GuestCheckout = () => {
           <CardContent>
             <div className="space-y-2">
               <div className="flex justify-between">
-                <span>Custom T-Shirt</span>
-                <span>$19.99</span>
+                <span>{defaultProduct?.title || 'Custom T-Shirt'} × {checkoutInfo.quantity || 1}</span>
+                <span>${subtotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-sm text-promptheos-muted-blue">
                 <span>Shipping</span>
@@ -369,7 +399,7 @@ const GuestCheckout = () => {
               <hr className="border-promptheos-gold/20" />
               <div className="flex justify-between font-semibold text-lg">
                 <span>Total</span>
-                <span className="text-promptheos-gold">$24.98</span>
+                <span className="text-promptheos-gold">${total.toFixed(2)}</span>
               </div>
             </div>
           </CardContent>
@@ -397,12 +427,12 @@ const GuestCheckout = () => {
                 Processing...
               </div>
             ) : (
-              'Continue to Payment - $24.98'
+              `Continue to Payment - $${total.toFixed(2)}`
             )}
           </Button>
         ) : (
           <MobilePayment
-            amount={24.98}
+            amount={total}
             onPaymentSuccess={handlePaymentSuccess}
             onPaymentError={handlePaymentError}
             disabled={loading}
@@ -420,7 +450,7 @@ const GuestCheckout = () => {
       {/* Sticky Purchase Button */}
       {!showPayment && (
         <StickyPurchaseButton
-          price={24.98}
+          price={total}
           onPurchase={handlePlaceOrder}
           disabled={loading}
           loading={loading}

@@ -63,21 +63,17 @@ const Place = () => {
   const { assetUrl, prompt, designAnalysis, enhancedPrompt } = location.state || {};
 
   useEffect(() => {
-    // Authentication check
+    // Guest-friendly authentication check - don't require login for product customization
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       setLoading(false);
-      if (!session?.user) {
-        navigate('/auth');
-      }
+      // Allow guests to proceed with product customization
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         setUser(session?.user ?? null);
-        if (!session?.user) {
-          navigate('/auth');
-        }
+        // Allow guests to use the platform
       }
     );
 
@@ -227,38 +223,32 @@ const Place = () => {
         throw new Error(saveError?.message || 'Failed to save design');
       }
 
-      // Create test order (in real implementation, collect payment info first)
-      const orderResult = await apiClient.createPrintifyOrder({
-        design_id: savedDesign.id,
-        product_id: selectedProduct.id,
-        variant_id: selectedVariant.id,
-        placement: selectedPlacements[0],
-        quantity: quantity,
-        customer_info: {
-          email: user.email || '',
-          first_name: user.user_metadata?.first_name || 'Test',
-          last_name: user.user_metadata?.last_name || 'User'
-        },
-        shipping_address: {
-          first_name: 'Test',
-          last_name: 'User',
-          email: user.email || '',
-          country: 'US',
-          region: 'CA',
-          address1: '123 Test Street',
-          city: 'Test City',
-          zip: '12345'
-        },
-        payment_method: 'test',
-        total_amount: selectedVariant.price * quantity
+      // Navigate to checkout with complete product and design information
+      navigate('/checkout/guest', {
+        state: {
+          // Design information
+          assetUrl: assetUrl,
+          prompt: prompt,
+          designId: savedDesign.id,
+          designAnalysis: designAnalysis,
+          enhancedPrompt: enhancedPrompt,
+          // Product selection
+          selectedProduct: selectedProduct,
+          selectedVariant: selectedVariant,
+          selectedPlacements: selectedPlacements,
+          quantity: quantity,
+          // Mockup information
+          mockups: mockups,
+          // Pricing
+          unitPrice: selectedVariant.price,
+          totalAmount: selectedVariant.price * quantity
+        }
       });
 
       toast({
-        title: "Order Created Successfully!",
-        description: `Order ${orderResult.order_id} has been placed. This is a test order.`,
+        title: "Ready for Checkout!",
+        description: "Your custom design is ready. Complete your order in checkout.",
       });
-
-      navigate('/library');
 
     } catch (error) {
       console.error('❌ Order processing failed:', error);
@@ -473,7 +463,7 @@ const Place = () => {
                         disabled={processingOrder}
                         className="gold-gradient text-promptheos-charcoal font-semibold"
                       >
-                        {processingOrder ? 'Processing...' : 'Place Test Order'}
+                        {processingOrder ? 'Preparing...' : 'Proceed to Checkout'}
                       </Button>
                     </div>
                   )}

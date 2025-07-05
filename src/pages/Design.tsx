@@ -101,12 +101,14 @@ const Design = () => {
 
   const handleProceedToPurchase = () => {
     if (designResult) {
-      // Go directly to guest checkout for 60-second flow
-      navigate('/checkout/guest', { 
+      // Go to product customization page first - essential for custom apparel business
+      navigate('/place', { 
         state: { 
           assetUrl: designResult.asset_url, 
           prompt: designResult.original_prompt,
-          designId: designResult.design_id
+          designId: designResult.design_id,
+          designAnalysis: designResult.design_analysis,
+          enhancedPrompt: designResult.enhanced_prompt
         } 
       });
     }
@@ -185,7 +187,7 @@ const Design = () => {
                 size="lg"
                 className="gold-gradient hover:gold-glow text-promptheos-charcoal px-8 py-3 font-semibold"
               >
-                Buy This T-Shirt - $19.99
+                Customize & Buy
               </Button>
             </div>
           </div>
