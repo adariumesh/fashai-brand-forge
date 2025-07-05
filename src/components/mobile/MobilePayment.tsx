@@ -4,9 +4,16 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { CreditCard, Smartphone, Shield, Check } from 'lucide-react';
 
+interface PaymentData {
+  method: 'apple-pay' | 'google-pay' | 'card';
+  transactionId: string;
+  amount: number;
+  status: 'completed' | 'failed' | 'pending';
+}
+
 interface MobilePaymentProps {
   amount: number;
-  onPaymentSuccess: (paymentData: any) => void;
+  onPaymentSuccess: (paymentData: PaymentData) => void;
   onPaymentError: (error: string) => void;
   disabled?: boolean;
 }
