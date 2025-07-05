@@ -3,14 +3,14 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
-import { SimplePromptForm } from '@/components/design/SimplePromptForm';
 import { LoadingState } from '@/components/design/LoadingState';
 import { DesignInsights } from '@/components/design/DesignInsights';
 import { SimpleTooltip } from '@/components/design/SimpleTooltip';
 import { StickyPurchaseButton } from '@/components/mobile/StickyPurchaseButton';
 import { ProductCatalog } from '@/components/catalog/ProductCatalog';
 import { MockupGenerator } from '@/components/mockup/MockupGenerator';
-import { apiClient, CreateAssetResponse, QuickGenerateResponse } from '@/lib/api';
+import { CreativeBriefBuilder, CreativeBrief } from '@/components/creative/CreativeBriefBuilder';
+import { multiModalAI, MultiModalResponse } from '@/lib/multiModalAI';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
@@ -35,12 +35,11 @@ const Design = () => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [designResult, setDesignResult] = useState<CreateAssetResponse | null>(null);
-  const [quickResult, setQuickResult] = useState<QuickGenerateResponse | null>(null);
+  const [designResult, setDesignResult] = useState<MultiModalResponse | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [mockupUrl, setMockupUrl] = useState<string>('');
   const [showOnboarding, setShowOnboarding] = useState(false);
-  const [currentStep, setCurrentStep] = useState<'prompt' | 'design' | 'product' | 'mockup'>('prompt');
+  const [currentStep, setCurrentStep] = useState<'brief' | 'design' | 'product' | 'mockup'>('brief');
   
   const navigate = useNavigate();
   const location = useLocation();
@@ -114,6 +113,44 @@ const Design = () => {
     }
   };
 
+  const handleCreativeBriefSubmit = async (brief: CreativeBrief) => {
+    setIsGenerating(true);
+    setDesignResult(null);
+    
+    try {
+      console.log('🎨 Processing creative brief:', brief);
+      
+      // Convert uploaded images to File objects if needed
+      const imageFiles = brief.uploadedImages.map(img => img.file);
+      
+      const result = await multiModalAI.processCreativeBrief({
+        textPrompt: brief.textPrompt,
+        images: imageFiles,
+        styleModifiers: brief.selectedStyles,
+        colorMood: brief.colorMood,
+        creativeCombination: brief.creativeCombination
+      });
+      
+      setDesignResult(result);
+      setCurrentStep('design');
+      
+      toast({
+        title: "Design Created! 🎉",
+        description: "Your multi-modal design is ready for customization.",
+      });
+      
+    } catch (error) {
+      console.error('Error processing creative brief:', error);
+      toast({
+        title: "Creation Failed",
+        description: "Failed to process your creative brief. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   const handleProductSelect = (product: Product) => {
     setSelectedProduct(product);
     setCurrentStep('product');
@@ -177,15 +214,17 @@ const Design = () => {
       <div className="container mx-auto px-4 py-12">
         {isGenerating ? (
           <LoadingState />
-        ) : currentStep === 'prompt' ? (
-          <SimplePromptForm 
-            onSubmit={handlePromptSubmit} 
+        ) : currentStep === 'brief' ? (
+          <CreativeBriefBuilder 
+            onBriefComplete={handleCreativeBriefSubmit}
             initialPrompt={location.state?.prompt || ''}
           />
         ) : currentStep === 'design' && designResult ? (
           <div className="max-w-6xl mx-auto space-y-8">
             <div className="text-center">
-              <h2 className="text-4xl font-bold text-promptheos-charcoal mb-6">Divine Design Created!</h2>
+              <h2 className="text-4xl font-bold text-promptheos-charcoal mb-6">
+                Multi-Modal Design Created! 🎨
+              </h2>
               <Card className="marble-texture border-promptheos-gold/20 p-8">
                 <img 
                   src={designResult.asset_url} 
@@ -195,14 +234,51 @@ const Design = () => {
               </Card>
             </div>
             
-            {designResult.design_analysis && (
-              <DesignInsights 
-                analysis={designResult.design_analysis}
-                originalPrompt={designResult.original_prompt}
-                enhancedPrompt={designResult.enhanced_prompt}
-                aiService={typeof designResult.ai_service === 'string' ? undefined : designResult.ai_service}
-              />
-            )}
+            <Card className="marble-texture border-promptheos-gold/20">
+              <CardHeader>
+                <CardTitle className="text-promptheos-charcoal">Design Analysis</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <h4 className="font-semibold text-promptheos-charcoal mb-2">Original Vision:</h4>
+                  <p className="text-promptheos-muted-blue italic">"{designResult.original_prompt}"</p>
+                </div>
+                
+                <div>
+                  <h4 className="font-semibold text-promptheos-charcoal mb-2">AI Enhanced Prompt:</h4>
+                  <p className="text-promptheos-muted-blue text-sm">"{designResult.enhanced_prompt}"</p>
+                </div>
+                
+                {designResult.analysis.applied_styles.length > 0 && (
+                  <div>
+                    <h4 className="font-semibold text-promptheos-charcoal mb-2">Applied Styles:</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {designResult.analysis.applied_styles.map(style => (
+                        <span key={style} className="px-2 py-1 bg-promptheos-gold/20 text-promptheos-charcoal rounded text-sm">
+                          {style}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                
+                {designResult.analysis.color_palette.length > 0 && (
+                  <div>
+                    <h4 className="font-semibold text-promptheos-charcoal mb-2">Color Palette:</h4>
+                    <div className="flex gap-2">
+                      {designResult.analysis.color_palette.map((color, index) => (
+                        <div 
+                          key={index}
+                          className="w-8 h-8 rounded border border-promptheos-gold/20"
+                          style={{ backgroundColor: color }}
+                          title={color}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
             
             <div className="text-center">
               <h3 className="text-2xl font-bold text-promptheos-charcoal mb-6">Choose Your Product</h3>
@@ -214,12 +290,12 @@ const Design = () => {
             
             <div className="flex gap-6 justify-center">
               <Button 
-                onClick={() => setCurrentStep('prompt')}
+                onClick={() => setCurrentStep('brief')}
                 variant="outline"
                 size="lg"
                 className="border-promptheos-gold/30 text-promptheos-charcoal hover:bg-promptheos-gold/10 px-8 py-3"
               >
-                New Design
+                New Creative Brief
               </Button>
               {selectedProduct && (
                 <Button 
