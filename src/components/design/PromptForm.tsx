@@ -19,22 +19,6 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
   const [negativePrompt, setNegativePrompt] = useState('');
   const [customStyle, setCustomStyle] = useState('');
 
-
-  const toggleStyle = (styleName: string) => {
-    setSelectedStyles(prev => 
-      prev.includes(styleName) 
-        ? prev.filter(s => s !== styleName)
-        : [...prev, styleName]
-    );
-  };
-
-  const addCustomStyle = () => {
-    if (customStyle.trim() && !selectedStyles.includes(customStyle.trim())) {
-      setSelectedStyles(prev => [...prev, customStyle.trim()]);
-      setCustomStyle('');
-    }
-  };
-
   const handleStyleToggle = (styleId: string) => {
     setSelectedStyles(prev => 
       prev.includes(styleId) 
@@ -45,6 +29,13 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
 
   const removeStyle = (style: string) => {
     setSelectedStyles(prev => prev.filter(s => s !== style));
+  };
+
+  const addCustomStyle = () => {
+    if (customStyle.trim() && !selectedStyles.includes(customStyle.trim())) {
+      setSelectedStyles(prev => [...prev, customStyle.trim()]);
+      setCustomStyle('');
+    }
   };
 
   const buildPrompt = () => {
@@ -65,7 +56,6 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
       onSubmit(finalPrompt);
     }
   };
-
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">
@@ -117,37 +107,32 @@ export const PromptForm = ({ onSubmit }: PromptFormProps) => {
               onStyleToggle={handleStyleToggle}
             />
 
-            {/* Style Modifiers - Legacy */}
-            <div className="space-y-4 hidden">
+            {/* Custom Style Input */}
+            <div className="space-y-4">
               <label className="text-lg font-semibold text-promptheos-charcoal block">
-                Style Modifiers
+                Custom Style
               </label>
               
-              {/* Selected Styles */}
-              {selectedStyles.length > 0 && (
+              {/* Selected Custom Styles */}
+              {selectedStyles.filter(style => !STYLE_EXAMPLES.find(s => s.id === style)).length > 0 && (
                 <div className="flex flex-wrap gap-2 mb-4">
-                  {selectedStyles.map((style) => (
-                    <Badge 
-                      key={style}
-                      variant="secondary"
-                      className="bg-promptheos-gold/20 text-promptheos-charcoal hover:bg-promptheos-gold/30 px-3 py-1"
-                    >
-                      {style}
-                      <X 
-                        className="h-3 w-3 ml-2 cursor-pointer hover:text-red-600" 
-                        onClick={() => removeStyle(style)}
-                      />
-                    </Badge>
-                  ))}
+                  {selectedStyles
+                    .filter(style => !STYLE_EXAMPLES.find(s => s.id === style))
+                    .map((style) => (
+                      <Badge 
+                        key={style}
+                        variant="secondary"
+                        className="bg-promptheos-gold/20 text-promptheos-charcoal hover:bg-promptheos-gold/30 px-3 py-1"
+                      >
+                        {style}
+                        <X 
+                          className="h-3 w-3 ml-2 cursor-pointer hover:text-red-600" 
+                          onClick={() => removeStyle(style)}
+                        />
+                      </Badge>
+                    ))}
                 </div>
               )}
-
-              {/* Visual Style Grid */}
-              <StyleGrid 
-                styles={styleOptions}
-                selectedStyles={selectedStyles}
-                onStyleToggle={toggleStyle}
-              />
 
               {/* Custom Style Input */}
               <div className="flex gap-2">

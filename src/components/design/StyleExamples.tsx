@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -144,42 +143,6 @@ const STYLE_EXAMPLES: StyleExample[] = [
     prompt: 'neon synthwave style, retro-futuristic 80s, glowing neon colors, synthwave aesthetics'
   }
 ];
-
-interface StyleExampleProps {
-  name: string;
-  description: string;
-  imageUrl: string;
-  isSelected: boolean;
-  onClick: () => void;
-}
-
-export const StyleExample = ({ name, description, imageUrl, isSelected, onClick }: StyleExampleProps) => {
-  return (
-    <Card 
-      className={`cursor-pointer transition-all duration-200 hover:scale-105 ${
-        isSelected 
-          ? 'ring-2 ring-promptheos-gold border-promptheos-gold shadow-lg' 
-          : 'border-promptheos-gold/20 hover:border-promptheos-gold/40'
-      }`}
-      onClick={onClick}
-    >
-      <CardContent className="p-3">
-        <div className="aspect-square mb-2 rounded-lg overflow-hidden bg-promptheos-cloud-grey/20">
-          <img 
-            src={imageUrl} 
-            alt={name}
-            className="w-full h-full object-cover"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = `https://via.placeholder.com/120x120/E5E7EB/6B7280?text=${name.split(' ')[0]}`;
-            }}
-          />
-        </div>
-        <h4 className="font-semibold text-sm text-promptheos-charcoal mb-1">{name}</h4>
-        <p className="text-xs text-promptheos-muted-blue">{description}</p>
-      </CardContent>
-    </Card>
-  );
-};
 
 interface StyleGridProps {
   selectedStyles: string[];

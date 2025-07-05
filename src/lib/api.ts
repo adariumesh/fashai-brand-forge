@@ -398,7 +398,35 @@ export const apiClient = {
       return null
     }
     
-    return product
+    // Transform database data to match CachedProduct interface
+    if (product) {
+      return {
+        id: product.id,
+        printify_id: product.printify_id,
+        title: product.title,
+        description: product.description || '',
+        brand: product.brand || '',
+        model: product.model || '',
+        images: Array.isArray(product.images) ? product.images as Array<{ src: string; alt: string }> : [],
+        variants: Array.isArray(product.variants) ? product.variants as Array<{
+          id: number;
+          title: string;
+          price: number;
+          options: { size?: string; color?: string; [key: string]: unknown };
+        }> : [],
+        print_areas: Array.isArray(product.print_areas) ? product.print_areas as string[] : [],
+        print_providers: Array.isArray(product.print_providers) ? product.print_providers : [],
+        tags: Array.isArray(product.tags) ? product.tags : [],
+        base_price: Number(product.base_price || 19.99),
+        is_available: Boolean(product.is_available),
+        popularity_score: Number(product.popularity_score || 0),
+        category: product.category || 'T-Shirts',
+        blueprint_id: Number(product.blueprint_id || 0),
+        cached_at: product.cached_at
+      }
+    }
+    
+    return null
   },
 
   // Get smart product defaults: best-selling t-shirt, size medium, front placement

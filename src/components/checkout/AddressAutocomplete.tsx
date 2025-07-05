@@ -11,9 +11,12 @@ interface AddressSuggestion {
     house_number?: string;
     road?: string;
     city?: string;
+    town?: string;
+    village?: string;
     state?: string;
     postcode?: string;
     country?: string;
+    country_code?: string;
   };
   lat: string;
   lon: string;
