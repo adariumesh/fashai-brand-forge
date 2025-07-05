@@ -114,7 +114,18 @@ class BulkOrderProcessor {
           last_name: request.customerInfo.lastName,
           phone: request.customerInfo.phone
         },
-        shipping_address: request.shippingAddress,
+        shipping_address: {
+          first_name: request.shippingAddress.firstName,
+          last_name: request.shippingAddress.lastName,
+          email: request.shippingAddress.email,
+          phone: request.shippingAddress.phone,
+          country: request.shippingAddress.country,
+          region: request.shippingAddress.region,
+          address1: request.shippingAddress.address1,
+          address2: request.shippingAddress.address2,
+          city: request.shippingAddress.city,
+          zip: request.shippingAddress.zip
+        },
         payment_method: request.paymentMethod,
         total_amount: request.totalAmount / request.items.length // Approximate per-item cost
       };
