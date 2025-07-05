@@ -1,3 +1,4 @@
+
 import { apiClient } from '@/lib/api';
 
 interface BulkOrderItem {
@@ -107,7 +108,12 @@ class BulkOrderProcessor {
         variant_id: parseInt(item.variantId),
         placement: item.placementConfig.print_area,
         quantity: item.quantity,
-        customer_info: request.customerInfo,
+        customer_info: {
+          email: request.customerInfo.email,
+          first_name: request.customerInfo.firstName,
+          last_name: request.customerInfo.lastName,
+          phone: request.customerInfo.phone
+        },
         shipping_address: request.shippingAddress,
         payment_method: request.paymentMethod,
         total_amount: request.totalAmount / request.items.length // Approximate per-item cost

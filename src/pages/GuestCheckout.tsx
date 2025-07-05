@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -65,6 +66,17 @@ const GuestCheckout = () => {
 
   // Get complete checkout data from previous step (Place page)
   const checkoutInfo: CheckoutData = location.state || {};
+
+  // Create design data object for order
+  const designData = {
+    assetUrl: checkoutInfo.assetUrl,
+    prompt: checkoutInfo.prompt,
+    designId: checkoutInfo.designId,
+    selectedProduct: checkoutInfo.selectedProduct,
+    selectedVariant: checkoutInfo.selectedVariant,
+    selectedPlacements: checkoutInfo.selectedPlacements || ['front'],
+    quantity: checkoutInfo.quantity || 1
+  };
 
   // Calculate pricing (will update when defaultVariant loads)
   const unitPrice = checkoutInfo.unitPrice || defaultVariant?.price || 19.99;

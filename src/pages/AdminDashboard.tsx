@@ -70,7 +70,17 @@ const AdminDashboard = () => {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setPublications(data || []);
+      
+      // Transform the data to ensure proper typing
+      const transformedData: Publication[] = (data || []).map(item => ({
+        ...item,
+        status: item.status as 'pending_review' | 'approved' | 'rejected' | 'requires_changes',
+        publication_metadata: typeof item.publication_metadata === 'object' && item.publication_metadata 
+          ? item.publication_metadata as Publication['publication_metadata']
+          : {}
+      }));
+      
+      setPublications(transformedData);
     } catch (error) {
       console.error('Error fetching publications:', error);
       toast({

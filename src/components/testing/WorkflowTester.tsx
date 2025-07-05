@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -23,7 +24,13 @@ interface WorkflowStep {
   step: string
   status: 'success' | 'error' | 'warning'
   duration: number
-  data?: Record<string, unknown>
+  data?: {
+    service?: string
+    title?: string
+    suggested_placements?: string[]
+    mockups?: Array<{ url: string; product: string }>
+    [key: string]: any
+  }
   error?: string
   details?: Record<string, unknown>
 }
@@ -294,17 +301,17 @@ export const WorkflowTester = ({ className }: WorkflowTesterProps) => {
                         
                         {step.data && step.status === 'success' && (
                           <div className="mt-2 text-sm text-slate-600">
-                            {step.step === 'ai_image_generation' && (
-                              <span>Service: {step.data.service}</span>
+                            {step.step === 'ai_image_generation' && step.data.service && (
+                              <span>Service: {String(step.data.service)}</span>
                             )}
-                            {step.step === 'draft_creation' && (
-                              <span>Draft created: {step.data.title}</span>
+                            {step.step === 'draft_creation' && step.data.title && (
+                              <span>Draft created: {String(step.data.title)}</span>
                             )}
-                            {step.step === 'placement_analysis' && (
-                              <span>Suggested placements: {step.data.suggested_placements?.join(', ')}</span>
+                            {step.step === 'placement_analysis' && step.data.suggested_placements && Array.isArray(step.data.suggested_placements) && (
+                              <span>Suggested placements: {step.data.suggested_placements.join(', ')}</span>
                             )}
-                            {step.step === 'mockup_generation' && (
-                              <span>Generated {step.data.mockups?.length} mockups</span>
+                            {step.step === 'mockup_generation' && step.data.mockups && Array.isArray(step.data.mockups) && (
+                              <span>Generated {step.data.mockups.length} mockups</span>
                             )}
                           </div>
                         )}
