@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
@@ -9,9 +8,28 @@ import { LoadingState } from '@/components/design/LoadingState';
 import { DesignInsights } from '@/components/design/DesignInsights';
 import { SimpleTooltip } from '@/components/design/SimpleTooltip';
 import { StickyPurchaseButton } from '@/components/mobile/StickyPurchaseButton';
+import { ProductCatalog } from '@/components/catalog/ProductCatalog';
+import { MockupGenerator } from '@/components/mockup/MockupGenerator';
 import { apiClient, CreateAssetResponse, QuickGenerateResponse } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+
+interface Product {
+  id: string;
+  printify_id: number;
+  title: string;
+  description: string;
+  base_price: number;
+  images: Array<{ src: string; alt: string }>;
+  variants: Array<{
+    id: number;
+    title: string;
+    price: number;
+    options: { size?: string; color?: string };
+  }>;
+  tags: string[];
+}
 
 const Design = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -19,25 +37,26 @@ const Design = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [designResult, setDesignResult] = useState<CreateAssetResponse | null>(null);
   const [quickResult, setQuickResult] = useState<QuickGenerateResponse | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [mockupUrl, setMockupUrl] = useState<string>('');
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [currentStep, setCurrentStep] = useState<'prompt' | 'design' | 'product' | 'mockup'>('prompt');
+  
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
 
   useEffect(() => {
-    // Get initial session (but don't require authentication)
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       setLoading(false);
       
-      // Check if user is new (show onboarding) - only for authenticated users
       if (session?.user) {
         const hasSeenOnboarding = localStorage.getItem(`promptheos_onboarding_${session.user.id}`);
         if (!hasSeenOnboarding) {
           setShowOnboarding(true);
         }
       } else {
-        // Guest user - check if they've seen guest onboarding
         const hasSeenGuestOnboarding = localStorage.getItem('promptheos_guest_onboarding');
         if (!hasSeenGuestOnboarding) {
           setShowOnboarding(true);
@@ -45,7 +64,6 @@ const Design = () => {
       }
     });
 
-    // Listen for auth changes (but allow guests)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         setUser(session?.user ?? null);
@@ -55,7 +73,6 @@ const Design = () => {
     return () => subscription.unsubscribe();
   }, [navigate]);
 
-  // Auto-generate when coming from landing page
   useEffect(() => {
     const state = location.state;
     if (state?.autoGenerate && state?.prompt && !isGenerating && !designResult) {
@@ -69,11 +86,9 @@ const Design = () => {
     setQuickResult(null);
     
     try {
-      // Use unified quick generate function for 60-second flow
       const result = await apiClient.quickGenerate(prompt, user?.id);
       setQuickResult(result);
       
-      // Also set legacy result for compatibility
       setDesignResult({
         asset_url: result.asset_url,
         original_prompt: result.original_prompt,
@@ -85,8 +100,8 @@ const Design = () => {
         design_id: result.design_id
       });
       
+      setCurrentStep('design');
       console.log('Quick generation result:', result);
-      console.log('Processing time:', result.processing_time_ms + 'ms');
     } catch (error) {
       console.error('Error generating design:', error);
       toast({
@@ -99,16 +114,27 @@ const Design = () => {
     }
   };
 
+  const handleProductSelect = (product: Product) => {
+    setSelectedProduct(product);
+    setCurrentStep('product');
+  };
+
+  const handleMockupGenerated = (url: string) => {
+    setMockupUrl(url);
+    setCurrentStep('mockup');
+  };
+
   const handleProceedToPurchase = () => {
-    if (designResult) {
-      // Go to product customization page first - essential for custom apparel business
+    if (designResult && selectedProduct) {
       navigate('/place', { 
         state: { 
           assetUrl: designResult.asset_url, 
           prompt: designResult.original_prompt,
           designId: designResult.design_id,
           designAnalysis: designResult.design_analysis,
-          enhancedPrompt: designResult.enhanced_prompt
+          enhancedPrompt: designResult.enhanced_prompt,
+          selectedProduct,
+          mockupUrl
         } 
       });
     }
@@ -151,17 +177,22 @@ const Design = () => {
       <div className="container mx-auto px-4 py-12">
         {isGenerating ? (
           <LoadingState />
-        ) : designResult ? (
-          <div className="max-w-4xl mx-auto space-y-8">
+        ) : currentStep === 'prompt' ? (
+          <SimplePromptForm 
+            onSubmit={handlePromptSubmit} 
+            initialPrompt={location.state?.prompt || ''}
+          />
+        ) : currentStep === 'design' && designResult ? (
+          <div className="max-w-6xl mx-auto space-y-8">
             <div className="text-center">
               <h2 className="text-4xl font-bold text-promptheos-charcoal mb-6">Divine Design Created!</h2>
-              <div className="marble-texture border border-promptheos-gold/20 rounded-2xl p-8 divine-shadow">
+              <Card className="marble-texture border-promptheos-gold/20 p-8">
                 <img 
                   src={designResult.asset_url} 
                   alt="Generated design"
                   className="max-w-md mx-auto rounded-xl shadow-lg ring-2 ring-promptheos-gold/20"
                 />
-              </div>
+              </Card>
             </div>
             
             {designResult.design_analysis && (
@@ -173,33 +204,93 @@ const Design = () => {
               />
             )}
             
+            <div className="text-center">
+              <h3 className="text-2xl font-bold text-promptheos-charcoal mb-6">Choose Your Product</h3>
+              <ProductCatalog 
+                onProductSelect={handleProductSelect}
+                selectedProduct={selectedProduct}
+              />
+            </div>
+            
             <div className="flex gap-6 justify-center">
               <Button 
-                onClick={() => setDesignResult(null)}
+                onClick={() => setCurrentStep('prompt')}
                 variant="outline"
                 size="lg"
                 className="border-promptheos-gold/30 text-promptheos-charcoal hover:bg-promptheos-gold/10 px-8 py-3"
               >
-                Generate Another
+                New Design
               </Button>
-              <Button 
-                onClick={handleProceedToPurchase}
-                size="lg"
-                className="gold-gradient hover:gold-glow text-promptheos-charcoal px-8 py-3 font-semibold"
-              >
-                Customize & Buy
-              </Button>
+              {selectedProduct && (
+                <Button 
+                  onClick={() => setCurrentStep('product')}
+                  size="lg"
+                  className="gold-gradient hover:gold-glow text-promptheos-charcoal px-8 py-3 font-semibold"
+                >
+                  Create Mockup
+                </Button>
+              )}
             </div>
           </div>
-        ) : (
-          <SimplePromptForm 
-            onSubmit={handlePromptSubmit} 
-            initialPrompt={location.state?.prompt || ''}
-          />
-        )}
+        ) : currentStep === 'product' && designResult && selectedProduct ? (
+          <div className="max-w-6xl mx-auto">
+            <div className="text-center mb-8">
+              <h2 className="text-4xl font-bold text-promptheos-charcoal mb-4">Create Product Mockup</h2>
+              <p className="text-xl text-promptheos-muted-blue">See your design on the selected product</p>
+            </div>
+            
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <Card className="marble-texture border-promptheos-gold/20">
+                <CardHeader>
+                  <CardTitle className="text-promptheos-charcoal">Your Design</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <img 
+                    src={designResult.asset_url} 
+                    alt="Generated design"
+                    className="w-full max-w-sm mx-auto rounded-lg shadow-lg"
+                  />
+                  <div className="mt-4 text-center">
+                    <p className="text-sm text-promptheos-muted-blue italic">
+                      "{designResult.original_prompt}"
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <MockupGenerator
+                designUrl={designResult.asset_url}
+                productImage={selectedProduct.images[0]?.src || 'https://via.placeholder.com/400x400?text=Product'}
+                productTitle={selectedProduct.title}
+                onMockupGenerated={handleMockupGenerated}
+              />
+            </div>
+
+            <div className="mt-8 text-center">
+              <div className="flex gap-4 justify-center">
+                <Button 
+                  onClick={() => setCurrentStep('design')}
+                  variant="outline"
+                  size="lg"
+                  className="border-promptheos-gold/30 text-promptheos-charcoal hover:bg-promptheos-gold/10"
+                >
+                  Back to Design
+                </Button>
+                {mockupUrl && (
+                  <Button 
+                    onClick={handleProceedToPurchase}
+                    size="lg"
+                    className="gold-gradient hover:gold-glow text-promptheos-charcoal px-8 py-3 font-semibold"
+                  >
+                    Proceed to Order
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
       
-      {/* Simple Tooltip Tour */}
       {showOnboarding && (
         <SimpleTooltip
           onDismiss={handleOnboardingComplete}
@@ -207,14 +298,13 @@ const Design = () => {
         />
       )}
       
-      {/* Sticky Purchase Button */}
       {!isGenerating && (
         <StickyPurchaseButton
-          price={19.99}
-          onPurchase={designResult ? handleProceedToPurchase : () => {}}
-          disabled={!designResult}
+          price={selectedProduct?.base_price || 19.99}
+          onPurchase={designResult && selectedProduct ? handleProceedToPurchase : () => {}}
+          disabled={!designResult || !selectedProduct}
           loading={isGenerating}
-          variant={designResult ? 'purchase' : 'generate'}
+          variant={designResult && selectedProduct ? 'purchase' : 'generate'}
         />
       )}
     </div>

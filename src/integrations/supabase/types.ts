@@ -184,6 +184,72 @@ export type Database = {
           },
         ]
       }
+      printify_product_cache: {
+        Row: {
+          base_price: number | null
+          blueprint_id: number | null
+          brand: string | null
+          cached_at: string
+          category: string | null
+          created_at: string
+          description: string | null
+          id: string
+          images: Json | null
+          is_available: boolean | null
+          model: string | null
+          popularity_score: number | null
+          print_areas: Json | null
+          print_providers: Json | null
+          printify_id: number
+          tags: string[] | null
+          title: string
+          updated_at: string
+          variants: Json | null
+        }
+        Insert: {
+          base_price?: number | null
+          blueprint_id?: number | null
+          brand?: string | null
+          cached_at?: string
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          images?: Json | null
+          is_available?: boolean | null
+          model?: string | null
+          popularity_score?: number | null
+          print_areas?: Json | null
+          print_providers?: Json | null
+          printify_id: number
+          tags?: string[] | null
+          title: string
+          updated_at?: string
+          variants?: Json | null
+        }
+        Update: {
+          base_price?: number | null
+          blueprint_id?: number | null
+          brand?: string | null
+          cached_at?: string
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          images?: Json | null
+          is_available?: boolean | null
+          model?: string | null
+          popularity_score?: number | null
+          print_areas?: Json | null
+          print_providers?: Json | null
+          printify_id?: number
+          tags?: string[] | null
+          title?: string
+          updated_at?: string
+          variants?: Json | null
+        }
+        Relationships: []
+      }
       publications: {
         Row: {
           created_at: string

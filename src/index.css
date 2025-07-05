@@ -1,140 +1,66 @@
 
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* Promptheos Theme - Divine Creative Tools */
-
-@layer base {
-  :root {
-    /* Promptheos Brand Colors in HSL */
-    --background: 42 30% 97%; /* Marble white #F8F7F2 */
-    --foreground: 0 0% 13%; /* Deep charcoal #222222 */
-
-    --card: 42 30% 97%; /* Marble white */
-    --card-foreground: 0 0% 13%;
-
-    --popover: 42 30% 97%;
-    --popover-foreground: 0 0% 13%;
-
-    --primary: 43 72% 52%; /* Promptheos Gold #D4AF37 */
-    --primary-foreground: 0 0% 13%;
-
-    --secondary: 42 15% 96%; /* Cloud grey #F5F5F0 */
-    --secondary-foreground: 0 0% 13%;
-
-    --muted: 42 15% 96%; /* Cloud grey */
-    --muted-foreground: 210 10% 40%; /* Muted blue #4A5568 */
-
-    --accent: 43 72% 52%; /* Gold accent */
-    --accent-foreground: 0 0% 13%;
-
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-
-    --border: 42 15% 90%; /* Light cloud grey */
-    --input: 42 15% 96%;
-    --ring: 43 72% 52%; /* Gold ring */
-
-    --radius: 0.75rem;
-
-    --sidebar-background: 42 30% 97%;
-    --sidebar-foreground: 0 0% 13%;
-    --sidebar-primary: 43 72% 52%;
-    --sidebar-primary-foreground: 0 0% 13%;
-    --sidebar-accent: 42 15% 96%;
-    --sidebar-accent-foreground: 0 0% 13%;
-    --sidebar-border: 42 15% 90%;
-    --sidebar-ring: 43 72% 52%;
-  }
-
-  .dark {
-    /* Dark mode uses same Promptheos colors for consistency */
-    --background: 42 30% 97%;
-    --foreground: 0 0% 13%;
-    --card: 42 30% 97%;
-    --card-foreground: 0 0% 13%;
-    --popover: 42 30% 97%;
-    --popover-foreground: 0 0% 13%;
-    --primary: 43 72% 52%;
-    --primary-foreground: 0 0% 13%;
-    --secondary: 42 15% 96%;
-    --secondary-foreground: 0 0% 13%;
-    --muted: 42 15% 96%;
-    --muted-foreground: 210 10% 40%;
-    --accent: 43 72% 52%;
-    --accent-foreground: 0 0% 13%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 42 15% 90%;
-    --input: 42 15% 96%;
-    --ring: 43 72% 52%;
-    --sidebar-background: 42 30% 97%;
-    --sidebar-foreground: 0 0% 13%;
-    --sidebar-primary: 43 72% 52%;
-    --sidebar-primary-foreground: 0 0% 13%;
-    --sidebar-accent: 42 15% 96%;
-    --sidebar-accent-foreground: 0 0% 13%;
-    --sidebar-border: 42 15% 90%;
-    --sidebar-ring: 43 72% 52%;
-  }
-}
 
 @layer base {
   * {
     @apply border-border;
   }
-
   body {
     @apply bg-background text-foreground;
-    background-image: 
-      radial-gradient(circle at 20% 80%, rgba(212, 175, 55, 0.03) 0%, transparent 50%),
-      radial-gradient(circle at 80% 20%, rgba(248, 247, 242, 0.8) 0%, transparent 50%),
-      linear-gradient(135deg, rgba(248, 247, 242, 0.4) 0%, rgba(254, 254, 254, 0.2) 100%);
+    font-family: "Inter", sans-serif;
   }
 }
 
 @layer utilities {
-  /* Promptheos Brand Utilities */
-  .marble-gradient {
-    background: linear-gradient(135deg, #F8F7F2 0%, #FEFEFE 50%, #F5F5F0 100%);
+  .line-clamp-2 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
   
-  .gold-gradient {
-    background: linear-gradient(135deg, #D4AF37 0%, #E6C659 50%, #B8941F 100%);
+  .line-clamp-3 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
-  
-  .gold-glow {
-    box-shadow: 0 0 20px rgba(212, 175, 55, 0.4), 0 0 40px rgba(212, 175, 55, 0.2);
-  }
-  
-  .marble-shadow {
-    box-shadow: 0 8px 32px rgba(212, 175, 55, 0.15), 0 4px 16px rgba(0, 0, 0, 0.05);
-  }
-  
-  .divine-shadow {
-    box-shadow: 0 12px 40px rgba(212, 175, 55, 0.25), 0 6px 20px rgba(0, 0, 0, 0.1);
-  }
-  
-  .divine-pattern {
-    background-image: 
-      radial-gradient(circle at 50% 50%, rgba(212, 175, 55, 0.05) 0%, transparent 50%),
-      linear-gradient(45deg, rgba(248, 247, 242, 0.1) 25%, transparent 25%),
-      linear-gradient(-45deg, rgba(248, 247, 242, 0.1) 25%, transparent 25%);
-    background-size: 60px 60px, 40px 40px, 40px 40px;
-  }
-  
-  .promptheos-gradient {
-    background: linear-gradient(135deg, #F8F7F2 0%, #FEFEFE 100%);
-  }
-  
-  .cloud-texture {
-    background-image: radial-gradient(ellipse at top, rgba(255, 255, 255, 0.8) 0%, rgba(245, 245, 240, 0.4) 100%);
-  }
-  
-  .marble-texture {
-    background-image: 
-      radial-gradient(circle at 50% 50%, rgba(212, 175, 55, 0.05) 0%, transparent 50%), 
-      linear-gradient(135deg, #F8F7F2 0%, #FEFEFE 100%);
-  }
+}
+
+/* Custom Promptheos styling */
+.marble-gradient {
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+}
+
+.marble-texture {
+  background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+}
+
+.divine-pattern {
+  background-image: 
+    radial-gradient(circle at 25px 25px, rgba(255, 215, 0, 0.1) 2%, transparent 0%),
+    radial-gradient(circle at 75px 75px, rgba(255, 215, 0, 0.05) 2%, transparent 0%);
+  background-size: 100px 100px;
+}
+
+.divine-shadow {
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.gold-gradient {
+  background: linear-gradient(135deg, #ffd700 0%, #ffed4e 50%, #ffd700 100%);
+}
+
+.gold-glow:hover {
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+}
+
+:root {
+  --promptheos-gold: #ffd700;
+  --promptheos-charcoal: #2c3e50;
+  --promptheos-muted-blue: #7f8c8d;
+  --promptheos-white: #ffffff;
 }
