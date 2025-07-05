@@ -163,8 +163,8 @@ export class ConfigManager {
 
   private loadPrintifyConfig() {
     const printifyConfig = {
-      enabled: !!Deno.env.get('PRINTIFY_API_KEY'),
-      apiKey: Deno.env.get('PRINTIFY_API_KEY'),
+      enabled: !!Deno.env.get('PRINTIFY_API_TOKEN'),
+      apiKey: Deno.env.get('PRINTIFY_API_TOKEN'),
       baseUrl: 'https://api.printify.com/v1',
       shopId: Deno.env.get('PRINTIFY_SHOP_ID'),
       rateLimits: {

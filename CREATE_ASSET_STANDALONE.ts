@@ -114,7 +114,13 @@ serve(async (req) => {
     
     let asset_url: string
     let ai_service: string
-    let design_analysis: any
+    let design_analysis: {
+      detected_style?: string
+      detected_category?: string
+      detected_mood?: string
+      detected_colors?: string[]
+      suggestions?: string[]
+    }
 
     if (mock) {
       // Mock mode - return placeholder

@@ -41,7 +41,7 @@ export interface CachedProduct {
     }
   }>
   print_areas: string[]
-  print_providers: any[]
+  print_providers: unknown[]
   tags: string[]
   base_price: number
   is_available: boolean
@@ -103,7 +103,13 @@ export interface QuickGenerateResponse {
   asset_url: string
   original_prompt: string
   enhanced_prompt?: string
-  design_analysis?: any
+  design_analysis?: {
+    detected_style?: string
+    detected_category?: string
+    detected_mood?: string
+    detected_colors?: string[]
+    suggestions?: string[]
+  }
   product_info?: {
     product_id: string
     blueprint_id: number
@@ -374,7 +380,7 @@ export const apiClient = {
     product: CachedProduct | null;
     defaultSize: string;
     defaultPlacement: string;
-    defaultVariant: any;
+    defaultVariant: unknown;
   }> {
     const product = await this.getDefaultProduct()
     

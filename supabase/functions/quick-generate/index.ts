@@ -86,9 +86,9 @@ serve(async (req) => {
     // Step 1: Generate AI Design
     console.log('🎨 Step 1: Generating AI design...')
     
-    const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY')
+    const STABILITY_API_KEY = Deno.env.get('STABILITY_API_KEY')
     
-    if (!OPENAI_API_KEY) {
+    if (!STABILITY_API_KEY) {
       // Return mock design for testing
       const mockAssetUrl = `https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=512&h=512&fit=crop&q=80&txt=${encodeURIComponent(prompt)}`
       
@@ -107,7 +107,7 @@ serve(async (req) => {
         status: 'success'
       }
 
-      console.log('⚠️ Using mock AI generation (no OpenAI key)')
+      console.log('⚠️ Using mock AI generation (no Stability AI key)')
       
       // Step 2: Get default product for instant checkout
       const { data: defaultProduct } = await supabase
@@ -142,37 +142,47 @@ serve(async (req) => {
       )
     }
 
-    // Real OpenAI generation
+    // Real Stability AI generation
     const enhancedPrompt = `${prompt}, t-shirt design, high quality, clean background, vector style, suitable for printing`
     
-    const openaiResponse = await fetch('https://api.openai.com/v1/images/generations', {
+    console.log('🤖 Generating with Stability AI...')
+    console.log('Enhanced prompt:', enhancedPrompt)
+    
+    const stabilityResponse = await fetch('https://api.stability.ai/v1/generation/stable-diffusion-xl-1024-v1-0/text-to-image', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${OPENAI_API_KEY}`,
+        'Authorization': `Bearer ${STABILITY_API_KEY}`,
         'Content-Type': 'application/json',
+        'Accept': 'application/json',
       },
       body: JSON.stringify({
-        model: 'dall-e-3',
-        prompt: enhancedPrompt,
-        n: 1,
-        size: '1024x1024',
-        quality: 'standard',
-        response_format: 'url'
-      }),
+        text_prompts: [
+          { text: enhancedPrompt, weight: 1 },
+          { text: 'blurry, low quality, distorted, watermark, signature', weight: -0.5 }
+        ],
+        cfg_scale: 7,
+        height: 1024,
+        width: 1024,
+        samples: 1,
+        steps: 30
+      })
     })
 
-    if (!openaiResponse.ok) {
-      const error = await openaiResponse.text()
-      console.error('❌ OpenAI API error:', error)
-      throw new Error(`OpenAI API failed: ${openaiResponse.status}`)
+    if (!stabilityResponse.ok) {
+      const error = await stabilityResponse.text()
+      console.error('❌ Stability AI API error:', error)
+      throw new Error(`Stability AI failed: ${stabilityResponse.status}`)
     }
 
-    const openaiData = await openaiResponse.json()
-    const assetUrl = openaiData.data[0]?.url
+    const stabilityData = await stabilityResponse.json()
+    const imageBase64 = stabilityData.artifacts[0]?.base64
 
-    if (!assetUrl) {
-      throw new Error('No image URL returned from OpenAI')
+    if (!imageBase64) {
+      throw new Error('No image data returned from Stability AI')
     }
+
+    // Convert base64 to data URL
+    const assetUrl = `data:image/png;base64,${imageBase64}`
 
     console.log('✅ AI design generated successfully')
 
@@ -188,7 +198,7 @@ serve(async (req) => {
             prompt,
             asset_url: assetUrl,
             enhanced_prompt: enhancedPrompt,
-            ai_service: 'openai-dalle3',
+            ai_service: 'stability-ai',
             status: 'completed'
           })
           .select('id')
@@ -253,7 +263,7 @@ serve(async (req) => {
         base_price: defaultProduct.base_price
       } : undefined,
       mockup_url: mockupUrl,
-      ai_service: 'openai-dalle3',
+      ai_service: 'stability-ai',
       processing_time_ms: Date.now() - startTime,
       message: 'Design generated successfully and ready for purchase'
     }
