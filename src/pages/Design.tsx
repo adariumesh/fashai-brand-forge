@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
@@ -72,47 +73,6 @@ const Design = () => {
     return () => subscription.unsubscribe();
   }, [navigate]);
 
-  useEffect(() => {
-    const state = location.state;
-    if (state?.autoGenerate && state?.prompt && !isGenerating && !designResult) {
-      handlePromptSubmit(state.prompt);
-    }
-  }, [location.state, isGenerating, designResult]);
-
-  const handlePromptSubmit = async (prompt: string) => {
-    setIsGenerating(true);
-    setDesignResult(null);
-    setQuickResult(null);
-    
-    try {
-      const result = await apiClient.quickGenerate(prompt, user?.id);
-      setQuickResult(result);
-      
-      setDesignResult({
-        asset_url: result.asset_url,
-        original_prompt: result.original_prompt,
-        enhanced_prompt: result.enhanced_prompt,
-        design_analysis: result.design_analysis,
-        ai_service: result.ai_service,
-        status: result.success ? 'success' : 'failed',
-        message: result.message,
-        design_id: result.design_id
-      });
-      
-      setCurrentStep('design');
-      console.log('Quick generation result:', result);
-    } catch (error) {
-      console.error('Error generating design:', error);
-      toast({
-        title: "Generation Failed",
-        description: "Failed to generate design. Please try again with a different prompt.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsGenerating(false);
-    }
-  };
-
   const handleCreativeBriefSubmit = async (brief: CreativeBrief) => {
     setIsGenerating(true);
     setDesignResult(null);
@@ -168,7 +128,6 @@ const Design = () => {
           assetUrl: designResult.asset_url, 
           prompt: designResult.original_prompt,
           designId: designResult.design_id,
-          designAnalysis: designResult.design_analysis,
           enhancedPrompt: designResult.enhanced_prompt,
           selectedProduct,
           mockupUrl
