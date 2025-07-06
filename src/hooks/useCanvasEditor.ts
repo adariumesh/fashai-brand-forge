@@ -1,6 +1,6 @@
 
 import { useState, useCallback } from 'react';
-import { fabric } from 'fabric';
+import * as fabric from 'fabric';
 
 export interface CanvasState {
   objects: fabric.Object[];

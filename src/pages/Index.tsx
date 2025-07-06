@@ -28,14 +28,14 @@ const Index = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen marble-gradient divine-pattern flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-t-4 border-b-4 border-yellow-500"></div>
+      <div className="min-h-screen bg-[var(--color-background)] flex items-center justify-center">
+        <div className="loading-shimmer w-16 h-16 rounded-full bg-[var(--color-surface)]"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen marble-gradient divine-pattern">
+    <div className="min-h-screen bg-[var(--color-background)]">
       <Header user={user} />
       <QuickStart />
     </div>

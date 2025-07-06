@@ -89,26 +89,26 @@ export const QuickStart = () => {
   };
 
   return (
-    <div className="min-h-screen marble-texture divine-pattern">
+    <div className="min-h-screen bg-[var(--color-background)]">
       {/* Mobile-optimized hero section */}
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-2xl mx-auto text-center space-y-6">
+      <div className="container mx-auto px-[var(--space-6)] py-[var(--space-16)]">
+        <div className="max-w-3xl mx-auto text-center space-y-[var(--space-12)]">
           
           {/* Main headline - mobile optimized */}
           <div className="space-y-4">
-            <div className="flex items-center justify-center gap-2 mb-4">
-              <Clock className="w-6 h-6 text-promptheos-gold" />
-              <Badge className="bg-promptheos-gold/20 text-promptheos-gold border-promptheos-gold/30">
+            <div className="flex items-center justify-center gap-[var(--space-3)] mb-[var(--space-6)]">
+              <Clock className="w-5 h-5 text-[var(--color-accent-600)]" />
+              <Badge className="bg-[var(--color-accent-100)] text-[var(--color-accent-700)] border-[var(--color-accent-300)] text-caption">
                 60 Second Creation
               </Badge>
             </div>
             
-            <h1 className="text-3xl md:text-5xl font-bold text-promptheos-charcoal leading-tight">
+            <h1 className="text-display text-[var(--color-text-primary)] font-[var(--font-weight-bold)] leading-[var(--leading-tight)] tracking-[var(--tracking-tight)]">
               Get AI Streetwear in
-              <span className="text-promptheos-gold block">60 Seconds</span>
+              <span className="text-[var(--color-accent-600)] block">60 Seconds</span>
             </h1>
             
-            <p className="text-lg md:text-xl text-promptheos-muted-blue max-w-lg mx-auto">
+            <p className="text-body-large text-[var(--color-text-secondary)] max-w-2xl mx-auto leading-[var(--leading-relaxed)]">
               Just describe what you want. Our AI creates a unique t-shirt design instantly.
             </p>
           </div>
@@ -122,12 +122,12 @@ export const QuickStart = () => {
           </div>
 
           {/* Quick start form */}
-          <Card className="p-6 md:p-8 border-2 border-promptheos-gold/30 bg-white/95 backdrop-blur-sm">
-            <div className="space-y-6">
+          <Card className="p-[var(--space-10)] border-2 border-[var(--color-accent-200)] bg-[var(--color-background)] shadow-[var(--shadow-lg)]">
+            <div className="space-y-[var(--space-8)]">
               
               {/* Prompt input */}
               <div className="space-y-2">
-                <label htmlFor="prompt-input" className="text-sm font-medium text-promptheos-charcoal block text-left">
+                <label htmlFor="prompt-input" className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)] block text-left">
                   What do you want on your t-shirt?
                 </label>
                 <Input
@@ -136,43 +136,43 @@ export const QuickStart = () => {
                   placeholder="e.g., cool dragon, vintage sunset, geometric pattern..."
                   value={prompt}
                   onChange={(e) => handlePromptChange(e.target.value)}
-                  className="text-lg py-4 bg-white border-2 border-promptheos-gold/20 focus:border-promptheos-gold"
+                  className="text-body-large py-[var(--space-4)] bg-[var(--color-background)] border-2 border-[var(--color-border)] focus:border-[var(--color-accent-500)] rounded-[var(--radius-lg)] focus-ring transition-confident"
                   onKeyPress={(e) => e.key === 'Enter' && handleStartCreating()}
                 />
               </div>
 
               {/* Style selection */}
               <div className="space-y-3">
-                <label className="text-sm font-medium text-promptheos-charcoal block text-left">
+                <label className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)] block text-left">
                   Pick a style (optional)
                 </label>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-[var(--space-3)]">
                   {STYLE_OPTIONS.map((style) => (
                     <Button
                       key={style.id}
                       variant={selectedStyle === style.id ? "default" : "outline"}
                       size="sm"
                       onClick={() => setSelectedStyle(selectedStyle === style.id ? '' : style.id)}
-                      className={`h-auto py-3 px-3 flex flex-col items-center gap-1 ${
+                      className={`h-auto py-[var(--space-4)] px-[var(--space-4)] flex flex-col items-center gap-[var(--space-1)] transition-confident ${
                         selectedStyle === style.id 
-                          ? 'bg-promptheos-gold/20 border-promptheos-gold text-promptheos-charcoal' 
-                          : 'border-promptheos-gold/20 hover:border-promptheos-gold/40'
+                          ? 'bg-[var(--color-accent-100)] border-[var(--color-accent-500)] text-[var(--color-text-primary)]' 
+                          : 'border-[var(--color-border)] hover:border-[var(--color-accent-300)] hover:bg-[var(--color-surface)]'
                       }`}
                     >
-                      <span className="text-xl">{style.emoji}</span>
-                      <span className="text-xs font-medium">{style.name}</span>
+                      <span className="text-2xl">{style.emoji}</span>
+                      <span className="text-small font-[var(--font-weight-medium)]">{style.name}</span>
                     </Button>
                   ))}
                 </div>
               </div>
 
               {/* Action buttons */}
-              <div className="space-y-3">
+              <div className="space-y-[var(--space-4)]">
                 <Button
                   onClick={handleStartCreating}
                   disabled={loading || !prompt.trim()}
                   size="lg"
-                  className="w-full gold-gradient text-promptheos-charcoal font-semibold py-4 text-lg"
+                  className="w-full font-[var(--font-weight-semibold)]"
                 >
                   {loading ? (
                     <div className="flex items-center gap-2">
@@ -191,7 +191,7 @@ export const QuickStart = () => {
                   onClick={handleSurpriseMe}
                   variant="outline"
                   size="lg"
-                  className="w-full border-promptheos-gold/30 text-promptheos-gold hover:bg-promptheos-gold/10"
+                  className="w-full border-[var(--color-accent-300)] text-[var(--color-accent-600)] hover:bg-[var(--color-accent-50)]"
                   disabled={loading}
                 >
                   <Shuffle className="w-5 h-5 mr-2" />
@@ -202,31 +202,31 @@ export const QuickStart = () => {
           </Card>
 
           {/* Social proof */}
-          <div className="text-center space-y-4">
-            <div className="flex items-center justify-center gap-4 text-sm text-promptheos-muted-blue">
-              <div className="flex items-center gap-1">
-                <Sparkles className="w-4 h-4 text-promptheos-gold" />
+          <div className="text-center space-y-[var(--space-6)]">
+            <div className="flex items-center justify-center gap-[var(--space-6)] text-body text-[var(--color-text-muted)]">
+              <div className="flex items-center gap-[var(--space-2)]">
+                <Sparkles className="w-4 h-4 text-[var(--color-accent-600)]" />
                 <span>No design skills needed</span>
               </div>
-              <div className="flex items-center gap-1">
-                <Clock className="w-4 h-4 text-promptheos-gold" />
+              <div className="flex items-center gap-[var(--space-2)]">
+                <Clock className="w-4 h-4 text-[var(--color-accent-600)]" />
                 <span>Ships in 3-5 days</span>
               </div>
             </div>
 
             {/* Example designs */}
             <div className="space-y-2">
-              <p className="text-sm font-medium text-promptheos-charcoal">
+              <p className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)]">
                 Popular ideas to try:
               </p>
-              <div className="flex flex-wrap justify-center gap-2">
+              <div className="flex flex-wrap justify-center gap-[var(--space-2)]">
                 {SAMPLE_PROMPTS.slice(0, 3).map((samplePrompt, index) => (
                   <Button
                     key={index}
                     variant="ghost"
                     size="sm"
                     onClick={() => setPrompt(samplePrompt)}
-                    className="text-xs text-promptheos-muted-blue hover:text-promptheos-gold hover:bg-promptheos-gold/10 px-3 py-1"
+                    className="text-small text-[var(--color-text-muted)] hover:text-[var(--color-accent-600)] hover:bg-[var(--color-accent-50)] px-[var(--space-3)] py-[var(--space-1)] transition-confident"
                   >
                     "{samplePrompt}"
                   </Button>
@@ -236,21 +236,21 @@ export const QuickStart = () => {
           </div>
 
           {/* Trust indicators */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
-            <div className="text-center p-4 bg-white/50 rounded-lg">
-              <div className="text-2xl mb-2">⚡</div>
-              <div className="text-sm font-medium text-promptheos-charcoal">Instant AI</div>
-              <div className="text-xs text-promptheos-muted-blue">30-second generation</div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-[var(--space-6)] mt-[var(--space-12)]">
+            <div className="text-center p-[var(--space-6)] bg-[var(--color-surface)] rounded-[var(--radius-xl)] transition-smooth hover:shadow-[var(--shadow-md)]">
+              <div className="text-3xl mb-[var(--space-3)]">⚡</div>
+              <div className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)]">Instant AI</div>
+              <div className="text-small text-[var(--color-text-muted)]">30-second generation</div>
             </div>
-            <div className="text-center p-4 bg-white/50 rounded-lg">
-              <div className="text-2xl mb-2">💯</div>
-              <div className="text-sm font-medium text-promptheos-charcoal">Quality Guarantee</div>
-              <div className="text-xs text-promptheos-muted-blue">Love it or money back</div>
+            <div className="text-center p-[var(--space-6)] bg-[var(--color-surface)] rounded-[var(--radius-xl)] transition-smooth hover:shadow-[var(--shadow-md)]">
+              <div className="text-3xl mb-[var(--space-3)]">💯</div>
+              <div className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)]">Quality Guarantee</div>
+              <div className="text-small text-[var(--color-text-muted)]">Love it or money back</div>
             </div>
-            <div className="text-center p-4 bg-white/50 rounded-lg">
-              <div className="text-2xl mb-2">🚚</div>
-              <div className="text-sm font-medium text-promptheos-charcoal">Fast Shipping</div>
-              <div className="text-xs text-promptheos-muted-blue">3-5 business days</div>
+            <div className="text-center p-[var(--space-6)] bg-[var(--color-surface)] rounded-[var(--radius-xl)] transition-smooth hover:shadow-[var(--shadow-md)]">
+              <div className="text-3xl mb-[var(--space-3)]">🚚</div>
+              <div className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)]">Fast Shipping</div>
+              <div className="text-small text-[var(--color-text-muted)]">3-5 business days</div>
             </div>
           </div>
         </div>

@@ -1,16 +1,16 @@
-
 import React, { useRef, useEffect, useState } from 'react';
-import { fabric } from 'fabric';
-import { Button } from '@/components/ui/button';
+import * as fabric from 'fabric';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Slider } from '@/components/ui/slider';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
-import { RotateCcw, RotateCw, Move, Type, Upload, Download, Trash2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { Move, Smartphone } from 'lucide-react';
+
+// Import modular components
+import { CanvasToolbar } from './CanvasToolbar';
+import { CanvasTextControls } from './CanvasTextControls';
+import { CanvasObjectControls } from './CanvasObjectControls';
+import { CanvasSaveControls } from './CanvasSaveControls';
+import { useCanvasOperations } from '@/hooks/useCanvasOperations';
+import { useCanvasPersistence } from '@/hooks/useCanvasPersistence';
+import { useMobileCanvas } from '@/hooks/useMobileCanvas';
 
 interface CanvasEditorProps {
   initialDesignUrl?: string;
@@ -20,15 +20,6 @@ interface CanvasEditorProps {
 
 type ViewMode = 'front' | 'back' | 'sleeve-left' | 'sleeve-right';
 
-const CANVAS_WIDTH = 400;
-const CANVAS_HEIGHT = 500;
-const PRINT_AREA = {
-  front: { x: 100, y: 120, width: 200, height: 240 },
-  back: { x: 100, y: 120, width: 200, height: 240 },
-  'sleeve-left': { x: 150, y: 200, width: 100, height: 120 },
-  'sleeve-right': { x: 150, y: 200, width: 100, height: 120 }
-};
-
 export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
   initialDesignUrl,
   onDesignChange,
@@ -37,21 +28,51 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [fabricCanvas, setFabricCanvas] = useState<fabric.Canvas | null>(null);
   const [currentView, setCurrentView] = useState<ViewMode>('front');
-  const [selectedObject, setSelectedObject] = useState<fabric.Object | null>(null);
-  const [textValue, setTextValue] = useState('');
-  const [fontSize, setFontSize] = useState([24]);
-  const [fontFamily, setFontFamily] = useState('Arial');
-  const [textColor, setTextColor] = useState('#000000');
-  const { toast } = useToast();
 
-  // T-shirt template URLs for different views
-  const templateUrls = {
-    front: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=500&fit=crop&q=80',
-    back: 'https://images.unsplash.com/photo-1503341504253-dff4815485f1?w=400&h=500&fit=crop&q=80',
-    'sleeve-left': 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=400&h=500&fit=crop&q=80',
-    'sleeve-right': 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=400&h=500&fit=crop&q=80'
-  };
+  // Use custom hooks for canvas operations, persistence, and mobile support
+  const {
+    selectedObject,
+    setSelectedObject,
+    textValue,
+    setTextValue,
+    fontSize,
+    setFontSize,
+    fontFamily,
+    setFontFamily,
+    textColor,
+    setTextColor,
+    loadTemplate,
+    addPrintAreaGuide,
+    addText,
+    uploadImage,
+    deleteSelected,
+    rotateSelected,
+    exportDesign,
+    updateSelectedProperties,
+    CANVAS_WIDTH,
+    CANVAS_HEIGHT
+  } = useCanvasOperations(fabricCanvas, currentView, onDesignChange, onExport);
 
+  // Canvas persistence (auto-save, restore)
+  const {
+    saveCanvasState,
+    loadCanvasState,
+    clearSavedStates,
+    hasSavedStates,
+    getSavedStatesSummary,
+    autoSaveEnabled
+  } = useCanvasPersistence(fabricCanvas);
+
+  // Mobile optimization
+  const {
+    isMobile,
+    canvasScale,
+    resetViewport,
+    fitToViewport,
+    optimizedForMobile
+  } = useMobileCanvas(fabricCanvas);
+
+  // Initialize canvas
   useEffect(() => {
     if (!canvasRef.current) return;
 
@@ -70,7 +91,7 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
     // Load initial design if provided
     if (initialDesignUrl) {
       fabric.Image.fromURL(initialDesignUrl, (img) => {
-        const printArea = PRINT_AREA[currentView];
+        const printArea = { x: 100, y: 120, width: 200, height: 240 }; // front default
         img.scaleToWidth(printArea.width * 0.8);
         img.set({
           left: printArea.x + printArea.width / 2,
@@ -108,144 +129,19 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
     return () => {
       canvas.dispose();
     };
-  }, [currentView]);
+  }, [currentView, initialDesignUrl, onDesignChange, loadTemplate, addPrintAreaGuide, setSelectedObject]);
 
-  const loadTemplate = (canvas: fabric.Canvas, view: ViewMode) => {
-    fabric.Image.fromURL(templateUrls[view], (img) => {
-      img.set({
-        left: 0,
-        top: 0,
-        selectable: false,
-        evented: false,
-        opacity: 0.3
-      });
-      img.scaleToWidth(CANVAS_WIDTH);
-      canvas.add(img);
-      canvas.sendToBack(img);
-      canvas.renderAll();
-    });
+  // Auto-update text properties when changed
+  useEffect(() => {
+    updateSelectedProperties();
+  }, [fontSize, fontFamily, textColor, updateSelectedProperties]);
+
+  const handleViewChange = (view: ViewMode) => {
+    setCurrentView(view);
   };
 
-  const addPrintAreaGuide = (canvas: fabric.Canvas, view: ViewMode) => {
-    const printArea = PRINT_AREA[view];
-    const guide = new fabric.Rect({
-      left: printArea.x,
-      top: printArea.y,
-      width: printArea.width,
-      height: printArea.height,
-      fill: 'transparent',
-      stroke: '#3b82f6',
-      strokeWidth: 2,
-      strokeDashArray: [5, 5],
-      selectable: false,
-      evented: false,
-      opacity: 0.7
-    });
-    canvas.add(guide);
-  };
-
-  const addText = () => {
-    if (!fabricCanvas || !textValue.trim()) return;
-
-    const text = new fabric.Text(textValue, {
-      left: CANVAS_WIDTH / 2,
-      top: CANVAS_HEIGHT / 2,
-      originX: 'center',
-      originY: 'center',
-      fontFamily: fontFamily,
-      fontSize: fontSize[0],
-      fill: textColor
-    });
-
-    fabricCanvas.add(text);
-    fabricCanvas.setActiveObject(text);
-    fabricCanvas.renderAll();
-    setTextValue('');
-
-    toast({
-      title: "Text Added",
-      description: "Your text has been added to the canvas",
-    });
-  };
-
-  const uploadImage = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (!file || !fabricCanvas) return;
-
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const imageUrl = event.target?.result as string;
-        fabric.Image.fromURL(imageUrl, (img) => {
-          const printArea = PRINT_AREA[currentView];
-          img.scaleToWidth(Math.min(printArea.width * 0.6, img.width || 100));
-          img.set({
-            left: printArea.x + printArea.width / 2,
-            top: printArea.y + printArea.height / 2,
-            originX: 'center',
-            originY: 'center'
-          });
-          fabricCanvas.add(img);
-          fabricCanvas.setActiveObject(img);
-          fabricCanvas.renderAll();
-        });
-      };
-      reader.readAsDataURL(file);
-    };
-    input.click();
-  };
-
-  const deleteSelected = () => {
-    if (!fabricCanvas || !selectedObject) return;
-    fabricCanvas.remove(selectedObject);
-    fabricCanvas.renderAll();
-    setSelectedObject(null);
-  };
-
-  const rotateSelected = (direction: 'left' | 'right') => {
-    if (!selectedObject) return;
-    const currentAngle = selectedObject.angle || 0;
-    const newAngle = direction === 'left' ? currentAngle - 15 : currentAngle + 15;
-    selectedObject.rotate(newAngle);
-    fabricCanvas?.renderAll();
-  };
-
-  const exportDesign = () => {
-    if (!fabricCanvas) return;
-
-    // Create high-resolution export
-    const exportCanvas = fabricCanvas.toCanvasElement(2); // 2x scale for higher quality
-    const dataURL = exportCanvas.toDataURL('image/png');
-    
-    if (onExport) {
-      onExport(dataURL);
-    }
-
-    // Download option
-    const link = document.createElement('a');
-    link.download = `design-${currentView}-${Date.now()}.png`;
-    link.href = dataURL;
-    link.click();
-
-    toast({
-      title: "Design Exported",
-      description: "Your design has been exported successfully",
-    });
-  };
-
-  const updateSelectedProperties = () => {
-    if (!selectedObject || !(selectedObject instanceof fabric.Text)) return;
-    
-    selectedObject.set({
-      fontSize: fontSize[0],
-      fontFamily: fontFamily,
-      fill: textColor
-    });
-    fabricCanvas?.renderAll();
-  };
+  const handleRotateLeft = () => rotateSelected('left');
+  const handleRotateRight = () => rotateSelected('right');
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -256,28 +152,40 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
             <CardTitle className="text-promptheos-charcoal flex items-center gap-2">
               <Move className="h-5 w-5" />
               Visual Design Canvas
+              {isMobile && (
+                <div className="flex items-center gap-1 ml-auto">
+                  <Smartphone className="h-4 w-4 text-promptheos-gold" />
+                  <span className="text-xs text-promptheos-muted-blue">Mobile Optimized</span>
+                </div>
+              )}
             </CardTitle>
-            
-            {/* View Selector */}
-            <Tabs value={currentView} onValueChange={(value) => setCurrentView(value as ViewMode)}>
-              <TabsList className="grid w-full grid-cols-4">
-                <TabsTrigger value="front">Front</TabsTrigger>
-                <TabsTrigger value="back">Back</TabsTrigger>
-                <TabsTrigger value="sleeve-left">L.Sleeve</TabsTrigger>
-                <TabsTrigger value="sleeve-right">R.Sleeve</TabsTrigger>
-              </TabsList>
-            </Tabs>
           </CardHeader>
 
           <CardContent className="flex justify-center">
             <div className="relative">
               <canvas 
                 ref={canvasRef}
-                className="border border-promptheos-gold/20 rounded-lg shadow-lg"
+                className={`border border-promptheos-gold/20 rounded-lg shadow-lg transition-transform ${
+                  isMobile ? 'touch-manipulation' : ''
+                }`}
+                style={{
+                  maxWidth: isMobile ? '100%' : 'none',
+                  height: 'auto'
+                }}
               />
               <div className="absolute bottom-2 right-2 text-xs text-promptheos-muted-blue bg-white/80 px-2 py-1 rounded">
                 Print Area Guide (Blue Dashed)
+                {isMobile && canvasScale !== 1 && (
+                  <div className="text-promptheos-gold">
+                    Zoom: {Math.round(canvasScale * 100)}%
+                  </div>
+                )}
               </div>
+              {isMobile && (
+                <div className="absolute top-2 left-2 text-xs text-promptheos-muted-blue bg-white/80 px-2 py-1 rounded">
+                  💡 Pinch to zoom, drag to pan
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -286,141 +194,66 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
       {/* Controls Panel */}
       <div className="space-y-4">
         {/* Quick Actions */}
-        <Card className="marble-texture border-promptheos-gold/20">
-          <CardHeader>
-            <CardTitle className="text-promptheos-charcoal text-lg">Quick Actions</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Button 
-              onClick={uploadImage}
-              className="w-full gold-gradient hover:gold-glow text-promptheos-charcoal"
-            >
-              <Upload className="h-4 w-4 mr-2" />
-              Upload Image
-            </Button>
-            
-            <Button 
-              onClick={exportDesign}
-              variant="outline"
-              className="w-full border-promptheos-gold/30 text-promptheos-charcoal hover:bg-promptheos-gold/10"
-            >
-              <Download className="h-4 w-4 mr-2" />
-              Export Design
-            </Button>
-          </CardContent>
-        </Card>
+        <CanvasToolbar
+          currentView={currentView}
+          onViewChange={handleViewChange}
+          onUploadImage={uploadImage}
+          onExportDesign={exportDesign}
+        />
 
         {/* Text Tools */}
-        <Card className="marble-texture border-promptheos-gold/20">
-          <CardHeader>
-            <CardTitle className="text-promptheos-charcoal text-lg flex items-center gap-2">
-              <Type className="h-4 w-4" />
-              Add Text
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <Label>Text Content</Label>
-              <Input
-                value={textValue}
-                onChange={(e) => setTextValue(e.target.value)}
-                placeholder="Enter your text..."
-                className="mt-1"
-              />
-            </div>
-
-            <div>
-              <Label>Font Family</Label>
-              <Select value={fontFamily} onValueChange={setFontFamily}>
-                <SelectTrigger className="mt-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Arial">Arial</SelectItem>
-                  <SelectItem value="Helvetica">Helvetica</SelectItem>
-                  <SelectItem value="Times New Roman">Times New Roman</SelectItem>
-                  <SelectItem value="Georgia">Georgia</SelectItem>
-                  <SelectItem value="Impact">Impact</SelectItem>
-                  <SelectItem value="Comic Sans MS">Comic Sans MS</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label>Font Size: {fontSize[0]}px</Label>
-              <Slider
-                value={fontSize}
-                onValueChange={(value) => {
-                  setFontSize(value);
-                  updateSelectedProperties();
-                }}
-                max={72}
-                min={12}
-                step={2}
-                className="mt-2"
-              />
-            </div>
-
-            <div>
-              <Label>Color</Label>
-              <Input
-                type="color"
-                value={textColor}
-                onChange={(e) => {
-                  setTextColor(e.target.value);
-                  updateSelectedProperties();
-                }}
-                className="mt-1 h-10"
-              />
-            </div>
-
-            <Button 
-              onClick={addText}
-              disabled={!textValue.trim()}
-              className="w-full gold-gradient hover:gold-glow text-promptheos-charcoal"
-            >
-              Add Text
-            </Button>
-          </CardContent>
-        </Card>
+        <CanvasTextControls
+          textValue={textValue}
+          fontSize={fontSize}
+          fontFamily={fontFamily}
+          textColor={textColor}
+          onTextChange={setTextValue}
+          onFontSizeChange={setFontSize}
+          onFontFamilyChange={setFontFamily}
+          onColorChange={setTextColor}
+          onAddText={addText}
+        />
 
         {/* Object Controls */}
-        {selectedObject && (
+        <CanvasObjectControls
+          selectedObject={selectedObject}
+          onRotateLeft={handleRotateLeft}
+          onRotateRight={handleRotateRight}
+          onDelete={deleteSelected}
+        />
+
+        {/* Save & Restore Controls */}
+        <CanvasSaveControls
+          onSave={saveCanvasState}
+          onLoad={loadCanvasState}
+          onClearHistory={clearSavedStates}
+          hasSavedStates={hasSavedStates()}
+          savedStatesSummary={getSavedStatesSummary()}
+          autoSaveEnabled={autoSaveEnabled}
+        />
+
+        {/* Mobile-specific controls */}
+        {isMobile && (
           <Card className="marble-texture border-promptheos-gold/20">
             <CardHeader>
-              <CardTitle className="text-promptheos-charcoal text-lg">Object Controls</CardTitle>
+              <CardTitle className="text-promptheos-charcoal text-lg flex items-center gap-2">
+                <Smartphone className="h-4 w-4" />
+                Mobile Controls
+              </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex gap-2">
-                <Button
-                  onClick={() => rotateSelected('left')}
-                  variant="outline"
-                  size="sm"
-                  className="flex-1"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                </Button>
-                <Button
-                  onClick={() => rotateSelected('right')}
-                  variant="outline"
-                  size="sm"
-                  className="flex-1"
-                >
-                  <RotateCw className="h-4 w-4" />
-                </Button>
-              </div>
-
-              <Separator />
-
-              <Button
-                onClick={deleteSelected}
-                variant="destructive"
-                size="sm"
-                className="w-full"
+            <CardContent className="space-y-2">
+              <button 
+                onClick={resetViewport}
+                className="w-full px-3 py-2 text-sm bg-promptheos-gold/10 text-promptheos-charcoal rounded hover:bg-promptheos-gold/20 transition-colors"
               >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Delete Selected
-              </Button>
+                Reset Zoom & Position
+              </button>
+              <button 
+                onClick={fitToViewport}
+                className="w-full px-3 py-2 text-sm bg-promptheos-gold/10 text-promptheos-charcoal rounded hover:bg-promptheos-gold/20 transition-colors"
+              >
+                Fit to Screen
+              </button>
             </CardContent>
           </Card>
         )}

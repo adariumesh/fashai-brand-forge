@@ -1,5 +1,7 @@
 
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+/* Import Majestic Design System */
+@import './styles/design-system.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -10,7 +12,9 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: "Inter", sans-serif;
+    font-family: var(--font-family-primary);
+    color: var(--color-text-primary);
+    background-color: var(--color-background);
   }
 }
 
@@ -30,37 +34,38 @@
   }
 }
 
-/* Custom Promptheos styling */
+/* Legacy Promptheos styling - to be phased out */
 .marble-gradient {
-  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-surface-hover) 100%);
 }
 
 .marble-texture {
-  background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+  background: var(--color-surface);
 }
 
 .divine-pattern {
   background-image: 
-    radial-gradient(circle at 25px 25px, rgba(255, 215, 0, 0.1) 2%, transparent 0%),
-    radial-gradient(circle at 75px 75px, rgba(255, 215, 0, 0.05) 2%, transparent 0%);
+    radial-gradient(circle at 25px 25px, rgba(99, 102, 241, 0.1) 2%, transparent 0%),
+    radial-gradient(circle at 75px 75px, rgba(99, 102, 241, 0.05) 2%, transparent 0%);
   background-size: 100px 100px;
 }
 
 .divine-shadow {
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-lg);
 }
 
 .gold-gradient {
-  background: linear-gradient(135deg, #ffd700 0%, #ffed4e 50%, #ffd700 100%);
+  background: linear-gradient(135deg, var(--color-accent-500) 0%, var(--color-accent-400) 50%, var(--color-accent-500) 100%);
 }
 
 .gold-glow:hover {
-  box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+  box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
 }
 
+/* Legacy color variables - mapped to new system */
 :root {
-  --promptheos-gold: #ffd700;
-  --promptheos-charcoal: #2c3e50;
-  --promptheos-muted-blue: #7f8c8d;
-  --promptheos-white: #ffffff;
+  --promptheos-gold: var(--color-accent-500);
+  --promptheos-charcoal: var(--color-primary-800);
+  --promptheos-muted-blue: var(--color-text-muted);
+  --promptheos-white: var(--color-background);
 }

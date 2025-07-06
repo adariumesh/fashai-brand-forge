@@ -14,7 +14,10 @@
       "Bash(git push:*)",
       "Bash(find:*)",
       "Bash(rg:*)",
-      "Bash(node test-e2e.js)"
+      "Bash(node test-e2e.js)",
+      "Bash(git pull:*)",
+      "Bash(npm install)",
+      "Bash(mv:*)"
     ],
     "deny": []
   }
