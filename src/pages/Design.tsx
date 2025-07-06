@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
@@ -15,6 +14,7 @@ import { multiModalAI, MultiModalResponse } from '@/lib/multiModalAI';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { VisualCanvasEditor } from '@/components/canvas/VisualCanvasEditor';
 
 interface Product {
   id: string;
@@ -41,7 +41,9 @@ const Design = () => {
   const [mockupUrl, setMockupUrl] = useState<string>('');
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [currentStep, setCurrentStep] = useState<'brief' | 'design' | 'product' | 'mockup'>('brief');
-  
+  const [showVisualEditor, setShowVisualEditor] = useState(false);
+  const [canvasDesignData, setCanvasDesignData] = useState<string>('');
+
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -121,6 +123,25 @@ const Design = () => {
     setCurrentStep('mockup');
   };
 
+  const handleCanvasDesignChange = (designData: string) => {
+    setCanvasDesignData(designData);
+  };
+
+  const handleCanvasExport = (exportUrl: string) => {
+    // Update design result with canvas export
+    if (designResult) {
+      setDesignResult({
+        ...designResult,
+        asset_url: exportUrl
+      });
+    }
+    
+    toast({
+      title: "Canvas Design Ready! 🎨",
+      description: "Your visual design is ready for product placement.",
+    });
+  };
+
   const handleProceedToPurchase = () => {
     if (designResult && selectedProduct) {
       navigate('/place', { 
@@ -174,10 +195,95 @@ const Design = () => {
         {isGenerating ? (
           <LoadingState />
         ) : currentStep === 'brief' ? (
-          <CreativeBriefBuilder 
-            onBriefComplete={handleCreativeBriefSubmit}
-            initialPrompt={location.state?.prompt || ''}
-          />
+          <div className="max-w-6xl mx-auto space-y-8">
+            <div className="text-center">
+              <h2 className="text-4xl font-bold text-promptheos-charcoal mb-6">
+                Create Your Design ✨
+              </h2>
+              <p className="text-xl text-promptheos-muted-blue mb-8">
+                Choose how you want to create your design
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* AI Creative Brief Option */}
+              <Card className="marble-texture border-promptheos-gold/20 p-6 hover:border-promptheos-gold/40 transition-colors cursor-pointer">
+                <CardHeader>
+                  <CardTitle className="text-2xl text-promptheos-charcoal mb-4">
+                    🤖 AI Creative Brief
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-promptheos-muted-blue mb-6">
+                    Describe your vision and let AI create your design with images, styles, and prompts
+                  </p>
+                  <CreativeBriefBuilder 
+                    onBriefComplete={handleCreativeBriefSubmit}
+                    initialPrompt={location.state?.prompt || ''}
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Visual Canvas Editor Option */}
+              <Card className="marble-texture border-promptheos-gold/20 p-6 hover:border-promptheos-gold/40 transition-colors">
+                <CardHeader>
+                  <CardTitle className="text-2xl text-promptheos-charcoal mb-4">
+                    🎨 Visual Canvas Editor
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-promptheos-muted-blue mb-6">
+                    Design directly on the t-shirt with drag-and-drop tools, text, and image uploads
+                  </p>
+                  <Button 
+                    onClick={() => setShowVisualEditor(true)}
+                    className="w-full gold-gradient hover:gold-glow text-promptheos-charcoal px-6 py-3 font-semibold"
+                  >
+                    Open Canvas Editor
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        ) : showVisualEditor ? (
+          <div className="max-w-7xl mx-auto">
+            <div className="text-center mb-8">
+              <h2 className="text-4xl font-bold text-promptheos-charcoal mb-4">
+                Visual Design Canvas 🎨
+              </h2>
+              <p className="text-xl text-promptheos-muted-blue">
+                Create your design with professional drag-and-drop tools
+              </p>
+            </div>
+
+            <VisualCanvasEditor
+              initialDesignUrl={designResult?.asset_url}
+              onDesignChange={handleCanvasDesignChange}
+              onExport={handleCanvasExport}
+            />
+
+            <div className="mt-8 text-center">
+              <div className="flex gap-4 justify-center">
+                <Button 
+                  onClick={() => setShowVisualEditor(false)}
+                  variant="outline"
+                  size="lg"
+                  className="border-promptheos-gold/30 text-promptheos-charcoal hover:bg-promptheos-gold/10"
+                >
+                  Back to Options
+                </Button>
+                {designResult && (
+                  <Button 
+                    onClick={() => setCurrentStep('design')}
+                    size="lg"
+                    className="gold-gradient hover:gold-glow text-promptheos-charcoal px-8 py-3 font-semibold"
+                  >
+                    Continue with Design
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
         ) : currentStep === 'design' && designResult ? (
           <div className="max-w-6xl mx-auto space-y-8">
             <div className="text-center">
