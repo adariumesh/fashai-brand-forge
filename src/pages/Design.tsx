@@ -159,6 +159,7 @@ const Design = () => {
     };
 
     setDesignResult(mockDesignResult);
+    setCurrentStep('product');
     
     toast({
       title: "Canvas Design Ready! 🎨",

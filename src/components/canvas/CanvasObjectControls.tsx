@@ -1,22 +1,23 @@
-import * as fabric from 'fabric';
+
+import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { RotateCcw, RotateCw, Trash2 } from 'lucide-react';
 
 interface CanvasObjectControlsProps {
-  selectedObject: fabric.Object | null;
+  selectedObject: any;
   onRotateLeft: () => void;
   onRotateRight: () => void;
   onDelete: () => void;
 }
 
-export const CanvasObjectControls = ({
+export const CanvasObjectControls: React.FC<CanvasObjectControlsProps> = ({
   selectedObject,
   onRotateLeft,
   onRotateRight,
   onDelete
-}: CanvasObjectControlsProps) => {
+}) => {
   if (!selectedObject) {
     return null;
   }
