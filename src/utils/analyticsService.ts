@@ -85,20 +85,32 @@ export class AnalyticsService {
   /**
    * Set user identity
    */
-  identify(userId: string, properties?: Partial<UserProfile>): void {
-    if (!this.isInitialized) return;
+  identify(userId: string, traits: Partial<UserProfile> = {}) {
+    if (!this.isEnabled) return;
 
-    this.userId = userId;
-    mixpanel.identify(userId);
+    try {
+      // Fix the subscription_date typo
+      const cleanedTraits = { ...traits };
+      if ((cleanedTraits as any).subscription_date) {
+        // Convert subscription_date to subscription_plan or remove it
+        delete (cleanedTraits as any).subscription_date;
+      }
 
-    if (properties) {
-      this.setUserProperties(properties);
+      if (this.mixpanel) {
+        this.mixpanel.identify(userId);
+        this.mixpanel.people.set(cleanedTraits);
+      }
+
+      // Set user properties for Google Analytics
+      if (typeof gtag !== 'undefined') {
+        gtag('config', this.GA_MEASUREMENT_ID, {
+          user_id: userId,
+          custom_map: cleanedTraits
+        });
+      }
+    } catch (error) {
+      console.warn('Analytics identify error:', error);
     }
-
-    this.track('User Identified', {
-      user_id: userId,
-      session_id: this.sessionId
-    });
   }
 
   /**
@@ -439,3 +451,5 @@ export class AnalyticsService {
       .slice(0, 10); // Top 10 keywords
   }
 }
+
+export const analyticsService = new AnalyticsService();

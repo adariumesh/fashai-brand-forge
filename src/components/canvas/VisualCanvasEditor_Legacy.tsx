@@ -1,6 +1,6 @@
 
 import React, { useRef, useEffect, useState } from 'react';
-import * as fabric from 'fabric';
+import { Canvas, FabricText, FabricImage, Rect } from 'fabric';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -11,7 +11,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import { RotateCcw, RotateCw, Move, Type, Upload, Download, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { PrintifyExportValidator, PRINTIFY_SPECS } from '@/utils/printifyExport';
 
 interface CanvasEditorProps {
   initialDesignUrl?: string;
@@ -36,27 +35,19 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
   onExport
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [fabricCanvas, setFabricCanvas] = useState<fabric.Canvas | null>(null);
+  const [fabricCanvas, setFabricCanvas] = useState<Canvas | null>(null);
   const [currentView, setCurrentView] = useState<ViewMode>('front');
-  const [selectedObject, setSelectedObject] = useState<fabric.Object | null>(null);
+  const [selectedObject, setSelectedObject] = useState<any>(null);
   const [textValue, setTextValue] = useState('');
   const [fontSize, setFontSize] = useState([24]);
   const [fontFamily, setFontFamily] = useState('Arial');
   const [textColor, setTextColor] = useState('#000000');
   const { toast } = useToast();
 
-  // T-shirt template URLs for different views
-  const templateUrls = {
-    front: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=500&fit=crop&q=80',
-    back: 'https://images.unsplash.com/photo-1503341504253-dff4815485f1?w=400&h=500&fit=crop&q=80',
-    'sleeve-left': 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=400&h=500&fit=crop&q=80',
-    'sleeve-right': 'https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=400&h=500&fit=crop&q=80'
-  };
-
   useEffect(() => {
     if (!canvasRef.current) return;
 
-    const canvas = new fabric.Canvas(canvasRef.current, {
+    const canvas = new Canvas(canvasRef.current, {
       width: CANVAS_WIDTH,
       height: CANVAS_HEIGHT,
       backgroundColor: '#f5f5f5'
@@ -70,7 +61,7 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
 
     // Load initial design if provided
     if (initialDesignUrl) {
-      fabric.Image.fromURL(initialDesignUrl, (img) => {
+      FabricImage.fromURL(initialDesignUrl).then((img) => {
         const printArea = PRINT_AREA[currentView];
         img.scaleToWidth(printArea.width * 0.8);
         img.set({
@@ -111,25 +102,28 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
     };
   }, [currentView]);
 
-  const loadTemplate = (canvas: fabric.Canvas, view: ViewMode) => {
-    fabric.Image.fromURL(templateUrls[view], (img) => {
-      img.set({
-        left: 0,
-        top: 0,
-        selectable: false,
-        evented: false,
-        opacity: 0.3
-      });
-      img.scaleToWidth(CANVAS_WIDTH);
-      canvas.add(img);
-      canvas.sendToBack(img);
-      canvas.renderAll();
+  const loadTemplate = (canvas: Canvas, view: ViewMode) => {
+    // Create simple template background
+    const template = new Rect({
+      left: 20,
+      top: 60,
+      width: 360,
+      height: 420,
+      fill: '#ffffff',
+      stroke: '#e9ecef',
+      strokeWidth: 2,
+      selectable: false,
+      evented: false
     });
+    
+    canvas.add(template);
+    canvas.sendObjectToBack(template);
+    canvas.renderAll();
   };
 
-  const addPrintAreaGuide = (canvas: fabric.Canvas, view: ViewMode) => {
+  const addPrintAreaGuide = (canvas: Canvas, view: ViewMode) => {
     const printArea = PRINT_AREA[view];
-    const guide = new fabric.Rect({
+    const guide = new Rect({
       left: printArea.x,
       top: printArea.y,
       width: printArea.width,
@@ -148,7 +142,7 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
   const addText = () => {
     if (!fabricCanvas || !textValue.trim()) return;
 
-    const text = new fabric.Text(textValue, {
+    const text = new FabricText(textValue, {
       left: CANVAS_WIDTH / 2,
       top: CANVAS_HEIGHT / 2,
       originX: 'center',
@@ -180,7 +174,7 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
       const reader = new FileReader();
       reader.onload = (event) => {
         const imageUrl = event.target?.result as string;
-        fabric.Image.fromURL(imageUrl, (img) => {
+        FabricImage.fromURL(imageUrl).then((img) => {
           const printArea = PRINT_AREA[currentView];
           img.scaleToWidth(Math.min(printArea.width * 0.6, img.width || 100));
           img.set({
@@ -218,45 +212,24 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
     if (!fabricCanvas) return;
 
     try {
-      // Determine placement type based on current view
-      const placementType = currentView === 'front' ? 'tshirt-front' : 
-                           currentView === 'back' ? 'tshirt-back' : 'sleeve';
+      const dataURL = fabricCanvas.toDataURL({
+        format: 'png',
+        quality: 1,
+        multiplier: 4
+      });
       
-      // Export at Printify-compliant resolution
-      const { dataURL, validation } = PrintifyExportValidator.exportAtPrintifyResolution(
-        fabricCanvas, 
-        placementType as keyof typeof PRINTIFY_SPECS
-      );
-      
-      // Show validation results to user
-      if (!validation.isValid) {
-        toast({
-          title: "Export Quality Warning",
-          description: `Issues found: ${validation.errors.join(', ')}`,
-          variant: "destructive",
-        });
-      } else if (validation.warnings.length > 0) {
-        toast({
-          title: "Export Notice",
-          description: `Warnings: ${validation.warnings.join(', ')}`,
-        });
-      }
-      
-      // Call parent export handler with high-res data
       if (onExport) {
         onExport(dataURL);
       }
 
-      // Download option with quality info in filename
       const link = document.createElement('a');
-      const spec = PRINTIFY_SPECS[placementType as keyof typeof PRINTIFY_SPECS];
-      link.download = `design-${currentView}-${spec.width}x${spec.height}-${Date.now()}.png`;
+      link.download = `design-${currentView}-${Date.now()}.png`;
       link.href = dataURL;
       link.click();
 
       toast({
-        title: "Design Exported (Printify Ready)",
-        description: `High-resolution ${validation.dimensions.width}x${validation.dimensions.height}px export created`,
+        title: "Design Exported",
+        description: "High-resolution export created",
       });
       
     } catch (error) {
@@ -270,7 +243,7 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
   };
 
   const updateSelectedProperties = () => {
-    if (!selectedObject || !(selectedObject instanceof fabric.Text)) return;
+    if (!selectedObject || selectedObject.type !== 'text') return;
     
     selectedObject.set({
       fontSize: fontSize[0],
@@ -288,7 +261,7 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
           <CardHeader>
             <CardTitle className="text-promptheos-charcoal flex items-center gap-2">
               <Move className="h-5 w-5" />
-              Visual Design Canvas
+              Visual Design Canvas (Legacy)
             </CardTitle>
             
             {/* View Selector */}
@@ -374,7 +347,6 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
                   <SelectItem value="Times New Roman">Times New Roman</SelectItem>
                   <SelectItem value="Georgia">Georgia</SelectItem>
                   <SelectItem value="Impact">Impact</SelectItem>
-                  <SelectItem value="Comic Sans MS">Comic Sans MS</SelectItem>
                 </SelectContent>
               </Select>
             </div>
