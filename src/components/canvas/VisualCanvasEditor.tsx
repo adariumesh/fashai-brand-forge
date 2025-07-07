@@ -1,8 +1,13 @@
-
 import React, { useRef, useEffect, useState } from 'react';
 import { Canvas, FabricText, FabricImage, Rect } from 'fabric';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Move } from 'lucide-react';
+import { Move, Smartphone, Save, RotateCcw, AlertCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+
+// Import hooks
+import { useCanvasStateManager } from '@/hooks/useCanvasStateManager';
+import { useResponsiveCanvas } from '@/hooks/useResponsiveCanvas';
 
 // Import modular components
 import { CanvasToolbar } from './CanvasToolbar';
@@ -32,6 +37,12 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
   const [fontFamily, setFontFamily] = useState('Arial');
   const [textColor, setTextColor] = useState('#000000');
 
+  const { toast } = useToast();
+
+  // Use our new hooks
+  const stateManager = useCanvasStateManager(fabricCanvas);
+  const responsiveConfig = useResponsiveCanvas(fabricCanvas);
+
   const CANVAS_WIDTH = 400;
   const CANVAS_HEIGHT = 500;
 
@@ -47,8 +58,6 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
 
     // Load t-shirt template
     loadTemplate(canvas, currentView);
-
-    // Add print area guide
     addPrintAreaGuide(canvas, currentView);
 
     // Load initial design if provided
@@ -82,9 +91,18 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
 
     // Handle canvas changes
     canvas.on('object:modified', () => {
+      stateManager.saveToHistory();
       if (onDesignChange) {
         onDesignChange(JSON.stringify(canvas.toJSON()));
       }
+    });
+
+    canvas.on('object:added', () => {
+      stateManager.saveToHistory();
+    });
+
+    canvas.on('object:removed', () => {
+      stateManager.saveToHistory();
     });
 
     setFabricCanvas(canvas);
@@ -94,14 +112,34 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
     };
   }, [currentView, initialDesignUrl, onDesignChange]);
 
+  // Check for auto-save on mount
+  useEffect(() => {
+    if (fabricCanvas && stateManager.hasAutoSave) {
+      toast({
+        title: "Auto-save Found",
+        description: "Would you like to restore your previous work?",
+        action: (
+          <Button
+            onClick={() => {
+              stateManager.loadSaved('auto');
+              toast({ title: "Work Restored", description: "Your auto-saved design has been restored." });
+            }}
+            size="sm"
+          >
+            <RotateCcw className="h-4 w-4 mr-1" />
+            Restore
+          </Button>
+        ),
+      });
+    }
+  }, [fabricCanvas, stateManager.hasAutoSave]);
+
   const loadTemplate = (canvas: Canvas, view: ViewMode) => {
-    // Clear existing template
     const existingTemplate = canvas.getObjects().find(obj => obj.name === 'template');
     if (existingTemplate) {
       canvas.remove(existingTemplate);
     }
 
-    // Create simple t-shirt template rectangle
     const template = new Rect({
       left: 20,
       top: 60,
@@ -120,13 +158,11 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
   };
 
   const addPrintAreaGuide = (canvas: Canvas, view: ViewMode) => {
-    // Remove existing print area
     const existingPrintArea = canvas.getObjects().find(obj => obj.name === 'printArea');
     if (existingPrintArea) {
       canvas.remove(existingPrintArea);
     }
 
-    // Add print area guide
     const printArea = new Rect({
       left: 100,
       top: 120,
@@ -212,7 +248,6 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
   const exportDesign = () => {
     if (!fabricCanvas || !onExport) return;
     
-    // Hide guides temporarily
     const printArea = fabricCanvas.getObjects().find(obj => obj.name === 'printArea');
     if (printArea) {
       printArea.visible = false;
@@ -221,52 +256,15 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
     const dataURL = fabricCanvas.toDataURL({
       format: 'png',
       quality: 1,
-      multiplier: 4 // High resolution for printing
+      multiplier: 4
     });
 
-    // Show guides again
     if (printArea) {
       printArea.visible = true;
       fabricCanvas.renderAll();
     }
 
     onExport(dataURL);
-  };
-
-  const saveCanvasState = () => {
-    if (!fabricCanvas) return;
-    const canvasData = JSON.stringify(fabricCanvas.toJSON());
-    localStorage.setItem('canvas_state', canvasData);
-  };
-
-  const loadCanvasState = () => {
-    if (!fabricCanvas) return;
-    const savedState = localStorage.getItem('canvas_state');
-    if (savedState) {
-      fabricCanvas.loadFromJSON(savedState).then(() => {
-        fabricCanvas.renderAll();
-      });
-    }
-  };
-
-  const clearSavedStates = () => {
-    localStorage.removeItem('canvas_state');
-  };
-
-  const hasSavedStates = () => {
-    return localStorage.getItem('canvas_state') !== null;
-  };
-
-  const getSavedStatesSummary = () => {
-    const savedState = localStorage.getItem('canvas_state');
-    if (!savedState) return [];
-    
-    return [{
-      index: 0,
-      timestamp: Date.now(),
-      timeAgo: 'Recently saved',
-      isCurrent: true
-    }];
   };
 
   return (
@@ -278,14 +276,39 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
             <CardTitle className="text-[var(--color-text-primary)] flex items-center gap-2">
               <Move className="h-5 w-5 text-[var(--color-accent-600)]" />
               Visual Design Canvas
+              {responsiveConfig.isMobile && (
+                <Smartphone className="h-4 w-4 text-[var(--color-accent-500)]" />
+              )}
             </CardTitle>
+            
+            {/* Status indicators */}
+            <div className="flex items-center gap-4 text-sm">
+              {stateManager.hasUnsavedChanges && (
+                <div className="flex items-center gap-1 text-amber-600">
+                  <AlertCircle className="h-3 w-3" />
+                  Unsaved changes
+                </div>
+              )}
+              
+              {stateManager.autoSaveInfo && (
+                <div className="text-green-600 text-xs">
+                  Auto-saved {stateManager.autoSaveInfo.timeAgo}
+                </div>
+              )}
+
+              {responsiveConfig.isMobile && (
+                <div className="text-blue-600 text-xs">
+                  Mobile mode (scaled {Math.round(responsiveConfig.canvasScale * 100)}%)
+                </div>
+              )}
+            </div>
           </CardHeader>
 
           <CardContent className="flex justify-center">
             <div className="relative">
               <canvas 
                 ref={canvasRef}
-                className="border-2 border-[var(--color-accent-200)] rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)] transition-smooth"
+                className="border-2 border-[var(--color-accent-200)] rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)] transition-smooth touch-none"
                 style={{
                   maxWidth: '100%',
                   height: 'auto'
@@ -301,6 +324,51 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
 
       {/* Controls Panel */}
       <div className="space-y-4">
+        {/* Quick save and undo/redo */}
+        <Card className="bg-[var(--color-surface)] border-[var(--color-accent-200)]">
+          <CardContent className="pt-4">
+            <div className="flex gap-2 mb-3">
+              <Button
+                onClick={stateManager.undo}
+                disabled={!stateManager.canUndo}
+                variant="outline"
+                size="sm"
+                className="flex-1"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </Button>
+              <Button
+                onClick={stateManager.redo}
+                disabled={!stateManager.canRedo}
+                variant="outline"
+                size="sm" 
+                className="flex-1"
+              >
+                <RotateCw className="h-4 w-4" />
+              </Button>
+              <Button
+                onClick={stateManager.manualSave}
+                variant="outline"
+                size="sm"
+                className="flex-1"
+              >
+                <Save className="h-4 w-4" />
+              </Button>
+            </div>
+            {responsiveConfig.isMobile && (
+              <Button
+                onClick={responsiveConfig.fitToViewport}
+                variant="outline"
+                size="sm"
+                className="w-full"
+              >
+                <Smartphone className="h-4 w-4 mr-2" />
+                Fit to Screen
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Quick Actions */}
         <CanvasToolbar
           currentView={currentView}
@@ -332,12 +400,12 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
 
         {/* Save & Restore Controls */}
         <CanvasSaveControls
-          onSave={saveCanvasState}
-          onLoad={loadCanvasState}
-          onClearHistory={clearSavedStates}
-          hasSavedStates={hasSavedStates()}
-          savedStatesSummary={getSavedStatesSummary()}
-          autoSaveEnabled={false}
+          onSave={stateManager.manualSave}
+          onLoad={() => stateManager.loadSaved('manual')}
+          onClearHistory={() => localStorage.clear()}
+          hasSavedStates={stateManager.hasAutoSave}
+          savedStatesSummary={[]}
+          autoSaveEnabled={true}
         />
       </div>
     </div>
