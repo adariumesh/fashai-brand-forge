@@ -19,7 +19,7 @@ export const useCanvasOperations = (
 
   const loadTemplate = useCallback((canvas: Canvas, view: string) => {
     // Clear existing template
-    const existingTemplate = canvas.getObjects().find(obj => obj.name === 'template');
+    const existingTemplate = canvas.getObjects().find(obj => (obj as any).id === 'template');
     if (existingTemplate) {
       canvas.remove(existingTemplate);
     }
@@ -34,17 +34,17 @@ export const useCanvasOperations = (
       stroke: '#e9ecef',
       strokeWidth: 2,
       selectable: false,
-      evented: false,
-      name: 'template'
+      evented: false
     });
 
+    (template as any).id = 'template';
     canvas.add(template);
-    canvas.sendToBack(template);
+    canvas.sendObjectToBack(template);
   }, []);
 
   const addPrintAreaGuide = useCallback((canvas: Canvas, view: string) => {
     // Remove existing print area
-    const existingPrintArea = canvas.getObjects().find(obj => obj.name === 'printArea');
+    const existingPrintArea = canvas.getObjects().find(obj => (obj as any).id === 'printArea');
     if (existingPrintArea) {
       canvas.remove(existingPrintArea);
     }
@@ -60,10 +60,10 @@ export const useCanvasOperations = (
       strokeWidth: 2,
       strokeDashArray: [5, 5],
       selectable: false,
-      evented: false,
-      name: 'printArea'
+      evented: false
     });
 
+    (printArea as any).id = 'printArea';
     canvas.add(printArea);
     canvas.renderAll();
   }, []);
@@ -101,7 +101,7 @@ export const useCanvasOperations = (
         reader.onload = (event) => {
           const imgUrl = event.target?.result as string;
           FabricImage.fromURL(imgUrl).then((img) => {
-            img.scaleToFit(150, 150);
+            img.scaleToWidth(150);
             img.set({
               left: 200,
               top: 240,
@@ -148,7 +148,7 @@ export const useCanvasOperations = (
     if (!canvas || !onExport) return;
     
     // Hide guides temporarily
-    const printArea = canvas.getObjects().find(obj => obj.name === 'printArea');
+    const printArea = canvas.getObjects().find(obj => (obj as any).id === 'printArea');
     if (printArea) {
       printArea.visible = false;
     }

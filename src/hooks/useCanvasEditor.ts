@@ -1,15 +1,15 @@
 
 import { useState, useCallback } from 'react';
-import * as fabric from 'fabric';
+import { Canvas, FabricObject } from 'fabric';
 
 export interface CanvasState {
-  objects: fabric.Object[];
-  activeObject: fabric.Object | null;
+  objects: FabricObject[];
+  activeObject: FabricObject | null;
   history: string[];
   historyIndex: number;
 }
 
-export const useCanvasEditor = (canvas: fabric.Canvas | null) => {
+export const useCanvasEditor = (canvas: Canvas | null) => {
   const [state, setState] = useState<CanvasState>({
     objects: [],
     activeObject: null,
@@ -44,7 +44,7 @@ export const useCanvasEditor = (canvas: fabric.Canvas | null) => {
     const prevIndex = state.historyIndex - 1;
     const prevState = state.history[prevIndex];
     
-    canvas.loadFromJSON(prevState, () => {
+    canvas.loadFromJSON(prevState).then(() => {
       canvas.renderAll();
       setState(prev => ({ ...prev, historyIndex: prevIndex }));
     });
@@ -56,7 +56,7 @@ export const useCanvasEditor = (canvas: fabric.Canvas | null) => {
     const nextIndex = state.historyIndex + 1;
     const nextState = state.history[nextIndex];
     
-    canvas.loadFromJSON(nextState, () => {
+    canvas.loadFromJSON(nextState).then(() => {
       canvas.renderAll();
       setState(prev => ({ ...prev, historyIndex: nextIndex }));
     });
@@ -68,7 +68,7 @@ export const useCanvasEditor = (canvas: fabric.Canvas | null) => {
   const duplicateObject = useCallback(() => {
     if (!canvas || !state.activeObject) return;
     
-    state.activeObject.clone((cloned: fabric.Object) => {
+    state.activeObject.clone().then((cloned: FabricObject) => {
       cloned.set({
         left: (cloned.left || 0) + 20,
         top: (cloned.top || 0) + 20,
@@ -82,14 +82,14 @@ export const useCanvasEditor = (canvas: fabric.Canvas | null) => {
 
   const bringToFront = useCallback(() => {
     if (!canvas || !state.activeObject) return;
-    canvas.bringToFront(state.activeObject);
+    canvas.bringObjectToFront(state.activeObject);
     canvas.renderAll();
     saveState();
   }, [canvas, state.activeObject, saveState]);
 
   const sendToBack = useCallback(() => {
     if (!canvas || !state.activeObject) return;
-    canvas.sendToBack(state.activeObject);
+    canvas.sendObjectToBack(state.activeObject);
     canvas.renderAll();
     saveState();
   }, [canvas, state.activeObject, saveState]);

@@ -1,7 +1,8 @@
+
 import React, { useRef, useEffect, useState } from 'react';
 import { Canvas, FabricText, FabricImage, Rect } from 'fabric';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Move, Smartphone, Save, RotateCcw, AlertCircle } from 'lucide-react';
+import { Move, Smartphone, Save, RotateCcw, RotateCw, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 
@@ -135,7 +136,7 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
   }, [fabricCanvas, stateManager.hasAutoSave]);
 
   const loadTemplate = (canvas: Canvas, view: ViewMode) => {
-    const existingTemplate = canvas.getObjects().find(obj => obj.name === 'template');
+    const existingTemplate = canvas.getObjects().find(obj => (obj as any).id === 'template');
     if (existingTemplate) {
       canvas.remove(existingTemplate);
     }
@@ -149,16 +150,16 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
       stroke: '#e9ecef',
       strokeWidth: 2,
       selectable: false,
-      evented: false,
-      name: 'template'
+      evented: false
     });
 
+    (template as any).id = 'template';
     canvas.add(template);
-    canvas.sendToBack(template);
+    canvas.sendObjectToBack(template);
   };
 
   const addPrintAreaGuide = (canvas: Canvas, view: ViewMode) => {
-    const existingPrintArea = canvas.getObjects().find(obj => obj.name === 'printArea');
+    const existingPrintArea = canvas.getObjects().find(obj => (obj as any).id === 'printArea');
     if (existingPrintArea) {
       canvas.remove(existingPrintArea);
     }
@@ -173,10 +174,10 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
       strokeWidth: 2,
       strokeDashArray: [5, 5],
       selectable: false,
-      evented: false,
-      name: 'printArea'
+      evented: false
     });
 
+    (printArea as any).id = 'printArea';
     canvas.add(printArea);
     canvas.renderAll();
   };
@@ -196,7 +197,7 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
         reader.onload = (event) => {
           const imgUrl = event.target?.result as string;
           FabricImage.fromURL(imgUrl).then((img) => {
-            img.scaleToFit(150, 150);
+            img.scaleToWidth(150);
             img.set({
               left: 200,
               top: 240,
@@ -248,7 +249,7 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
   const exportDesign = () => {
     if (!fabricCanvas || !onExport) return;
     
-    const printArea = fabricCanvas.getObjects().find(obj => obj.name === 'printArea');
+    const printArea = fabricCanvas.getObjects().find(obj => (obj as any).id === 'printArea');
     if (printArea) {
       printArea.visible = false;
     }
