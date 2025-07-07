@@ -89,8 +89,15 @@ export class ImageKitService {
     } = {}
   ): Promise<ImageUploadResponse> {
     try {
+      // Convert File to Buffer if needed for compatibility
+      let uploadFile: string | Buffer = file as string | Buffer;
+      if (file instanceof File) {
+        const arrayBuffer = await file.arrayBuffer();
+        uploadFile = Buffer.from(arrayBuffer);
+      }
+
       const uploadOptions = {
-        file: file,
+        file: uploadFile,
         fileName: fileName,
         useUniqueFileName: options.useUniqueFileName ?? true,
         tags: options.tags || [],
@@ -116,15 +123,15 @@ export class ImageKitService {
         name: result.name,
         url: result.url,
         thumbnailUrl,
-        height: result.height,
-        width: result.width,
+        height: result.height || 0,
+        width: result.width || 0,
         size: result.size,
         filePath: result.filePath,
         tags: result.tags,
         customMetadata: result.customMetadata
       };
     } catch (error) {
-      throw new Error(`Image upload failed: ${error.message}`);
+      throw new Error(`Image upload failed: ${(error as Error).message}`);
     }
   }
 
@@ -428,16 +435,16 @@ export class ImageKitService {
         fileId: details.fileId,
         name: details.name,
         size: details.size,
-        width: details.width,
-        height: details.height,
+        width: details.width || 0,
+        height: details.height || 0,
         format: details.fileType,
-        hasAlpha: details.hasAlpha,
+        hasAlpha: details.hasAlpha || false,
         colorSpace: 'sRGB',
         quality: undefined,
         exif: undefined
       };
     } catch (error) {
-      throw new Error(`Failed to get image metadata: ${error.message}`);
+      throw new Error(`Failed to get image metadata: ${(error as Error).message}`);
     }
   }
 
@@ -494,15 +501,15 @@ export class ImageKitService {
         name: (file as any).name,
         url: (file as any).url,
         thumbnailUrl: this.generateThumbnail((file as any).filePath),
-        height: (file as any).height,
-        width: (file as any).width,
+        height: (file as any).height || 0,
+        width: (file as any).width || 0,
         size: (file as any).size,
         filePath: (file as any).filePath,
         tags: (file as any).tags,
         customMetadata: (file as any).customMetadata
       }));
     } catch (error) {
-      throw new Error(`Image search failed: ${error.message}`);
+      throw new Error(`Image search failed: ${(error as Error).message}`);
     }
   }
 

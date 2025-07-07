@@ -530,13 +530,13 @@ export class SpeechCommandsEngine {
     canvas.renderAll();
   }
 
-  private duplicateObject(canvas: fabric.Canvas, matches: RegExpMatchArray): void {
+  private async duplicateObject(canvas: fabric.Canvas, matches: RegExpMatchArray): Promise<void> {
     const activeObject = canvas.getActiveObject();
     if (!activeObject) return;
 
     // Updated for Fabric.js v6 - clone method returns a promise
     try {
-      const cloned = activeObject.clone();
+      const cloned = await activeObject.clone();
       cloned.set({
         left: (cloned.left || 0) + 20,
         top: (cloned.top || 0) + 20
