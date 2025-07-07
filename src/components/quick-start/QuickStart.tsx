@@ -104,12 +104,12 @@ export const QuickStart = () => {
             </div>
             
             <h1 className="text-display text-[var(--color-text-primary)] font-[var(--font-weight-bold)] leading-[var(--leading-tight)] tracking-[var(--tracking-tight)]">
-              Get AI Streetwear in
-              <span className="text-[var(--color-accent-600)] block">60 Seconds</span>
+              AI-Powered Design Platform
+              <span className="text-[var(--color-accent-600)] block">Create. Perfect. Print.</span>
             </h1>
             
             <p className="text-body-large text-[var(--color-text-secondary)] max-w-2xl mx-auto leading-[var(--leading-relaxed)]">
-              Just describe what you want. Our AI creates a unique t-shirt design instantly.
+              Professional design tools with AI intelligence. Create vector graphics, get real-time design critiques, and export print-ready designs on any device.
             </p>
           </div>
 
@@ -206,11 +206,11 @@ export const QuickStart = () => {
             <div className="flex items-center justify-center gap-[var(--space-6)] text-body text-[var(--color-text-muted)]">
               <div className="flex items-center gap-[var(--space-2)]">
                 <Sparkles className="w-4 h-4 text-[var(--color-accent-600)]" />
-                <span>No design skills needed</span>
+                <span>AI-assisted design</span>
               </div>
               <div className="flex items-center gap-[var(--space-2)]">
                 <Clock className="w-4 h-4 text-[var(--color-accent-600)]" />
-                <span>Ships in 3-5 days</span>
+                <span>Print-ready guaranteed</span>
               </div>
             </div>
 
@@ -238,19 +238,19 @@ export const QuickStart = () => {
           {/* Trust indicators */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-[var(--space-6)] mt-[var(--space-12)]">
             <div className="text-center p-[var(--space-6)] bg-[var(--color-surface)] rounded-[var(--radius-xl)] transition-smooth hover:shadow-[var(--shadow-md)]">
-              <div className="text-3xl mb-[var(--space-3)]">⚡</div>
-              <div className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)]">Instant AI</div>
-              <div className="text-small text-[var(--color-text-muted)]">30-second generation</div>
+              <div className="text-3xl mb-[var(--space-3)]">🎨</div>
+              <div className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)]">Vector Graphics</div>
+              <div className="text-small text-[var(--color-text-muted)]">Professional scalable designs</div>
             </div>
             <div className="text-center p-[var(--space-6)] bg-[var(--color-surface)] rounded-[var(--radius-xl)] transition-smooth hover:shadow-[var(--shadow-md)]">
-              <div className="text-3xl mb-[var(--space-3)]">💯</div>
-              <div className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)]">Quality Guarantee</div>
-              <div className="text-small text-[var(--color-text-muted)]">Love it or money back</div>
+              <div className="text-3xl mb-[var(--space-3)]">🧠</div>
+              <div className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)]">AI Intelligence</div>
+              <div className="text-small text-[var(--color-text-muted)]">Real-time design critique</div>
             </div>
             <div className="text-center p-[var(--space-6)] bg-[var(--color-surface)] rounded-[var(--radius-xl)] transition-smooth hover:shadow-[var(--shadow-md)]">
-              <div className="text-3xl mb-[var(--space-3)]">🚚</div>
-              <div className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)]">Fast Shipping</div>
-              <div className="text-small text-[var(--color-text-muted)]">3-5 business days</div>
+              <div className="text-3xl mb-[var(--space-3)]">📱</div>
+              <div className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)]">Works Everywhere</div>
+              <div className="text-small text-[var(--color-text-muted)]">Desktop, tablet, phone</div>
             </div>
           </div>
         </div>

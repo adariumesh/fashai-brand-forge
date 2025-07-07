@@ -17,7 +17,8 @@
       "Bash(node test-e2e.js)",
       "Bash(git pull:*)",
       "Bash(npm install)",
-      "Bash(mv:*)"
+      "Bash(mv:*)",
+      "Bash(npm install:*)"
     ],
     "deny": []
   }

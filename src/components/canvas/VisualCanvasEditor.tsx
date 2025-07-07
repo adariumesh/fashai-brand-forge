@@ -8,9 +8,19 @@ import { CanvasToolbar } from './CanvasToolbar';
 import { CanvasTextControls } from './CanvasTextControls';
 import { CanvasObjectControls } from './CanvasObjectControls';
 import { CanvasSaveControls } from './CanvasSaveControls';
+import { AISmartAlignment } from './AISmartAlignment';
+import { AIDesignCritic } from './AIDesignCritic';
+import { VectorTools } from './VectorTools';
+import { TypographyPanel } from './TypographyPanel';
+import { AssetLibrary } from './AssetLibrary';
+import { ImageKitUploader } from './ImageKitUploader';
+import { VoiceCommands } from './VoiceCommands';
+import { StockPhotos } from './StockPhotos';
+import { MultiModelAI } from './MultiModelAI';
 import { useCanvasOperations } from '@/hooks/useCanvasOperations';
 import { useCanvasPersistence } from '@/hooks/useCanvasPersistence';
 import { useMobileCanvas } from '@/hooks/useMobileCanvas';
+import { useAdvancedMobileCanvas } from '@/hooks/useAdvancedMobileCanvas';
 
 interface CanvasEditorProps {
   initialDesignUrl?: string;
@@ -71,6 +81,18 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
     fitToViewport,
     optimizedForMobile
   } = useMobileCanvas(fabricCanvas);
+
+  // Advanced mobile gestures and Apple Pencil support
+  const {
+    isTouch,
+    isPanning,
+    isZooming,
+    isRotating,
+    zoomLevel,
+    applePencil,
+    resetZoom,
+    zoomToFit
+  } = useAdvancedMobileCanvas(fabricCanvas);
 
   // Initialize canvas
   useEffect(() => {
@@ -147,15 +169,15 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Canvas Area */}
       <div className="lg:col-span-2">
-        <Card className="marble-texture border-promptheos-gold/20">
+        <Card className="bg-[var(--color-surface)] border-[var(--color-accent-200)]">
           <CardHeader>
-            <CardTitle className="text-promptheos-charcoal flex items-center gap-2">
-              <Move className="h-5 w-5" />
+            <CardTitle className="text-[var(--color-text-primary)] flex items-center gap-2">
+              <Move className="h-5 w-5 text-[var(--color-accent-600)]" />
               Visual Design Canvas
               {isMobile && (
                 <div className="flex items-center gap-1 ml-auto">
-                  <Smartphone className="h-4 w-4 text-promptheos-gold" />
-                  <span className="text-xs text-promptheos-muted-blue">Mobile Optimized</span>
+                  <Smartphone className="h-4 w-4 text-[var(--color-accent-600)]" />
+                  <span className="text-xs text-[var(--color-text-muted)]">Mobile Optimized</span>
                 </div>
               )}
             </CardTitle>
@@ -165,7 +187,7 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
             <div className="relative">
               <canvas 
                 ref={canvasRef}
-                className={`border border-promptheos-gold/20 rounded-lg shadow-lg transition-transform ${
+                className={`border-2 border-[var(--color-accent-200)] rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)] transition-smooth ${
                   isMobile ? 'touch-manipulation' : ''
                 }`}
                 style={{
@@ -173,16 +195,16 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
                   height: 'auto'
                 }}
               />
-              <div className="absolute bottom-2 right-2 text-xs text-promptheos-muted-blue bg-white/80 px-2 py-1 rounded">
+              <div className="absolute bottom-2 right-2 text-xs text-[var(--color-text-muted)] bg-[var(--color-background)]/90 px-2 py-1 rounded-[var(--radius-md)] backdrop-blur-sm">
                 Print Area Guide (Blue Dashed)
                 {isMobile && canvasScale !== 1 && (
-                  <div className="text-promptheos-gold">
+                  <div className="text-[var(--color-accent-600)] font-medium">
                     Zoom: {Math.round(canvasScale * 100)}%
                   </div>
                 )}
               </div>
               {isMobile && (
-                <div className="absolute top-2 left-2 text-xs text-promptheos-muted-blue bg-white/80 px-2 py-1 rounded">
+                <div className="absolute top-2 left-2 text-xs text-[var(--color-text-muted)] bg-[var(--color-background)]/90 px-2 py-1 rounded-[var(--radius-md)] backdrop-blur-sm">
                   💡 Pinch to zoom, drag to pan
                 </div>
               )}
@@ -222,6 +244,36 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
           onDelete={deleteSelected}
         />
 
+        {/* AI Smart Alignment */}
+        <AISmartAlignment canvas={fabricCanvas} />
+
+        {/* AI Design Critic */}
+        <AIDesignCritic canvas={fabricCanvas} />
+
+        {/* Vector Graphics Tools */}
+        <VectorTools canvas={fabricCanvas} />
+
+        {/* Typography Panel */}
+        <TypographyPanel 
+          canvas={fabricCanvas} 
+          selectedObject={selectedObject instanceof fabric.Text ? selectedObject : null}
+        />
+
+        {/* Asset Library */}
+        <AssetLibrary canvas={fabricCanvas} />
+
+        {/* Professional Image Processing */}
+        <ImageKitUploader canvas={fabricCanvas} />
+
+        {/* Voice Commands */}
+        <VoiceCommands canvas={fabricCanvas} selectedObject={selectedObject} />
+
+        {/* Professional Stock Photos */}
+        <StockPhotos canvas={fabricCanvas} />
+
+        {/* Multi-Model AI Studio */}
+        <MultiModelAI canvas={fabricCanvas} />
+
         {/* Save & Restore Controls */}
         <CanvasSaveControls
           onSave={saveCanvasState}
@@ -234,26 +286,77 @@ export const VisualCanvasEditor: React.FC<CanvasEditorProps> = ({
 
         {/* Mobile-specific controls */}
         {isMobile && (
-          <Card className="marble-texture border-promptheos-gold/20">
+          <Card className="bg-[var(--color-surface)] border-[var(--color-accent-200)]">
             <CardHeader>
-              <CardTitle className="text-promptheos-charcoal text-lg flex items-center gap-2">
-                <Smartphone className="h-4 w-4" />
+              <CardTitle className="text-[var(--color-text-primary)] text-lg flex items-center gap-2">
+                <Smartphone className="h-4 w-4 text-[var(--color-accent-600)]" />
                 Mobile Controls
+                {applePencil.supported && (
+                  <Badge className="bg-[var(--color-success-100)] text-[var(--color-success-700)] text-xs">
+                    Apple Pencil
+                  </Badge>
+                )}
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2">
+            <CardContent className="space-y-3">
+              {/* Gesture Status */}
+              {(isTouch || isPanning || isZooming || isRotating) && (
+                <div className="p-2 bg-[var(--color-accent-50)] rounded-[var(--radius-md)] text-xs">
+                  <div className="flex items-center gap-2 text-[var(--color-accent-700)]">
+                    <div className="w-2 h-2 bg-[var(--color-accent-600)] rounded-full animate-pulse"></div>
+                    {isPanning && "Panning"}
+                    {isZooming && "Zooming"}
+                    {isRotating && "Rotating"}
+                    {isTouch && !isPanning && !isZooming && !isRotating && "Touch Active"}
+                  </div>
+                </div>
+              )}
+
+              {/* Apple Pencil Status */}
+              {applePencil.supported && applePencil.active && (
+                <div className="p-2 bg-[var(--color-success-50)] rounded-[var(--radius-md)] text-xs">
+                  <div className="text-[var(--color-success-700)] font-medium mb-1">Apple Pencil Active</div>
+                  <div className="grid grid-cols-2 gap-2 text-[var(--color-success-600)]">
+                    <div>Pressure: {Math.round(applePencil.pressure * 100)}%</div>
+                    <div>Zoom: {Math.round(zoomLevel * 100)}%</div>
+                  </div>
+                </div>
+              )}
+
+              {/* Control Buttons */}
+              <div className="grid grid-cols-2 gap-2">
+                <button 
+                  onClick={resetZoom}
+                  className="px-3 py-2 text-sm bg-[var(--color-accent-50)] text-[var(--color-text-primary)] rounded-[var(--radius-md)] hover:bg-[var(--color-accent-100)] transition-confident"
+                >
+                  Reset Zoom
+                </button>
+                <button 
+                  onClick={zoomToFit}
+                  className="px-3 py-2 text-sm bg-[var(--color-accent-50)] text-[var(--color-text-primary)] rounded-[var(--radius-md)] hover:bg-[var(--color-accent-100)] transition-confident"
+                >
+                  Fit to View
+                </button>
+              </div>
+              
               <button 
                 onClick={resetViewport}
-                className="w-full px-3 py-2 text-sm bg-promptheos-gold/10 text-promptheos-charcoal rounded hover:bg-promptheos-gold/20 transition-colors"
+                className="w-full px-3 py-2 text-sm bg-[var(--color-accent-50)] text-[var(--color-text-primary)] rounded-[var(--radius-md)] hover:bg-[var(--color-accent-100)] transition-confident"
               >
-                Reset Zoom & Position
+                Reset Position
               </button>
-              <button 
-                onClick={fitToViewport}
-                className="w-full px-3 py-2 text-sm bg-promptheos-gold/10 text-promptheos-charcoal rounded hover:bg-promptheos-gold/20 transition-colors"
-              >
-                Fit to Screen
-              </button>
+
+              {/* Touch Gesture Tips */}
+              <div className="p-2 bg-[var(--color-surface-hover)] rounded-[var(--radius-md)] text-xs">
+                <div className="text-[var(--color-text-secondary)] font-medium mb-1">💡 Touch Gestures</div>
+                <div className="space-y-1 text-[var(--color-text-muted)]">
+                  <div>• Single finger: Pan & select</div>
+                  <div>• Double tap: Zoom to fit</div>
+                  <div>• Two fingers: Pinch to zoom</div>
+                  <div>• Long press: Context menu</div>
+                  {applePencil.supported && <div>• Apple Pencil: Pressure-sensitive drawing</div>}
+                </div>
+              </div>
             </CardContent>
           </Card>
         )}
