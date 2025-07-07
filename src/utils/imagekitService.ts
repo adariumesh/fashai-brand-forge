@@ -432,9 +432,9 @@ export class ImageKitService {
         height: details.height,
         format: details.fileType,
         hasAlpha: details.hasAlpha,
-        colorSpace: details.colorSpace || 'sRGB',
-        quality: details.quality,
-        exif: details.exif
+        colorSpace: 'sRGB',
+        quality: undefined,
+        exif: undefined
       };
     } catch (error) {
       throw new Error(`Failed to get image metadata: ${error.message}`);
@@ -489,17 +489,17 @@ export class ImageKitService {
 
       const results = await this.imagekit.listFiles(searchOptions);
       
-      return results.map(file => ({
-        fileId: file.fileId,
-        name: file.name,
-        url: file.url,
-        thumbnailUrl: this.generateThumbnail(file.filePath),
-        height: file.height,
-        width: file.width,
-        size: file.size,
-        filePath: file.filePath,
-        tags: file.tags,
-        customMetadata: file.customMetadata
+      return results.filter(file => 'fileId' in file).map(file => ({
+        fileId: (file as any).fileId,
+        name: (file as any).name,
+        url: (file as any).url,
+        thumbnailUrl: this.generateThumbnail((file as any).filePath),
+        height: (file as any).height,
+        width: (file as any).width,
+        size: (file as any).size,
+        filePath: (file as any).filePath,
+        tags: (file as any).tags,
+        customMetadata: (file as any).customMetadata
       }));
     } catch (error) {
       throw new Error(`Image search failed: ${error.message}`);

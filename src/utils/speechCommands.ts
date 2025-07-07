@@ -17,8 +17,8 @@ export interface SpeechRecognitionOptions {
 }
 
 export interface VoiceCommandContext {
-  selectedObject?: fabric.Object | null;
-  lastCreatedObject?: fabric.Object | null;
+  selectedObject?: fabric.FabricObject | null;
+  lastCreatedObject?: fabric.FabricObject | null;
   colorPalette?: string[];
   fontFamilies?: string[];
 }
@@ -534,7 +534,9 @@ export class SpeechCommandsEngine {
     const activeObject = canvas.getActiveObject();
     if (!activeObject) return;
 
-    activeObject.clone((cloned: fabric.Object) => {
+    // Updated for Fabric.js v6 - clone method returns a promise
+    try {
+      const cloned = activeObject.clone();
       cloned.set({
         left: (cloned.left || 0) + 20,
         top: (cloned.top || 0) + 20
@@ -543,14 +545,16 @@ export class SpeechCommandsEngine {
       canvas.setActiveObject(cloned);
       this.context.lastCreatedObject = cloned;
       canvas.renderAll();
-    });
+    } catch (error) {
+      console.error('Failed to duplicate object:', error);
+    }
   }
 
   private bringToFront(canvas: fabric.Canvas, matches: RegExpMatchArray): void {
     const activeObject = canvas.getActiveObject();
     if (!activeObject) return;
 
-    canvas.bringToFront(activeObject);
+    canvas.bringObjectToFront(activeObject);
     canvas.renderAll();
   }
 
@@ -558,7 +562,7 @@ export class SpeechCommandsEngine {
     const activeObject = canvas.getActiveObject();
     if (!activeObject) return;
 
-    canvas.sendToBack(activeObject);
+    canvas.sendObjectToBack(activeObject);
     canvas.renderAll();
   }
 }

@@ -86,28 +86,12 @@ export class AnalyticsService {
    * Set user identity
    */
   identify(userId: string, traits: Partial<UserProfile> = {}) {
-    if (!this.isEnabled) return;
+    if (!this.isInitialized) return;
 
     try {
-      // Fix the subscription_date typo
-      const cleanedTraits = { ...traits };
-      if ((cleanedTraits as any).subscription_date) {
-        // Convert subscription_date to subscription_plan or remove it
-        delete (cleanedTraits as any).subscription_date;
-      }
-
-      if (this.mixpanel) {
-        this.mixpanel.identify(userId);
-        this.mixpanel.people.set(cleanedTraits);
-      }
-
-      // Set user properties for Google Analytics
-      if (typeof gtag !== 'undefined') {
-        gtag('config', this.GA_MEASUREMENT_ID, {
-          user_id: userId,
-          custom_map: cleanedTraits
-        });
-      }
+      mixpanel.identify(userId);
+      mixpanel.people.set(traits);
+      this.userId = userId;
     } catch (error) {
       console.warn('Analytics identify error:', error);
     }
@@ -303,8 +287,7 @@ export class AnalyticsService {
 
     if (action === 'completed' && plan) {
       this.setUserProperties({
-        subscription_plan: plan,
-        subscription_date: new Date().toISOString()
+        subscription_plan: plan
       });
     }
   }
