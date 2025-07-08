@@ -3,10 +3,10 @@ import { Button } from '@/components/ui/button';
 import { FabricCanvasErrorBoundary } from '@/components/error/CanvasErrorBoundary';
 import { MultiModalResponse } from '@/lib/multiModalAI';
 
-// Lazy load the canvas editor to reduce initial bundle size
+// Lazy load the NEW Printify-style canvas editor
 const VisualCanvasEditor = lazy(() => 
-  import('@/components/canvas/VisualCanvasEditor').then(module => ({
-    default: module.VisualCanvasEditor
+  import('@/components/canvas/VisualCanvasEditorPrintifyStyle').then(module => ({
+    default: module.VisualCanvasEditorPrintifyStyle
   }))
 );
 

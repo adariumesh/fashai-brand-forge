@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { corsHeaders, handleCors } from '../_shared/cors.ts'
 import { ConfigManager } from '../_shared/config.ts'
 import { TestingService } from '../_shared/testing-service.ts'
+import { PrintifyOrderService } from '../_shared/printify-order-service.ts'
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -84,7 +85,8 @@ async function handleHealthStatus(config: ConfigManager) {
         },
         storage: {
           configured: !!summary.storage.buckets
-        }
+        },
+        printify: PrintifyOrderService.validateConfiguration()
       }
     }
 

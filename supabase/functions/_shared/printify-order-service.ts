@@ -100,7 +100,7 @@ export class PrintifyOrderService {
     }>
   }): Promise<PrintifyProduct> {
     const startTime = Date.now()
-    const apiKey = Deno.env.get('PRINTIFY_API_KEY')
+    const apiKey = Deno.env.get('PRINTIFY_API_TOKEN')
     const shopId = Deno.env.get('PRINTIFY_SHOP_ID')
     
     if (!apiKey || !shopId) {
@@ -174,7 +174,7 @@ export class PrintifyOrderService {
    */
   static async createOrder(request: PrintifyOrderRequest): Promise<PrintifyOrderResponse> {
     const startTime = Date.now()
-    const apiKey = Deno.env.get('PRINTIFY_API_KEY')
+    const apiKey = Deno.env.get('PRINTIFY_API_TOKEN')
     const shopId = Deno.env.get('PRINTIFY_SHOP_ID')
     
     if (!apiKey || !shopId) {
@@ -277,7 +277,7 @@ export class PrintifyOrderService {
     trackingUrl?: string
     estimatedDelivery?: string
   }> {
-    const apiKey = Deno.env.get('PRINTIFY_API_KEY')
+    const apiKey = Deno.env.get('PRINTIFY_API_TOKEN')
     const shopId = Deno.env.get('PRINTIFY_SHOP_ID')
     
     if (!apiKey || !shopId) {
@@ -309,7 +309,7 @@ export class PrintifyOrderService {
    * Cancel an order (if not yet in production)
    */
   static async cancelOrder(orderId: string): Promise<{ success: boolean; message: string }> {
-    const apiKey = Deno.env.get('PRINTIFY_API_KEY')
+    const apiKey = Deno.env.get('PRINTIFY_API_TOKEN')
     const shopId = Deno.env.get('PRINTIFY_SHOP_ID')
     
     if (!apiKey || !shopId) {
@@ -358,7 +358,7 @@ export class PrintifyOrderService {
       estimatedDays: string
     }>
   }> {
-    const apiKey = Deno.env.get('PRINTIFY_API_KEY')
+    const apiKey = Deno.env.get('PRINTIFY_API_TOKEN')
     const shopId = Deno.env.get('PRINTIFY_SHOP_ID')
     
     if (!apiKey || !shopId) {
@@ -404,14 +404,50 @@ export class PrintifyOrderService {
    * Check if Printify integration is properly configured
    */
   static isConfigured(): boolean {
-    return !!(Deno.env.get('PRINTIFY_API_KEY') && Deno.env.get('PRINTIFY_SHOP_ID'))
+    return !!(Deno.env.get('PRINTIFY_API_TOKEN') && Deno.env.get('PRINTIFY_SHOP_ID'))
+  }
+
+  /**
+   * Validate Printify configuration and provide detailed feedback
+   */
+  static validateConfiguration(): {
+    isValid: boolean
+    issues: string[]
+    status: 'production' | 'demo'
+    message: string
+  } {
+    const apiToken = Deno.env.get('PRINTIFY_API_TOKEN')
+    const shopId = Deno.env.get('PRINTIFY_SHOP_ID')
+    
+    const issues = []
+    
+    if (!apiToken) {
+      issues.push('PRINTIFY_API_TOKEN environment variable is missing')
+    } else if (!apiToken.startsWith('pat_')) {
+      issues.push('PRINTIFY_API_TOKEN appears to be invalid (should start with "pat_")')
+    }
+    
+    if (!shopId) {
+      issues.push('PRINTIFY_SHOP_ID environment variable is missing')
+    } else if (!/^\d+$/.test(shopId)) {
+      issues.push('PRINTIFY_SHOP_ID should be numeric')
+    }
+    
+    return {
+      isValid: issues.length === 0,
+      issues,
+      status: issues.length === 0 ? 'production' : 'demo',
+      message: issues.length === 0 
+        ? 'Printify integration ready for production orders'
+        : `Demo mode active: ${issues.join(', ')}. See PRINTIFY_SETUP.md for configuration instructions.`
+    }
   }
 
   /**
    * Get available products from store
    */
   static async getStoreProducts(): Promise<any[]> {
-    const apiKey = Deno.env.get('PRINTIFY_API_KEY')
+    const apiKey = Deno.env.get('PRINTIFY_API_TOKEN')
     const shopId = Deno.env.get('PRINTIFY_SHOP_ID')
     
     if (!apiKey || !shopId) {

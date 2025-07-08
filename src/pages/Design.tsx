@@ -119,11 +119,62 @@ const Design = () => {
       
     } catch (error) {
       console.error('Error processing creative brief:', error);
-      toast({
-        title: "Creation Failed",
-        description: "Failed to process your creative brief. Please try again.",
-        variant: "destructive",
-      });
+      
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      
+      // Check if this is a "stock image" fallback scenario
+      if (errorMessage.includes('stock image') || errorMessage.includes('temporarily unavailable')) {
+        // Generate a fallback design using stock image
+        const fallbackDesignResult: MultiModalResponse = {
+          success: true,
+          design_id: `fallback-${Date.now()}`,
+          asset_url: `https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=512&h=512&fit=crop&q=80&txt=${encodeURIComponent(brief.textPrompt)}`,
+          original_prompt: brief.textPrompt,
+          enhanced_prompt: `${brief.textPrompt} (stock image fallback)`,
+          analysis: {
+            detected_elements: ['stock_image'],
+            applied_styles: brief.selectedStyles || [],
+            color_palette: [],
+            composition_notes: 'Using stock image while AI service is unavailable'
+          },
+          processing_info: {
+            ai_service: 'stock-fallback',
+            processing_time_ms: 1000
+          }
+        };
+        
+        setDesignResult(fallbackDesignResult);
+        setCurrentStep('design');
+        setCreationMode('ai-brief');
+        
+        toast({
+          title: "Design Created! 📸",
+          description: "AI service is busy, so we used a stock image. You can still customize it!",
+          variant: "default",
+        });
+      } else {
+        toast({
+          title: "Creation Failed",
+          description: errorMessage,
+          variant: "destructive",
+          action: (
+            <Button
+              onClick={() => {
+                // Retry with simpler prompt
+                const simplifiedBrief = {
+                  ...brief,
+                  textPrompt: brief.textPrompt.split(' ').slice(0, 5).join(' ') // Take first 5 words
+                };
+                handleCreativeBriefSubmit(simplifiedBrief);
+              }}
+              size="sm"
+              variant="outline"
+            >
+              Try Simpler
+            </Button>
+          ),
+        });
+      }
     } finally {
       setIsGenerating(false);
     }

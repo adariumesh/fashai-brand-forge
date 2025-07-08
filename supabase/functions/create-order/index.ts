@@ -79,7 +79,7 @@ serve(async (req) => {
     if (!PrintifyOrderService.isConfigured()) {
       return new Response(
         JSON.stringify({ 
-          error: 'Printify integration not configured. Please set PRINTIFY_API_KEY and PRINTIFY_SHOP_ID environment variables.' 
+          error: 'Printify integration not configured. Please set PRINTIFY_API_TOKEN and PRINTIFY_SHOP_ID environment variables.' 
         }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )

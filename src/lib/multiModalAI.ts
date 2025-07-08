@@ -64,12 +64,30 @@ class MultiModalAIService {
       
       if (error) {
         console.error('❌ Edge function error:', error);
-        throw new Error(`Multi-modal processing failed: ${error.message}`);
+        
+        // Provide user-friendly error messages based on error type
+        if (error.message?.includes('network') || error.message?.includes('fetch')) {
+          throw new Error('Network connection failed. Please check your internet connection and try again.');
+        } else if (error.message?.includes('timeout')) {
+          throw new Error('AI generation timed out. Please try with a simpler prompt or try again later.');
+        } else if (error.message?.includes('rate limit') || error.message?.includes('quota')) {
+          throw new Error('AI service is temporarily busy. Please try again in a few minutes.');
+        } else {
+          throw new Error(`AI generation failed: ${error.message || 'Unknown error'}`);
+        }
       }
       
       if (!data || !data.success) {
         console.error('❌ Multi-modal processing failed:', data);
-        throw new Error(data?.message || 'Multi-modal processing failed');
+        
+        // Handle specific failure cases
+        if (data?.error === 'Generation failed') {
+          throw new Error('AI generation failed. Your design might be too complex or violate content policies. Please try a different prompt.');
+        } else if (data?.message?.includes('API key')) {
+          throw new Error('AI service is temporarily unavailable. Using stock image instead. Your design will still work great!');
+        } else {
+          throw new Error(data?.message || 'AI generation failed. Please try again with a different prompt.');
+        }
       }
       
       console.log('✅ Multi-modal processing completed:', data);
