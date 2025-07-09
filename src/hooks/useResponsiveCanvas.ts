@@ -2,6 +2,19 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Canvas } from 'fabric';
 
+declare global {
+  interface Navigator {
+    deviceMemory?: number;
+  }
+  interface Performance {
+    memory?: {
+      usedJSHeapSize: number;
+      totalJSHeapSize: number;
+      jsHeapSizeLimit: number;
+    };
+  }
+}
+
 interface ResponsiveConfig {
   isMobile: boolean;
   isTablet: boolean;
@@ -28,7 +41,7 @@ export const useResponsiveCanvas = (canvas: Canvas | null) => {
   // Performance detection based on device capabilities
   const detectPerformanceMode = useCallback((): 'high' | 'medium' | 'low' => {
     const userAgent = navigator.userAgent;
-    const memory = (navigator as any).deviceMemory;
+    const memory = navigator.deviceMemory;
     const cores = navigator.hardwareConcurrency;
     
     // Check for low-end devices
@@ -143,10 +156,10 @@ export const useResponsiveCanvas = (canvas: Canvas | null) => {
     if (!canvas || !config.isMobile || !config.touchEnabled) return;
 
     const canvasElement = canvas.getElement();
-    let touchStartTime = 0;
-    let touchStartDistance = 0;
-    let lastTouchTime = 0;
-    let touchMoveThreshold = 10;
+    const touchStartTime = 0;
+    const touchStartDistance = 0;
+    const lastTouchTime = 0;
+    const touchMoveThreshold = 10;
     
     // Handle touch start
     const handleTouchStart = (e: TouchEvent) => {
@@ -281,8 +294,8 @@ export const useResponsiveCanvas = (canvas: Canvas | null) => {
     return {
       objectCount: objects.length,
       isNearLimit: objects.length > config.maxObjects * 0.8,
-      memoryUsage: (performance as any).memory ? 
-        Math.round((performance as any).memory.usedJSHeapSize / 1024 / 1024) : 0
+      memoryUsage: performance.memory ? 
+        Math.round(performance.memory.usedJSHeapSize / 1024 / 1024) : 0
     };
   }, [canvas, config.maxObjects]);
   

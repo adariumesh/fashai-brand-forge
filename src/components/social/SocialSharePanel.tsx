@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { ShareData } from './QuickShare';
 import { 
   Share2, 
   Instagram, 
@@ -23,7 +24,7 @@ interface SocialSharePanelProps {
   designUrl: string;
   designTitle?: string;
   prompt?: string;
-  onShare?: (platform: string, shareData: any) => void;
+  onShare?: (platform: string, shareData: ShareData) => void;
   showAnalytics?: boolean;
 }
 

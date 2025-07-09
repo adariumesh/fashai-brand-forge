@@ -41,7 +41,7 @@ export const useMobileGestures = (
   const lastRotation = useRef<number>(0);
   const animationFrame = useRef<number | null>(null);
 
-  const settings: MobileGestureOptions = {
+  const settings: MobileGestureOptions = React.useMemo(() => ({
     enablePinchZoom: true,
     enableRotation: false,
     enablePanning: true,
@@ -51,7 +51,7 @@ export const useMobileGestures = (
     minZoom: 0.5,
     maxZoom: 3,
     ...options
-  };
+  }), [options]);
 
   // Calculate distance between two touch points
   const getTouchDistance = (touches: TouchList): number => {
@@ -151,7 +151,7 @@ export const useMobileGestures = (
     }
 
     e.preventDefault();
-  }, [canvas, settings]);
+  }, [canvas, settings, handleLongPress]);
 
   // Handle touch move
   const handleTouchMove = useCallback((e: TouchEvent) => {
@@ -240,7 +240,7 @@ export const useMobileGestures = (
       const momentum = Math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y);
       
       if (momentum > 0.5) {
-        let decay = 0.95;
+        const decay = 0.95;
         const animate = () => {
           if (Math.abs(velocity.x) < 0.1 && Math.abs(velocity.y) < 0.1) {
             return;

@@ -86,7 +86,7 @@ interface SimilarDesign {
 }
 
 interface RecommendationsPanelProps {
-  onDesignClick: (design: any) => void;
+  onDesignClick: (design: RecommendedDesign | TrendingDesign | SimilarDesign) => void;
   currentDesignId?: string;
   isVisible?: boolean;
 }
@@ -113,7 +113,7 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
         loadSimilar();
       }
     }
-  }, [isVisible, user, currentDesignId]);
+  }, [isVisible, user, currentDesignId, loadRecommendations, loadSimilar]);
 
   const loadRecommendations = async () => {
     if (!user) return;
@@ -238,7 +238,7 @@ export const RecommendationsPanel: React.FC<RecommendationsPanelProps> = ({
   };
 
   const DesignCard = ({ design, showScore = false, scoreLabel = 'Score' }: { 
-    design: any; 
+    design: RecommendedDesign | TrendingDesign | SimilarDesign; 
     showScore?: boolean; 
     scoreLabel?: string;
   }) => (

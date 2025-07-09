@@ -39,16 +39,16 @@ export interface PaymentResult {
   currency: string;
   customerEmail?: string;
   errorMessage?: string;
-  rawResponse?: any;
+  rawResponse?: unknown;
 }
 
 export interface PaymentProvider {
   name: string;
   createOrder(order: PaymentOrder): Promise<{ orderId: string; approvalUrl?: string }>;
-  capturePayment(orderId: string, paymentData?: any): Promise<PaymentResult>;
+  capturePayment(orderId: string, paymentData?: unknown): Promise<PaymentResult>;
   getOrderStatus(orderId: string): Promise<PaymentResult>;
   refundPayment(paymentId: string, amount?: number): Promise<{ success: boolean; refundId?: string }>;
-  handleWebhook(payload: any, signature?: string): Promise<PaymentResult | null>;
+  handleWebhook(payload: unknown, signature?: string): Promise<PaymentResult | null>;
 }
 
 export interface CreatorPayout {
@@ -93,7 +93,7 @@ export class PaymentService {
   /**
    * Capture/complete a payment
    */
-  async capturePayment(orderId: string, paymentData?: any): Promise<PaymentResult> {
+  async capturePayment(orderId: string, paymentData?: unknown): Promise<PaymentResult> {
     try {
       console.log(`💳 Capturing payment with ${this.provider.name}:`, orderId);
       const result = await this.provider.capturePayment(orderId, paymentData);
@@ -146,7 +146,7 @@ export class PaymentService {
   /**
    * Handle webhook notifications
    */
-  async handleWebhook(payload: any, signature?: string): Promise<PaymentResult | null> {
+  async handleWebhook(payload: unknown, signature?: string): Promise<PaymentResult | null> {
     try {
       return await this.provider.handleWebhook(payload, signature);
     } catch (error) {

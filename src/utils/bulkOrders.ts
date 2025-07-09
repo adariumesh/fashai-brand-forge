@@ -4,7 +4,7 @@ import { apiClient } from '@/lib/api';
 interface BulkOrderItem {
   designId: string;
   productId: string;
-  variantId: string;
+  variantId: number;
   quantity: number;
   placementConfig: {
     print_area: string;

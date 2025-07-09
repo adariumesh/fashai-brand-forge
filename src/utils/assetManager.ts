@@ -16,7 +16,7 @@ export interface AssetMetadata {
   brand_id?: string;
   is_public: boolean;
   usage_count: number;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
 }
 
 export interface BrandAssets {
@@ -45,13 +45,8 @@ export class AssetManager {
   private userId: string | null = null;
   private currentBrandId: string | null = null;
 
-  constructor() {
-    this.initializeUser();
-  }
-
-  private async initializeUser() {
-    const { data: { user } } = await supabase.auth.getUser();
-    this.userId = user?.id || null;
+  constructor(userId: string | null) {
+    this.userId = userId;
   }
 
   /**
@@ -82,26 +77,26 @@ export class AssetManager {
         .from('design-assets')
         .getPublicUrl(fileName);
 
-      // Create asset metadata record using designs table as placeholder
+      // Get image dimensions
+      const dimensions = await this.getImageDimensions(file);
+
+      // Create asset metadata record in the new 'assets' table
       const assetData = {
         user_id: this.userId,
-        prompt: metadata.name || file.name,
-        asset_url: publicUrl,
-        status: 'draft',
-        design_metadata: {
-          type: this.determineAssetType(file),
-          category: metadata.category || 'uncategorized',
-          tags: metadata.tags || [],
-          size: file.size,
-          original_name: file.name,
-          mime_type: file.type,
-          upload_date: new Date().toISOString(),
-          ...metadata.metadata
-        }
+        name: metadata.name || file.name,
+        type: this.determineAssetType(file),
+        category: metadata.category || 'uncategorized',
+        tags: metadata.tags || [],
+        url: publicUrl,
+        thumbnail_url: await this.generateThumbnail(file, publicUrl),
+        size: file.size,
+        dimensions: dimensions,
+        is_public: metadata.is_public || false,
+        metadata: metadata.metadata || {}
       };
 
       const { data: dbData, error: dbError } = await supabase
-        .from('designs')
+        .from('assets')
         .insert(assetData)
         .select()
         .single();
@@ -111,18 +106,21 @@ export class AssetManager {
       // Convert to AssetMetadata format
       const asset: AssetMetadata = {
         id: dbData.id,
-        name: metadata.name || file.name,
-        type: this.determineAssetType(file),
-        category: metadata.category || 'uncategorized',
-        tags: metadata.tags || [],
-        url: publicUrl,
-        size: file.size,
+        name: dbData.name,
+        type: dbData.type,
+        category: dbData.category,
+        tags: dbData.tags || [],
+        url: dbData.url,
+        thumbnail_url: dbData.thumbnail_url,
+        size: dbData.size,
+        dimensions: dbData.dimensions,
         created_at: dbData.created_at,
         updated_at: dbData.updated_at,
-        user_id: this.userId,
-        is_public: metadata.is_public || false,
-        usage_count: 0,
-        metadata: dbData.design_metadata as Record<string, any>
+        user_id: dbData.user_id,
+        brand_id: dbData.brand_id,
+        is_public: dbData.is_public,
+        usage_count: dbData.usage_count,
+        metadata: dbData.metadata || {}
       };
 
       return asset;
@@ -136,13 +134,29 @@ export class AssetManager {
    */
   async searchAssets(params: AssetSearchParams = {}): Promise<AssetMetadata[]> {
     let query = supabase
-      .from('designs')
+      .from('assets')
       .select('*')
-      .order('updated_at', { ascending: false });
+      .order('created_at', { ascending: false });
 
     // Apply filters
     if (params.query) {
-      query = query.ilike('prompt', `%${params.query}%`);
+      query = query.ilike('name', `%${params.query}%`);
+    }
+
+    if (params.type) {
+      query = query.eq('type', params.type);
+    }
+
+    if (params.category) {
+      query = query.eq('category', params.category);
+    }
+
+    if (params.tags && params.tags.length > 0) {
+      query = query.overlaps('tags', params.tags);
+    }
+
+    if (params.brand_id) {
+      query = query.eq('brand_id', params.brand_id);
     }
 
     if (this.userId) {
@@ -162,30 +176,32 @@ export class AssetManager {
 
     if (error) throw error;
     
-    // Convert designs to AssetMetadata format
-    return data.map(design => ({
-      id: design.id,
-      name: design.prompt,
-      type: 'image' as const,
-      category: 'design',
-      tags: design.tags || [],
-      url: design.asset_url,
-      size: 0,
-      created_at: design.created_at,
-      updated_at: design.updated_at,
-      user_id: design.user_id,
-      is_public: design.status === 'published',
-      usage_count: 0,
-      metadata: design.design_metadata as Record<string, any> || {}
+    // Convert to AssetMetadata format
+    return data.map(asset => ({
+      id: asset.id,
+      name: asset.name,
+      type: asset.type,
+      category: asset.category,
+      tags: asset.tags || [],
+      url: asset.url,
+      thumbnail_url: asset.thumbnail_url,
+      size: asset.size,
+      dimensions: asset.dimensions,
+      created_at: asset.created_at,
+      updated_at: asset.updated_at,
+      user_id: asset.user_id,
+      brand_id: asset.brand_id,
+      is_public: asset.is_public,
+      usage_count: asset.usage_count,
+      metadata: asset.metadata || {}
     }));
-  }
 
   /**
    * Get asset by ID
    */
   async getAsset(id: string): Promise<AssetMetadata | null> {
-    const { data, error } = await supabase
-      .from('designs')
+    const { data: asset, error } = await supabase
+      .from('assets')
       .select('*')
       .eq('id', id)
       .single();
@@ -196,38 +212,48 @@ export class AssetManager {
     }
 
     return {
-      id: data.id,
-      name: data.prompt,
-      type: 'image' as const,
-      category: 'design',
-      tags: data.tags || [],
-      url: data.asset_url,
-      size: 0,
-      created_at: data.created_at,
-      updated_at: data.updated_at,
-      user_id: data.user_id,
-      is_public: data.status === 'published',
-      usage_count: 0,
-      metadata: data.design_metadata as Record<string, any> || {}
+      id: asset.id,
+      name: asset.name,
+      type: asset.type,
+      category: asset.category,
+      tags: asset.tags || [],
+      url: asset.url,
+      thumbnail_url: asset.thumbnail_url,
+      size: asset.size,
+      dimensions: asset.dimensions,
+      created_at: asset.created_at,
+      updated_at: asset.updated_at,
+      user_id: asset.user_id,
+      brand_id: asset.brand_id,
+      is_public: asset.is_public,
+      usage_count: asset.usage_count,
+      metadata: asset.metadata || {}
     };
-  }
 
   /**
    * Update asset metadata
    */
   async updateAsset(id: string, updates: Partial<AssetMetadata>): Promise<AssetMetadata> {
-    const updateData: any = {
+    const updateData: Partial<AssetMetadata> = {
       updated_at: new Date().toISOString()
     };
 
-    if (updates.name) updateData.prompt = updates.name;
+    if (updates.name) updateData.name = updates.name;
+    if (updates.type) updateData.type = updates.type;
+    if (updates.category) updateData.category = updates.category;
     if (updates.tags) updateData.tags = updates.tags;
-    if (updates.is_public !== undefined) {
-      updateData.status = updates.is_public ? 'published' : 'draft';
-    }
+    if (updates.url) updateData.url = updates.url;
+    if (updates.thumbnail_url) updateData.thumbnail_url = updates.thumbnail_url;
+    if (updates.size) updateData.size = updates.size;
+    if (updates.dimensions) updateData.dimensions = updates.dimensions;
+    if (updates.user_id) updateData.user_id = updates.user_id;
+    if (updates.brand_id) updateData.brand_id = updates.brand_id;
+    if (updates.is_public !== undefined) updateData.is_public = updates.is_public;
+    if (updates.usage_count) updateData.usage_count = updates.usage_count;
+    if (updates.metadata) updateData.metadata = updates.metadata;
 
-    const { data, error } = await supabase
-      .from('designs')
+    const { data: asset, error } = await supabase
+      .from('assets')
       .update(updateData)
       .eq('id', id)
       .select()
@@ -236,28 +262,30 @@ export class AssetManager {
     if (error) throw error;
     
     return {
-      id: data.id,
-      name: data.prompt,
-      type: 'image' as const,
-      category: 'design',
-      tags: data.tags || [],
-      url: data.asset_url,
-      size: 0,
-      created_at: data.created_at,
-      updated_at: data.updated_at,
-      user_id: data.user_id,
-      is_public: data.status === 'published',
-      usage_count: 0,
-      metadata: data.design_metadata as Record<string, any> || {}
+      id: asset.id,
+      name: asset.name,
+      type: asset.type,
+      category: asset.category,
+      tags: asset.tags || [],
+      url: asset.url,
+      thumbnail_url: asset.thumbnail_url,
+      size: asset.size,
+      dimensions: asset.dimensions,
+      created_at: asset.created_at,
+      updated_at: asset.updated_at,
+      user_id: asset.user_id,
+      brand_id: asset.brand_id,
+      is_public: asset.is_public,
+      usage_count: asset.usage_count,
+      metadata: asset.metadata || {}
     };
-  }
 
   /**
    * Delete asset
    */
   async deleteAsset(id: string): Promise<void> {
     const { error } = await supabase
-      .from('designs')
+      .from('assets')
       .delete()
       .eq('id', id);
 
@@ -291,9 +319,11 @@ export class AssetManager {
     return 'image'; // Default fallback
   }
 
-  private async generateThumbnail(file: File, originalPath: string): Promise<string> {
-    // Placeholder implementation
-    return originalPath;
+  private async generateThumbnail(file: File, originalUrl: string): Promise<string> {
+    // For simplicity, we'll just return the original URL for now.
+    // In a real application, you'd use an image processing library or service
+    // (e.g., ImageKit, Cloudinary, or a server-side function) to create a thumbnail.
+    return originalUrl;
   }
 
   private async getImageDimensions(file: File): Promise<{ width: number; height: number }> {

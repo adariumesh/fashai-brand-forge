@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { Canvas, FabricText, FabricImage, Rect, Circle, Triangle } from 'fabric';
+import { Canvas, FabricText, FabricImage, Rect, Circle, Triangle, Object as FabricObject } from 'fabric';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Move, Smartphone, Save, RotateCcw, RotateCw, AlertCircle, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -26,6 +26,10 @@ interface CanvasEditorProps {
 type ViewMode = 'front' | 'back' | 'sleeve-left' | 'sleeve-right';
 type ActiveTool = 'select' | 'text' | 'shapes' | 'upload' | 'layers' | 'align' | 'grid';
 
+interface FabricObjectWithId extends FabricObject {
+  id?: string;
+}
+
 export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
   initialDesignUrl,
   onDesignChange,
@@ -34,8 +38,8 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [fabricCanvas, setFabricCanvas] = useState<Canvas | null>(null);
   const [currentView, setCurrentView] = useState<ViewMode>('front');
-  const [selectedObject, setSelectedObject] = useState<any>(null);
-  const [selectedObjects, setSelectedObjects] = useState<any[]>([]);
+  const [selectedObject, setSelectedObject] = useState<FabricObject | null>(null);
+  const [selectedObjects, setSelectedObjects] = useState<FabricObject[]>([]);
   const [activeTool, setActiveTool] = useState<ActiveTool>('select');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [textValue, setTextValue] = useState('Your Text Here');
@@ -156,9 +160,9 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
   }, [fabricCanvas, stateManager.hasAutoSave]);
 
   const loadTemplate = (canvas: Canvas, view: ViewMode) => {
-    const existingTemplate = canvas.getObjects().find(obj => (obj as any).id === 'template');
+    const existingTemplate = fabricCanvas.getObjects().find(obj => (obj as FabricObjectWithId).id === 'template');
     if (existingTemplate) {
-      canvas.remove(existingTemplate);
+      fabricCanvas.remove(existingTemplate);
     }
 
     const template = new Rect({
@@ -173,13 +177,13 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
       evented: false
     });
 
-    (template as any).id = 'template';
-    canvas.add(template);
-    canvas.sendObjectToBack(template);
+    (template as FabricObjectWithId).id = 'template';
+    fabricCanvas.add(template);
+    fabricCanvas.sendObjectToBack(template);
   };
 
   const addPrintAreaGuide = (canvas: Canvas, view: ViewMode) => {
-    const existingPrintArea = canvas.getObjects().find(obj => (obj as any).id === 'printArea');
+    const existingPrintArea = canvas.getObjects().find(obj => (obj as FabricObjectWithId).id === 'printArea');
     if (existingPrintArea) {
       canvas.remove(existingPrintArea);
     }
@@ -197,7 +201,7 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
       evented: false
     });
 
-    (printArea as any).id = 'printArea';
+    (printArea as FabricObjectWithId).id = 'printArea';
     canvas.add(printArea);
     canvas.renderAll();
   };
@@ -308,7 +312,7 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
   const exportDesign = () => {
     if (!fabricCanvas || !onExport) return;
     
-    const printArea = fabricCanvas.getObjects().find(obj => (obj as any).id === 'printArea');
+    const printArea = fabricCanvas.getObjects().find(obj => (obj as FabricObjectWithId).id === 'printArea');
     if (printArea) {
       printArea.visible = false;
     }

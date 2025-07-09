@@ -42,7 +42,7 @@ export default defineConfig(({ mode }) => ({
           
           // Application chunks
           'canvas-editor': [
-            './src/components/canvas/VisualCanvasEditor',
+            './src/components/canvas/VisualCanvasEditorPrintifyStyle',
             './src/hooks/useCanvasOperations',
             './src/hooks/useCanvasPersistence',
             './src/hooks/useMobileCanvas',

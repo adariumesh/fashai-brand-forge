@@ -29,7 +29,7 @@ interface WorkflowStep {
     title?: string
     suggested_placements?: string[]
     mockups?: Array<{ url: string; product: string }>
-    [key: string]: any
+    [key: string]: unknown
   }
   error?: string
   details?: Record<string, unknown>

@@ -42,13 +42,13 @@ interface PublishedDesign {
     id: string;
     prompt: string;
     asset_url: string;
-    design_metadata: any;
+    design_metadata: Record<string, unknown>;
   };
   creator: {
     id: string;
     email: string;
   };
-  mockup_urls: any;
+  mockup_urls: Record<string, unknown>;
   available_products: string[];
   rating: {
     average: number;
@@ -92,7 +92,7 @@ const Storefront = () => {
   useEffect(() => {
     fetchDesigns();
     fetchFeaturedDesigns();
-  }, [selectedCategory, sortBy, currentPage, priceRange]);
+  }, [selectedCategory, sortBy, currentPage, priceRange, fetchDesigns]);
 
   const fetchDesigns = async () => {
     try {

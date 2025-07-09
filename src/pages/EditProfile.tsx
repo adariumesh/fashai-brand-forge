@@ -62,7 +62,7 @@ interface ProfileData {
     show_followers: boolean;
     allow_messages: boolean;
   };
-  social_links: any;
+  social_links: Record<string, string>;
   profile_completion_score: number;
 }
 
@@ -103,7 +103,7 @@ export const EditProfile: React.FC = () => {
     if (user) {
       loadProfile();
     }
-  }, [user]);
+  }, [user, loadProfile]);
 
   useEffect(() => {
     if (formData.username && formData.username !== profileData?.username) {
@@ -112,7 +112,7 @@ export const EditProfile: React.FC = () => {
       }, 500);
       return () => clearTimeout(timer);
     }
-  }, [formData.username]);
+  }, [formData.username, checkUsernameAvailability, profileData?.username]);
 
   const loadProfile = async () => {
     if (!user) return;
@@ -182,7 +182,7 @@ export const EditProfile: React.FC = () => {
     }
   };
 
-  const handleInputChange = (field: string, value: any) => {
+  const handleInputChange = (field: string, value: unknown) => {
     setFormData(prev => ({
       ...prev,
       [field]: value

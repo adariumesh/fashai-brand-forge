@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { SocialSharePanel } from './SocialSharePanel';
 import { Share2 } from 'lucide-react';
+import { ShareData } from './QuickShare';
 
 interface ShareButtonProps {
   designUrl: string;
@@ -17,7 +18,7 @@ interface ShareButtonProps {
   variant?: 'default' | 'outline' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
   showText?: boolean;
-  onShare?: (platform: string, shareData: any) => void;
+  onShare?: (platform: string, shareData: ShareData) => void;
 }
 
 export const ShareButton: React.FC<ShareButtonProps> = ({
@@ -31,7 +32,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
 
-  const handleShare = (platform: string, shareData: any) => {
+  const handleShare = (platform: string, shareData: ShareData) => {
     if (onShare) {
       onShare(platform, shareData);
     }

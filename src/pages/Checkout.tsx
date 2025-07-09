@@ -1,122 +1,279 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
-import { Header } from '@/components/layout/Header';
+import { useState, useEffect, useMemo } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth.tsx';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
+import { ArrowLeft, CreditCard, Truck, Shield } from 'lucide-react';
+import { apiClient, CachedProduct } from '@/lib/api';
+import { MobilePayment, PaymentData } from '@/components/mobile/MobilePayment';
+import { StickyPurchaseButton } from '@/components/mobile/StickyPurchaseButton';
+import { AddressAutocomplete } from '@/components/checkout/AddressAutocomplete';
+import { Header } from '@/components/layout/Header';
+import { supabase } from '@/integrations/supabase/client';
+import { PrintifyProduct } from '@/components/catalog/ProductCatalog';
+
+interface CheckoutFormState {
+  email: string;
+  firstName: string;
+  lastName: string;
+  address: string;
+  city: string;
+  zipCode: string;
+  country: string;
+  state?: string;
+}
+
+interface CheckoutData {
+  assetUrl?: string;
+  prompt?: string;
+  designId?: string;
+  selectedProduct?: PrintifyProduct;
+  selectedVariant?: PrintifyProduct['variants'][number];
+  quantity?: number;
+  unitPrice?: number;
+}
 
 const Checkout = () => {
-  const [cart, setCart] = useState([]);
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [customerInfo, setCustomerInfo] = useState({
-    firstName: '', lastName: '', email: '', phone: ''
-  });
-  const [shippingAddress, setShippingAddress] = useState({
-    address1: '', city: '', region: '', zip: '', country: 'US'
+  const [productLoading, setProductLoading] = useState(true);
+  const [showPayment, setShowPayment] = useState(false);
+  const [formData, setFormData] = useState<CheckoutFormState>({
+    email: '',
+    firstName: '',
+    lastName: '',
+    address: '',
+    city: '',
+    zipCode: '',
+    country: 'US',
+    state: ''
   });
 
-  const { toast } = useToast();
+  const location = useLocation();
   const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const checkoutInfo: CheckoutData = useMemo(() => location.state || {}, [location.state]);
+
+  const unitPrice = checkoutInfo.unitPrice || checkoutInfo.selectedVariant?.price || checkoutInfo.selectedProduct?.base_price || 19.99;
+  const quantity = checkoutInfo.quantity || 1;
+  const subtotal = unitPrice * quantity;
+  const shipping = 4.99;
+  const total = subtotal + shipping;
 
   useEffect(() => {
-    fetchCart();
-  }, []);
+    if (!checkoutInfo.assetUrl && !checkoutInfo.prompt) {
+      toast({ title: "Your cart is empty", description: "Redirecting you to create a design.", variant: "destructive" });
+      navigate('/');
+    }
+  }, [checkoutInfo, navigate, toast]);
 
-  const fetchCart = async () => {
-    const { data } = await supabase.functions.invoke('storefront-api/cart');
-    setCart(data?.cart_items || []);
+  useEffect(() => {
+    if (user) {
+      setFormData(prev => ({ ...prev, email: user.email || '' }));
+      // In a real app, we'd fetch the user's saved address from their profile
+    }
+  }, [user]);
+
+  const handleInputChange = (field: keyof CheckoutFormState, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handlePayment = async () => {
+  const handleAddressSelect = (address: { address1: string; city: string; state: string; zipCode: string; country: string; }) => {
+    setFormData(prev => ({ ...prev, address: address.address1, city: address.city, state: address.state, zipCode: address.zipCode, country: address.country }));
+  };
+
+  const validateForm = (): boolean => {
+    const requiredFields: (keyof CheckoutFormState)[] = ['email', 'firstName', 'lastName', 'address', 'city', 'zipCode', 'country'];
+    const missing = requiredFields.filter(field => !formData[field]);
+    
+    if (missing.length > 0) {
+      toast({ title: "Please fill in all required fields", description: `Missing: ${missing.join(', ')}`, variant: "destructive" });
+      return false;
+    }
+
+    const emailRegex = /^[^@]+@[^@]+\.[^@]+$/;
+    if (!emailRegex.test(formData.email)) {
+      toast({ title: "Invalid email address", description: "Please enter a valid email address", variant: "destructive" });
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleProceedToPayment = () => {
+    if (validateForm()) {
+      setShowPayment(true);
+    }
+  };
+
+  const handlePaymentSuccess = async (paymentData: PaymentData) => {
     setLoading(true);
     try {
-      const total = cart.reduce((sum, item) => sum + item.total_price, 0);
-      
-      // Create payment intent
-      const { data: paymentData } = await supabase.functions.invoke('stripe-payment', {
-        body: {
-          type: 'create_payment_intent',
-          data: { amount: total, metadata: { source: 'storefront_checkout' } }
+      const orderPayload = {
+        designId: checkoutInfo.designId,
+        productSelection: {
+          productId: checkoutInfo.selectedProduct?.id,
+          variants: [{
+            size: checkoutInfo.selectedVariant?.options?.size || 'M',
+            color: checkoutInfo.selectedVariant?.options?.color || 'White',
+            quantity: quantity
+          }]
+        },
+        customerInfo: { ...formData },
+        shippingAddress: { ...formData },
+        paymentInfo: {
+          ...paymentData,
+          totalAmount: total,
         }
+      };
+
+      // In a real scenario, this would call a robust order creation function.
+      // For now, we navigate to confirmation with the complete order data.
+      navigate('/order-confirmation', { 
+        state: { 
+          orderData: {
+            id: paymentData.paypalOrderId || paymentData.stripePaymentIntentId || `ord_${Date.now()}`,
+            designData: { assetUrl: checkoutInfo.assetUrl, prompt: checkoutInfo.prompt },
+            customerInfo: formData,
+            orderStatus: 'processing',
+            total: total,
+            estimatedDelivery: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+          },
+          isGuest: !user
+        } 
       });
 
-      // Simulate payment completion (integrate Stripe Elements in production)
-      const { data: orderData } = await supabase.functions.invoke('stripe-payment', {
-        body: {
-          type: 'process_cart_checkout',
-          data: {
-            payment_intent_id: paymentData.payment_intent_id,
-            customer_info: customerInfo,
-            shipping_address: shippingAddress
-          }
-        }
-      });
-
-      toast({ title: "Order Placed!", description: "Your order has been placed successfully." });
-      navigate('/library');
     } catch (error) {
-      toast({ title: "Payment Error", description: "Payment failed. Please try again.", variant: "destructive" });
+      console.error('Order placement failed:', error);
+      toast({ title: "Order failed", description: "Please try again or contact support.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
 
-  const total = cart.reduce((sum, item) => sum + item.total_price, 0);
+  const handlePaymentError = (error: string) => {
+    toast({ title: "Payment failed", description: error, variant: "destructive" });
+  };
 
   return (
-    <div className="min-h-screen marble-gradient divine-pattern">
-      <Header user={null} />
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
-        <h1 className="text-3xl font-bold mb-8">Checkout</h1>
-        
-        <div className="grid md:grid-cols-2 gap-8">
-          <Card>
-            <CardHeader><CardTitle>Shipping Information</CardTitle></CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <Input placeholder="First Name" value={customerInfo.firstName} 
-                  onChange={(e) => setCustomerInfo({...customerInfo, firstName: e.target.value})} />
-                <Input placeholder="Last Name" value={customerInfo.lastName}
-                  onChange={(e) => setCustomerInfo({...customerInfo, lastName: e.target.value})} />
-              </div>
-              <Input placeholder="Email" value={customerInfo.email}
-                onChange={(e) => setCustomerInfo({...customerInfo, email: e.target.value})} />
-              <Input placeholder="Address" value={shippingAddress.address1}
-                onChange={(e) => setShippingAddress({...shippingAddress, address1: e.target.value})} />
-              <div className="grid grid-cols-3 gap-4">
-                <Input placeholder="City" value={shippingAddress.city}
-                  onChange={(e) => setShippingAddress({...shippingAddress, city: e.target.value})} />
-                <Input placeholder="State" value={shippingAddress.region}
-                  onChange={(e) => setShippingAddress({...shippingAddress, region: e.target.value})} />
-                <Input placeholder="ZIP" value={shippingAddress.zip}
-                  onChange={(e) => setShippingAddress({...shippingAddress, zip: e.target.value})} />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader><CardTitle>Order Summary</CardTitle></CardHeader>
-            <CardContent>
-              {cart.map((item, i) => (
-                <div key={i} className="flex justify-between py-2">
-                  <span>{item.published_design?.title}</span>
-                  <span>${item.total_price}</span>
-                </div>
-              ))}
-              <div className="border-t pt-4 mt-4">
-                <div className="flex justify-between font-bold">
-                  <span>Total: ${total.toFixed(2)}</span>
-                </div>
-              </div>
-              <Button onClick={handlePayment} disabled={loading} className="w-full mt-4">
-                {loading ? 'Processing...' : 'Place Order'}
-              </Button>
-            </CardContent>
-          </Card>
+    <div className="min-h-screen marble-texture divine-pattern">
+      <Header user={user} />
+      <div className="container mx-auto px-4 py-6 max-w-2xl">
+        <div className="text-center mb-6">
+            <h1 className="text-3xl font-bold text-promptheos-charcoal">Checkout</h1>
         </div>
+
+        {/* Order Summary Preview */}
+        <Card className="mb-6 border-promptheos-gold/20">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-4">
+                <div className="w-16 h-16 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
+                  <img 
+                    src={checkoutInfo.assetUrl} 
+                    alt="Your design"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-medium text-promptheos-charcoal truncate">
+                    {checkoutInfo.selectedProduct?.title || 'Custom AI T-Shirt'}
+                  </h3>
+                  <p className="text-sm text-promptheos-muted-blue truncate">
+                    {checkoutInfo.prompt || 'Your unique design'}
+                  </p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <Badge variant="outline" className="text-xs">
+                      {checkoutInfo.selectedVariant?.options?.size || 'M'} / {checkoutInfo.selectedVariant?.options?.color || 'White'}
+                    </Badge>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-semibold text-promptheos-charcoal">
+                    ${unitPrice.toFixed(2)}
+                  </div>
+                  <div className="text-xs text-promptheos-muted-blue">
+                    Qty: {quantity}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+        </Card>
+
+        {!showPayment ? (
+          <>
+            <Card className="mb-6 border-promptheos-gold/20">
+              <CardHeader className="pb-4">
+                <CardTitle className="flex items-center gap-2 text-promptheos-charcoal">
+                  <Truck className="w-5 h-5 text-promptheos-gold" />
+                  Shipping Information
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email Address *</Label>
+                  <Input id="email" type="email" placeholder="your@email.com" value={formData.email} onChange={(e) => handleInputChange('email', e.target.value)} className="bg-white" />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="firstName">First Name *</Label>
+                    <Input id="firstName" placeholder="John" value={formData.firstName} onChange={(e) => handleInputChange('firstName', e.target.value)} className="bg-white" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="lastName">Last Name *</Label>
+                    <Input id="lastName" placeholder="Doe" value={formData.lastName} onChange={(e) => handleInputChange('lastName', e.target.value)} className="bg-white" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="address">Street Address *</Label>
+                  <AddressAutocomplete onAddressSelect={handleAddressSelect} initialValue={formData.address} />
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="city">City *</Label>
+                    <Input id="city" placeholder="New York" value={formData.city} onChange={(e) => handleInputChange('city', e.target.value)} className="bg-white" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="state">State</Label>
+                    <Input id="state" placeholder="NY" value={formData.state || ''} onChange={(e) => handleInputChange('state', e.target.value)} className="bg-white" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="zipCode">ZIP *</Label>
+                    <Input id="zipCode" placeholder="10001" value={formData.zipCode} onChange={(e) => handleInputChange('zipCode', e.target.value)} className="bg-white" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <div className="flex items-center gap-2 mb-6 p-3 bg-green-50 border border-green-200 rounded-lg">
+              <Shield className="w-4 h-4 text-green-600 flex-shrink-0" />
+              <p className="text-sm text-green-700">Secure checkout • No account required • Ships in 3-5 business days</p>
+            </div>
+
+            <Button onClick={handleProceedToPayment} disabled={loading} size="lg" className="w-full gold-gradient text-promptheos-charcoal font-semibold py-4 text-lg">
+              {loading ? 'Processing...' : `Continue to Payment - $${total.toFixed(2)}`}
+            </Button>
+          </>
+        ) : (
+          <MobilePayment
+            amount={total}
+            onPaymentSuccess={handlePaymentSuccess}
+            onPaymentError={handlePaymentError}
+            disabled={loading}
+            orderData={{
+              designId: checkoutInfo.designId,
+              productId: checkoutInfo.selectedProduct?.id,
+              userId: user?.id || 'guest',
+              customerInfo: formData
+            }}
+          />
+        )}
       </div>
+      {!showPayment && <StickyPurchaseButton price={total} onPurchase={handleProceedToPayment} disabled={loading} loading={loading} />}
     </div>
   );
 };

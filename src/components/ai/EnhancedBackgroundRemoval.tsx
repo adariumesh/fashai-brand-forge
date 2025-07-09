@@ -21,7 +21,7 @@ import {
 
 interface EnhancedBackgroundRemovalProps {
   imageUrl: string;
-  onProcessed?: (processedImageUrl: string, metadata?: any) => void;
+  onProcessed?: (processedImageUrl: string, metadata?: ProcessingResult['metadata']) => void;
   showAdvancedOptions?: boolean;
 }
 
@@ -31,6 +31,12 @@ interface ProcessingOptions {
   cropToContent: boolean;
   minDPI: number;
   validateFirst: boolean;
+}
+
+interface ValidationResult { 
+  isValid: boolean; 
+  issues: string[]; 
+  recommendations: string[]; 
 }
 
 interface ProcessingResult {
@@ -62,7 +68,7 @@ export const EnhancedBackgroundRemoval: React.FC<EnhancedBackgroundRemovalProps>
   const [processing, setProcessing] = useState(false);
   const [result, setResult] = useState<ProcessingResult | null>(null);
   const [progress, setProgress] = useState(0);
-  const [validationResult, setValidationResult] = useState<any>(null);
+  const [validationResult, setValidationResult] = useState<ValidationResult | null>(null);
   const [options, setOptions] = useState<ProcessingOptions>({
     optimizeForPrint: true,
     enhanceEdges: true,
@@ -125,7 +131,7 @@ export const EnhancedBackgroundRemoval: React.FC<EnhancedBackgroundRemovalProps>
         description: `Background removed using ${data.result.service} in ${data.result.totalTime}ms`,
       });
 
-    } catch (error: any) {
+    } catch (error: Error) {
       console.error('Background removal failed:', error);
       
       toast({

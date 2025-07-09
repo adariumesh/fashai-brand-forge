@@ -1,5 +1,5 @@
 import React from 'react';
-import { Canvas, Rect, Circle, Triangle, Path } from 'fabric';
+import { Canvas, Rect, Circle, Triangle, Path, Object as FabricObject } from 'fabric';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
@@ -9,8 +9,8 @@ import { Square, Circle as CircleIcon, Triangle as TriangleIcon, PenTool, Palett
 
 interface VectorShapeToolsProps {
   canvas: Canvas | null;
-  selectedObject: any;
-  onShapeCreate: (shape: any) => void;
+  selectedObject: FabricObject | null;
+  onShapeCreate: (shape: FabricObject) => void;
 }
 
 export const VectorShapeTools: React.FC<VectorShapeToolsProps> = ({
@@ -123,7 +123,7 @@ export const VectorShapeTools: React.FC<VectorShapeToolsProps> = ({
     }
   }, [selectedObject, canvas]);
 
-  const updateSelectedObject = (property: string, value: any) => {
+  const updateSelectedObject = (property: string, value: unknown) => {
     if (selectedObject && canvas) {
       selectedObject.set(property, value);
       canvas.renderAll();

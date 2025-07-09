@@ -3,11 +3,17 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertTriangle, RefreshCw, Upload } from 'lucide-react';
 
+declare global {
+  interface Window {
+    fabric?: any; // Fabric.js global object
+  }
+}
+
 interface Props {
   children: ReactNode;
   fallbackComponent?: ReactNode;
   onError?: (error: Error, errorInfo: ErrorInfo) => void;
-  resetOnPropsChange?: any[];
+  resetOnPropsChange?: unknown[];
 }
 
 interface State {
@@ -209,7 +215,7 @@ export const FabricCanvasErrorBoundary: React.FC<{ children: ReactNode }> = ({ c
       console.error('Fabric.js Canvas Error:', {
         message: error.message,
         stack: error.stack,
-        fabricVersion: typeof window !== 'undefined' && (window as any).fabric?.version
+        fabricVersion: typeof window !== 'undefined' && window.fabric?.version
       });
     }}
     fallbackComponent={

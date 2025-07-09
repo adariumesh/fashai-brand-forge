@@ -24,8 +24,16 @@ export interface MultiModalResponse {
   processing_info: {
     ai_service: string;
     processing_time_ms: number;
-    image_analysis_results?: any[];
+    image_analysis_results?: ImageAnalysisResult[];
   };
+}
+
+interface ImageAnalysisResult {
+  filename: string;
+  detected_elements: string[];
+  style_hints: string[];
+  dominant_colors: string[];
+  composition: string;
 }
 
 class MultiModalAIService {

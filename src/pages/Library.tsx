@@ -50,7 +50,7 @@ const Library = () => {
     if (user) {
       fetchDesigns();
     }
-  }, [user]);
+  }, [user, fetchDesigns]);
 
   const fetchDesigns = async () => {
     if (!user) return;

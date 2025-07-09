@@ -1,6 +1,6 @@
 
 import { useState, useCallback, useEffect } from 'react';
-import { Canvas } from 'fabric';
+import { Canvas, Object as FabricObject } from 'fabric';
 
 export interface AlignmentGuide {
   type: 'horizontal' | 'vertical' | 'center';
@@ -12,7 +12,7 @@ export const useAISmartAlignment = (canvas: Canvas | null) => {
   const [guides, setGuides] = useState<AlignmentGuide[]>([]);
   const [isEnabled, setIsEnabled] = useState(true);
 
-  const showAlignmentGuides = useCallback((activeObject: any) => {
+  const showAlignmentGuides = useCallback((activeObject: FabricObject) => {
     if (!canvas || !activeObject || !isEnabled) {
       setGuides([]);
       return;
@@ -34,7 +34,7 @@ export const useAISmartAlignment = (canvas: Canvas | null) => {
     setGuides([]);
   }, []);
 
-  const snapToAlignment = useCallback((object: any, threshold: number = 10) => {
+  const snapToAlignment = useCallback((object: FabricObject, threshold: number = 10) => {
     if (!canvas || !object || !isEnabled) return false;
 
     // Simplified snap logic

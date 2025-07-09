@@ -2,7 +2,7 @@ interface ABTestVariant {
   id: string;
   name: string;
   weight: number; // 0-100 percentage
-  config: Record<string, any>;
+  config: Record<string, unknown>;
 }
 
 interface ABTest {
@@ -21,7 +21,7 @@ interface ABTestResult {
   userId: string;
   event: string;
   value?: number;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   timestamp: number;
 }
 
@@ -84,7 +84,7 @@ class ABTestingFramework {
   }
 
   // Track conversion event
-  public trackConversion(testId: string, userId: string, event: string, value?: number, metadata?: Record<string, any>): void {
+  public trackConversion(testId: string, userId: string, event: string, value?: number, metadata?: Record<string, unknown>): void {
     const userKey = `${testId}:${userId}`;
     const variantId = this.userVariants.get(userKey);
     
@@ -105,13 +105,13 @@ class ABTestingFramework {
   }
 
   // Get test results and statistics
-  public getTestResults(testId: string): Record<string, any> {
+  public getTestResults(testId: string): Record<string, unknown> {
     const testResults = this.results.filter(r => r.testId === testId);
     const test = this.tests.get(testId);
     
     if (!test) return {};
 
-    const stats: Record<string, any> = {};
+    const stats: Record<string, unknown> = {};
 
     for (const variant of test.variants) {
       const variantResults = testResults.filter(r => r.variantId === variant.id);
@@ -255,8 +255,8 @@ function getUserId(): string {
 }
 
 // Export results for analytics
-export const exportABTestResults = (): Record<string, any> => {
-  const results: Record<string, any> = {};
+export const exportABTestResults = (): Record<string, unknown> => {
+  const results: Record<string, unknown> = {};
   
   for (const [testId] of abTesting['tests']) {
     results[testId] = abTesting.getTestResults(testId);

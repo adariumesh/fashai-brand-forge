@@ -21,7 +21,14 @@ import {
 interface HealthStatus {
   status: string
   services: Record<string, { status: string; message?: string }>
-  summary: any
+  summary: HealthSummary
+}
+
+interface HealthSummary {
+  ai_services?: { enabled: number; preferred?: string; };
+  mockup_services?: { enabled: number; };
+  storage?: { configured: boolean; };
+  printify?: { isValid: boolean; status: string; message: string; };
 }
 
 const DevTesting = () => {

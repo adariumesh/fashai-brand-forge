@@ -48,7 +48,7 @@ const Place = () => {
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<PrintifyProduct[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<PrintifyProduct | null>(null);
-  const [selectedVariant, setSelectedVariant] = useState<any>(null);
+  const [selectedVariant, setSelectedVariant] = useState<PrintifyProduct['variants'][number] | null>(null);
   const [selectedPlacements, setSelectedPlacements] = useState<string[]>(['front']);
   const [mockups, setMockups] = useState<ProductMockup[]>([]);
   const [generatingMockups, setGeneratingMockups] = useState(false);
@@ -86,7 +86,7 @@ const Place = () => {
     } else {
       fetchProducts();
     }
-  }, [assetUrl, navigate]);
+  }, [assetUrl, navigate, fetchProducts]);
 
   const fetchProducts = async () => {
     try {
@@ -311,7 +311,7 @@ const Place = () => {
             </div>
           </div>
 
-          <Tabs value={orderStep} onValueChange={(value) => setOrderStep(value as any)}>
+          <Tabs value={orderStep} onValueChange={(value) => setOrderStep(value as OrderStep)}>
             {/* Product Selection */}
             <TabsContent value="select" className="space-y-6">
               <Card className="marble-texture border-promptheos-gold/20">

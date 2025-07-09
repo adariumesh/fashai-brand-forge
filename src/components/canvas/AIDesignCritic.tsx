@@ -2,10 +2,11 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertTriangle } from 'lucide-react';
+import { Canvas } from 'fabric';
 
 interface AIDesignCriticProps {
-  canvas: any;
-  onSuggestionApply: (suggestion: any) => void;
+  canvas: Canvas | null;
+  onSuggestionApply: (suggestion: number) => void;
 }
 
 export const AIDesignCritic: React.FC<AIDesignCriticProps> = ({ canvas, onSuggestionApply }) => {

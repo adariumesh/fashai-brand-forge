@@ -1,7 +1,7 @@
 # PayPal Integration Setup Guide
 
 ## Overview
-This guide walks you through setting up PayPal payment integration for Fashai Brand Forge, enabling immediate revenue generation from your AI-powered creative marketplace.
+This guide walks you through setting up PayPal payment integration for Fashai Brand Forge. Note that PayPal is now an optional payment gateway, depending on the `VITE_ACTIVE_PAYMENT_GATEWAY` environment variable. If you intend to use Stripe, you can skip this guide.
 
 ## Prerequisites
 - PayPal Business Account (or Personal account for testing)
@@ -35,9 +35,6 @@ Add these variables to your `.env.local` file:
 ```env
 # PayPal Configuration
 VITE_PAYPAL_CLIENT_ID=your_sandbox_client_id
-VITE_PAYPAL_CLIENT_SECRET=your_sandbox_client_secret
-VITE_PAYPAL_ENVIRONMENT=sandbox
-VITE_PAYPAL_WEBHOOK_SECRET=your_webhook_secret
 ```
 
 ### 2.2 Production Environment Variables
@@ -254,6 +251,8 @@ Track these KPIs to measure success:
 ```bash
 # Install dependencies
 npm install
+
+# Set VITE_ACTIVE_PAYMENT_GATEWAY=paypal in your .env.local file
 
 # Start development server
 npm run dev

@@ -2,9 +2,10 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Grid } from 'lucide-react';
+import { Canvas } from 'fabric';
 
 interface AISmartAlignmentProps {
-  canvas: any;
+  canvas: Canvas | null;
   enabled: boolean;
   onToggle: (enabled: boolean) => void;
 }

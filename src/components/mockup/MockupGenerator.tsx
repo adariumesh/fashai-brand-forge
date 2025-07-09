@@ -27,7 +27,7 @@ export const MockupGenerator = ({
 
   useEffect(() => {
     generateMockup();
-  }, [designUrl, productImage, designScale, designRotation]);
+  }, [designUrl, productImage, designScale, designRotation, generateMockup]);
 
   const generateMockup = async () => {
     if (!canvasRef.current || !designUrl || !productImage) return;

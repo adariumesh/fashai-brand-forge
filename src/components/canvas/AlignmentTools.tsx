@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Canvas, Line, Group } from 'fabric';
+import { Canvas, Line, Group, Object as FabricObject } from 'fabric';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -20,8 +20,16 @@ import {
 
 interface AlignmentToolsProps {
   canvas: Canvas | null;
-  selectedObject: any;
-  selectedObjects: any[];
+  selectedObject: FabricObject | null;
+  selectedObjects: FabricObject[];
+}
+
+interface GridGroup extends Group {
+  isGrid?: boolean;
+}
+
+interface GridObject extends FabricObject {
+  isGrid?: boolean;
 }
 
 export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
@@ -145,12 +153,12 @@ export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
     canvas.renderAll();
   };
 
-  const getBounds = (objects: any[]) => {
+  const getBounds = (objects: FabricObject[]) => {
     const positions = objects.map(obj => ({
       left: obj.left,
       top: obj.top,
-      right: obj.left + obj.width,
-      bottom: obj.top + obj.height
+      right: (obj.left || 0) + (obj.width || 0),
+      bottom: (obj.top || 0) + (obj.height || 0)
     }));
     
     return {
@@ -176,7 +184,7 @@ export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
     } else {
       // Remove grid from canvas
       const objects = canvas.getObjects();
-      const gridObj = objects.find(obj => (obj as any).isGrid);
+      const gridObj = objects.find(obj => (obj as GridObject).isGrid);
       if (gridObj) {
         canvas.remove(gridObj);
       }
@@ -191,7 +199,7 @@ export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
       excludeFromExport: true
     });
     
-    (grid as any).isGrid = true;
+    (grid as GridGroup).isGrid = true;
     
     // Create vertical lines
     for (let i = 0; i <= width; i += size) {

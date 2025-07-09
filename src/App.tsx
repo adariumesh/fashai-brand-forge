@@ -1,17 +1,17 @@
-
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import React from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as SonnerComponent } from "@/components/ui/sonner";
 import { PayPalScriptProvider } from "@paypal/react-paypal-js";
+// import { Elements as StripeElements } from "@stripe/react-stripe-js";
+// import { loadStripe } from "@stripe/stripe-js";
+
+// Import all pages
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Design from "./pages/Design";
-// Removed intermediate pages for 60-second flow:
-// import Review from "./pages/Review";
-// import Placement from "./pages/Placement"; 
-// import Mockup from "./pages/Mockup";
 import Catalog from "./pages/Catalog";
 import Refine from "./pages/Refine";
 import Place from "./pages/Place";
@@ -23,11 +23,14 @@ import OrderConfirmation from "./pages/OrderConfirmation";
 import NotFound from "./pages/NotFound";
 import DevTesting from "./pages/DevTesting";
 import AdminDashboard from "./pages/AdminDashboard";
-import CreatorDashboard from "./pages/CreatorDashboard";
-import UserProfile from "./pages/UserProfile";
-import EditProfile from "./pages/EditProfile";
+import { CreatorDashboard } from "./pages/CreatorDashboard";
+import { UserProfile } from "./pages/UserProfile";
+import { EditProfile } from "./pages/EditProfile";
 
 const queryClient = new QueryClient();
+
+// Determine active payment gateway
+const activePaymentGateway = import.meta.env.VITE_ACTIVE_PAYMENT_GATEWAY || "paypal"; // Default to PayPal
 
 // PayPal configuration
 const paypalOptions = {
@@ -40,28 +43,62 @@ const paypalOptions = {
   "data-sdk-integration-source": "button-factory"
 };
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <PayPalScriptProvider options={paypalOptions}>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
+// Stripe configuration (placeholder for now)
+// const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || "");
+
+function App() {
+  const CommonProviders = ({ children }) => (
+    <TooltipProvider>
+      <Toaster />
+          <SonnerComponent />
+      <BrowserRouter>
+        {children}
+      </BrowserRouter>
+    </TooltipProvider>
+  );
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      {activePaymentGateway === "paypal" && (
+        <PayPalScriptProvider options={paypalOptions}>
+          <CommonProviders>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/design" element={<Design />} />
+              <Route path="/catalog" element={<Catalog />} />
+              <Route path="/refine" element={<Refine />} />
+              <Route path="/place" element={<Place />} />
+              <Route path="/library" element={<Library />} />
+              <Route path="/storefront" element={<Storefront />} />
+              <Route path="/checkout" element={<Checkout />} />
+              <Route path="/guest-checkout" element={<GuestCheckout />} />
+              <Route path="/order-confirmation" element={<OrderConfirmation />} />
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/creator" element={<CreatorDashboard />} />
+              <Route path="/profile/:username" element={<UserProfile />} />
+              <Route path="/profile/edit" element={<EditProfile />} />
+              <Route path="/dev-testing" element={<DevTesting />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </CommonProviders>
+        </PayPalScriptProvider>
+      )}
+
+      {activePaymentGateway === "stripe" && (
+        // StripeElementsProvider would wrap CommonProviders here
+        <CommonProviders>
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/design" element={<Design />} />
             <Route path="/catalog" element={<Catalog />} />
             <Route path="/refine" element={<Refine />} />
-            {/* Removed intermediate pages for 60-second flow: */}
-            {/* <Route path="/review" element={<Review />} /> */}
-            {/* <Route path="/placement" element={<Placement />} /> */}
-            {/* <Route path="/mockup" element={<Mockup />} /> */}
             <Route path="/place" element={<Place />} />
             <Route path="/library" element={<Library />} />
             <Route path="/storefront" element={<Storefront />} />
             <Route path="/checkout" element={<Checkout />} />
-            <Route path="/checkout/guest" element={<GuestCheckout />} />
+            <Route path="/guest-checkout" element={<GuestCheckout />} />
             <Route path="/order-confirmation" element={<OrderConfirmation />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/creator" element={<CreatorDashboard />} />
@@ -70,10 +107,35 @@ const App = () => (
             <Route path="/dev-testing" element={<DevTesting />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
-    </PayPalScriptProvider>
-  </QueryClientProvider>
-);
+        </CommonProviders>
+      )}
+
+      {/* Fallback if no payment gateway is active or configured */}
+      {activePaymentGateway !== "paypal" && activePaymentGateway !== "stripe" && (
+        <CommonProviders>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/design" element={<Design />} />
+            <Route path="/catalog" element={<Catalog />} />
+            <Route path="/refine" element={<Refine />} />
+            <Route path="/place" element={<Place />} />
+            <Route path="/library" element={<Library />} />
+            <Route path="/storefront" element={<Storefront />} />
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/guest-checkout" element={<GuestCheckout />} />
+            <Route path="/order-confirmation" element={<OrderConfirmation />} />
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/creator" element={<CreatorDashboard />} />
+            <Route path="/profile/:username" element={<UserProfile />} />
+            <Route path="/profile/edit" element={<EditProfile />} />
+            <Route path="/dev-testing" element={<DevTesting />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </CommonProviders>
+      )}
+    </QueryClientProvider>
+  );
+}
 
 export default App;

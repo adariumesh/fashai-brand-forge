@@ -74,7 +74,7 @@ const Catalog = () => {
 
   useEffect(() => {
     filterProducts();
-  }, [products, selectedCategory, searchQuery]);
+  }, [products, selectedCategory, searchQuery, filterProducts]);
 
   const fetchProducts = async () => {
     try {

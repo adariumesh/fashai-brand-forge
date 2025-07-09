@@ -5,7 +5,7 @@ export interface SpeechCommand {
   patterns: RegExp[];
   description: string;
   category: 'text' | 'style' | 'color' | 'layout' | 'shape' | 'action';
-  action: (canvas: fabric.Canvas, matches: RegExpMatchArray, context?: any) => void;
+  action: (canvas: fabric.Canvas, matches: RegExpMatchArray, context: VoiceCommandContext) => void; // Updated signature
   examples: string[];
 }
 
@@ -24,17 +24,25 @@ export interface VoiceCommandContext {
 }
 
 export class SpeechCommandsEngine {
-  private recognition: any = null;
+  private recognition: SpeechRecognition | null = null;
   private isListening: boolean = false;
   private commands: SpeechCommand[] = [];
   private context: VoiceCommandContext = {};
+  private canvas: fabric.Canvas | null = null; // Store canvas instance
   private onCommandExecuted?: (command: string, success: boolean) => void;
   private onListeningStateChanged?: (isListening: boolean) => void;
   private onSpeechResult?: (text: string, isFinal: boolean) => void;
 
-  constructor() {
+  constructor(canvas?: fabric.Canvas) {
+    if (canvas) {
+      this.canvas = canvas;
+    }
     this.initializeSpeechRecognition();
     this.initializeCommands();
+  }
+
+  setCanvas(canvas: fabric.Canvas): void {
+    this.canvas = canvas;
   }
 
   /**
@@ -335,12 +343,18 @@ export class SpeechCommandsEngine {
   private processCommand(text: string): void {
     const normalizedText = text.toLowerCase().trim();
     
+    if (!this.canvas) {
+      console.warn('Canvas not set for SpeechCommandsEngine. Commands cannot be executed.');
+      this.onCommandExecuted?.(text, false);
+      return;
+    }
+
     for (const command of this.commands) {
       for (const pattern of command.patterns) {
         const match = normalizedText.match(pattern);
         if (match) {
           try {
-            command.action(this.context.selectedObject as any, match, this.context);
+            command.action(this.canvas, match, this.context); // Pass this.canvas
             this.onCommandExecuted?.(text, true);
             return;
           } catch (error) {
@@ -357,7 +371,7 @@ export class SpeechCommandsEngine {
   }
 
   // Command implementations
-  private addText(canvas: fabric.Canvas, matches: RegExpMatchArray): void {
+  private addText(canvas: fabric.Canvas, matches: RegExpMatchArray, context: VoiceCommandContext): void {
     const text = matches[1] || 'New Text';
     const textObject = new fabric.Text(text, {
       left: 100,
@@ -369,11 +383,11 @@ export class SpeechCommandsEngine {
 
     canvas.add(textObject);
     canvas.setActiveObject(textObject);
-    this.context.lastCreatedObject = textObject;
+    context.lastCreatedObject = textObject;
     canvas.renderAll();
   }
 
-  private changeColor(canvas: fabric.Canvas, matches: RegExpMatchArray): void {
+  private changeColor(canvas: fabric.Canvas, matches: RegExpMatchArray, context: VoiceCommandContext): void {
     const activeObject = canvas.getActiveObject();
     if (!activeObject) return;
 
@@ -398,7 +412,7 @@ export class SpeechCommandsEngine {
     canvas.renderAll();
   }
 
-  private changeFont(canvas: fabric.Canvas, matches: RegExpMatchArray): void {
+  private changeFont(canvas: fabric.Canvas, matches: RegExpMatchArray, context: VoiceCommandContext): void {
     const activeObject = canvas.getActiveObject();
     if (!activeObject || !(activeObject instanceof fabric.Text)) return;
 
@@ -407,7 +421,7 @@ export class SpeechCommandsEngine {
     canvas.renderAll();
   }
 
-  private changeFontSize(canvas: fabric.Canvas, matches: RegExpMatchArray): void {
+  private changeFontSize(canvas: fabric.Canvas, matches: RegExpMatchArray, context: VoiceCommandContext): void {
     const activeObject = canvas.getActiveObject();
     if (!activeObject || !(activeObject instanceof fabric.Text)) return;
 
@@ -426,7 +440,7 @@ export class SpeechCommandsEngine {
     canvas.renderAll();
   }
 
-  private alignObject(canvas: fabric.Canvas, matches: RegExpMatchArray): void {
+  private alignObject(canvas: fabric.Canvas, matches: RegExpMatchArray, context: VoiceCommandContext): void {
     const activeObject = canvas.getActiveObject();
     if (!activeObject) return;
 
@@ -459,7 +473,7 @@ export class SpeechCommandsEngine {
     canvas.renderAll();
   }
 
-  private addShape(canvas: fabric.Canvas, matches: RegExpMatchArray): void {
+  private addShape(canvas: fabric.Canvas, matches: RegExpMatchArray, context: VoiceCommandContext): void {
     const shapeType = matches[1].toLowerCase();
     let shape: fabric.Object;
 
@@ -498,11 +512,11 @@ export class SpeechCommandsEngine {
 
     canvas.add(shape);
     canvas.setActiveObject(shape);
-    this.context.lastCreatedObject = shape;
+    context.lastCreatedObject = shape;
     canvas.renderAll();
   }
 
-  private makeBold(canvas: fabric.Canvas, matches: RegExpMatchArray): void {
+  private makeBold(canvas: fabric.Canvas, matches: RegExpMatchArray, context: VoiceCommandContext): void {
     const activeObject = canvas.getActiveObject();
     if (!activeObject || !(activeObject instanceof fabric.Text)) return;
 
@@ -512,7 +526,7 @@ export class SpeechCommandsEngine {
     canvas.renderAll();
   }
 
-  private makeItalic(canvas: fabric.Canvas, matches: RegExpMatchArray): void {
+  private makeItalic(canvas: fabric.Canvas, matches: RegExpMatchArray, context: VoiceCommandContext): void {
     const activeObject = canvas.getActiveObject();
     if (!activeObject || !(activeObject instanceof fabric.Text)) return;
 
@@ -522,7 +536,7 @@ export class SpeechCommandsEngine {
     canvas.renderAll();
   }
 
-  private deleteObject(canvas: fabric.Canvas, matches: RegExpMatchArray): void {
+  private deleteObject(canvas: fabric.Canvas, matches: RegExpMatchArray, context: VoiceCommandContext): void {
     const activeObject = canvas.getActiveObject();
     if (!activeObject) return;
 
@@ -530,7 +544,7 @@ export class SpeechCommandsEngine {
     canvas.renderAll();
   }
 
-  private async duplicateObject(canvas: fabric.Canvas, matches: RegExpMatchArray): Promise<void> {
+  private async duplicateObject(canvas: fabric.Canvas, matches: RegExpMatchArray, context: VoiceCommandContext): Promise<void> {
     const activeObject = canvas.getActiveObject();
     if (!activeObject) return;
 
@@ -543,14 +557,14 @@ export class SpeechCommandsEngine {
       });
       canvas.add(cloned);
       canvas.setActiveObject(cloned);
-      this.context.lastCreatedObject = cloned;
+      context.lastCreatedObject = cloned;
       canvas.renderAll();
     } catch (error) {
       console.error('Failed to duplicate object:', error);
     }
   }
 
-  private bringToFront(canvas: fabric.Canvas, matches: RegExpMatchArray): void {
+  private bringToFront(canvas: fabric.Canvas, matches: RegExpMatchArray, context: VoiceCommandContext): void {
     const activeObject = canvas.getActiveObject();
     if (!activeObject) return;
 
@@ -558,7 +572,7 @@ export class SpeechCommandsEngine {
     canvas.renderAll();
   }
 
-  private sendToBack(canvas: fabric.Canvas, matches: RegExpMatchArray): void {
+  private sendToBack(canvas: fabric.Canvas, matches: RegExpMatchArray, context: VoiceCommandContext): void {
     const activeObject = canvas.getActiveObject();
     if (!activeObject) return;
 

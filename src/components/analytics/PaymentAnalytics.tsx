@@ -11,7 +11,13 @@ interface PaymentMetrics {
   avgOrderValue: number;
   paypalTransactions: number;
   pendingPayouts: number;
-  recentTransactions: any[];
+  recentTransactions: {
+    id: string;
+    amount: number;
+    status: string;
+    method: string;
+    date: string;
+  }[];
 }
 
 export const PaymentAnalytics = () => {

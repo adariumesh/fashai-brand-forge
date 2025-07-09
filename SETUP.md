@@ -51,6 +51,26 @@ BANNERBEAR_API_KEY=bb_...your-key...
 - **Features:** Professional t-shirt mockups, multiple angles
 - **Get key:** https://www.bannerbear.com/account/api-keys
 
+### **Payment Gateway Configuration**
+
+Promptheos supports multiple payment gateways. You can switch between them using the `VITE_ACTIVE_PAYMENT_GATEWAY` environment variable.
+
+```bash
+VITE_ACTIVE_PAYMENT_GATEWAY=paypal # or stripe
+```
+
+### **Stripe Configuration** (Required if `VITE_ACTIVE_PAYMENT_GATEWAY` is `stripe`)
+
+Stripe is used for secure credit card processing. You will need both a Publishable Key (for frontend) and a Secret Key (for backend).
+
+- **Get keys:** [Stripe Dashboard API Keys](https://dashboard.stripe.com/apikeys)
+
+```bash
+VITE_STRIPE_PUBLISHABLE_KEY=pk_test_your_publishable_key
+STRIPE_SECRET_KEY=sk_test_your_secret_key
+STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret # For webhook verification
+```
+
 ### **Supabase Configuration**
 
 You'll need these from your Supabase project dashboard:
@@ -69,6 +89,20 @@ Create `.env` in your project root:
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+
+# === PAYMENT GATEWAY CONFIGURATION ===
+VITE_ACTIVE_PAYMENT_GATEWAY=paypal # or stripe
+
+# PayPal Configuration (Required if VITE_ACTIVE_PAYMENT_GATEWAY is paypal)
+VITE_PAYPAL_CLIENT_ID=your_paypal_client_id
+VITE_PAYPAL_CLIENT_SECRET=your_paypal_client_secret
+VITE_PAYPAL_ENVIRONMENT=sandbox
+VITE_PAYPAL_WEBHOOK_SECRET=your_webhook_secret
+
+# Stripe Configuration (Required if VITE_ACTIVE_PAYMENT_GATEWAY is stripe)
+VITE_STRIPE_PUBLISHABLE_KEY=pk_test_your_publishable_key
+STRIPE_SECRET_KEY=sk_test_your_secret_key
+STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret
 
 # === REQUIRED: Choose at least ONE AI service ===
 OPENAI_API_KEY=sk-your-openai-key                    # Recommended

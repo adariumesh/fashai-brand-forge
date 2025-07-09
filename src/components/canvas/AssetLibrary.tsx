@@ -3,8 +3,14 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FolderOpen } from 'lucide-react';
 
+interface Asset {
+  id: string;
+  url: string;
+  name: string;
+}
+
 interface AssetLibraryProps {
-  onAssetSelect: (asset: any) => void;
+  onAssetSelect: (asset: Asset) => void;
 }
 
 export const AssetLibrary: React.FC<AssetLibraryProps> = ({ onAssetSelect }) => {

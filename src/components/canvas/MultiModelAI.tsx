@@ -1,10 +1,10 @@
 
 import React from 'react';
-import { EnhancedMultiModelAI } from './EnhancedMultiModelAI';
+import { EnhancedMultiModelAI, EnhancedMultiModelAIProps } from './EnhancedMultiModelAI';
 
 interface MultiModelAIProps {
-  canvas: any;
-  onAIGenerate: (imageUrl: string, metadata?: any) => void;
+  canvas: EnhancedMultiModelAIProps['canvas'];
+  onAIGenerate: EnhancedMultiModelAIProps['onAIGenerate'];
   currentDesign?: string;
   isVisible?: boolean;
 }

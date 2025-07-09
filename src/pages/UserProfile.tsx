@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/hooks/useAuth.tsx';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
@@ -69,12 +69,29 @@ interface UserProfile {
   total_sales: number;
   profile_views: number;
   profile_completion_score: number;
-  social_links: any;
-  achievements: any;
-  creator_stats: any;
-  recent_designs: any[];
-  featured_collections: any[];
-  activity_summary: any;
+  social_links: Record<string, string>;
+  achievements: Record<string, unknown>;
+  creator_stats: Record<string, unknown>;
+  recent_designs: RecentDesign[];
+  featured_collections: FeaturedCollection[];
+  activity_summary: Record<string, unknown>;
+}
+
+interface RecentDesign {
+  id: string;
+  title: string;
+  asset_url: string;
+  view_count: number;
+  like_count: number;
+  created_at: string;
+}
+
+interface FeaturedCollection {
+  id: string;
+  name: string;
+  description: string;
+  design_count: number;
+  cover_design_url: string;
 }
 
 interface UserCollection {
@@ -90,7 +107,7 @@ interface UserCollection {
 interface UserActivity {
   id: string;
   activity_type: string;
-  activity_data: any;
+  activity_data: Record<string, unknown>;
   created_at: string;
   target_user_id?: string;
   target_design_id?: string;
@@ -118,7 +135,7 @@ export const UserProfile: React.FC = () => {
       loadUserCollections();
       loadUserActivities();
     }
-  }, [username, user]);
+  }, [username, user, loadUserProfile, loadUserCollections, loadUserActivities]);
 
   const loadUserProfile = async () => {
     try {
@@ -135,7 +152,7 @@ export const UserProfile: React.FC = () => {
 
       // Get detailed profile with stats
       const { data: detailedProfile, error: detailError } = await supabase
-        .rpc('get_user_profile', { profile_user_id: profileData.id });
+        .rpc<UserProfile[]>('get_user_profile', { profile_user_id: profileData.id });
 
       if (detailError) throw detailError;
 
@@ -680,7 +697,7 @@ export const UserProfile: React.FC = () => {
               <CardContent>
                 {profile.recent_designs && profile.recent_designs.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {profile.recent_designs.map((design: any, index: number) => (
+                    {profile.recent_designs.map((design: RecentDesign, index: number) => (
                       <div key={index} className="group cursor-pointer">
                         <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden mb-3">
                           <img

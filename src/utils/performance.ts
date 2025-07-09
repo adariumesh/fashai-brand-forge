@@ -182,7 +182,7 @@ class PerformanceMonitor {
     const stats: Record<string, { avg: number; max: number; count: number }> = {};
     
     for (const [endpoint, times] of this.apiResponseTimes.entries()) {
-      const avg = times.reduce((a, b) => a + b, 0) / times.length;
+      const avg = times.length > 0 ? times.reduce((a, b) => a + b, 0) / times.length : 0;
       const max = Math.max(...times);
       
       stats[endpoint] = { avg, max, count: times.length };

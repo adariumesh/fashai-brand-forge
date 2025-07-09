@@ -9,11 +9,13 @@ import {
   Share2 
 } from 'lucide-react';
 
+interface ShareData { message?: string; url?: string; text?: string; }
+
 interface QuickShareProps {
   designUrl: string;
   designTitle?: string;
   prompt?: string;
-  onShare?: (platform: string, shareData: any) => void;
+  onShare?: (platform: string, shareData: ShareData) => void;
 }
 
 export const QuickShare: React.FC<QuickShareProps> = ({

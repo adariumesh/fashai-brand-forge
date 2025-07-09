@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { Object as FabricObject } from 'fabric';
 import { 
   Upload, 
   Type, 
@@ -20,7 +21,7 @@ import {
 interface CanvasLeftSidebarProps {
   onToolSelect: (tool: string) => void;
   activeTool: string;
-  selectedObject: any;
+  selectedObject: FabricObject | null;
   onUploadImage: () => void;
   onAddText: () => void;
   onAddShape: (shape: string) => void;

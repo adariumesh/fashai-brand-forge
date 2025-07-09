@@ -3,6 +3,12 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders, handleCors } from '../_shared/cors.ts'
 import { createSupabaseClient } from '../_shared/supabase.ts'
 import { PrintifyOrderService, PrintifyOrderRequest } from '../_shared/printify-order-service.ts'
+import Stripe from 'https://esm.sh/stripe@14.12.0?target=deno'
+
+const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'), {
+  apiVersion: '2023-10-16',
+  httpClient: Stripe.createFetchHttpClient()
+});
 
 interface CreateOrderRequest {
   designId: string
@@ -156,9 +162,28 @@ serve(async (req) => {
 
     // Process payment (if not test mode)
     let paymentProcessed = false
+    let paymentStatus = 'pending'
+
     if (paymentInfo.paymentMethod === 'stripe' && paymentInfo.stripePaymentIntentId) {
-      // In a real implementation, verify the Stripe payment here
-      paymentProcessed = true
+      try {
+        const paymentIntent = await stripe.paymentIntents.retrieve(paymentInfo.stripePaymentIntentId)
+        if (paymentIntent.status === 'succeeded') {
+          paymentProcessed = true
+          paymentStatus = 'paid'
+          console.log('Stripe Payment Intent succeeded:', paymentIntent.id)
+        } else {
+          throw new Error(`Stripe Payment Intent status: ${paymentIntent.status}`)
+        }
+      } catch (error) {
+        console.error('Stripe Payment Intent verification failed:', error)
+        return new Response(
+          JSON.stringify({ 
+            error: 'Stripe Payment Intent verification failed',
+            details: error.message
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
     } else if (paymentInfo.paymentMethod === 'paypal' && paymentInfo.paypalOrderId) {
       // PayPal payment verification
       try {
@@ -166,6 +191,7 @@ serve(async (req) => {
         // In a real implementation, verify the PayPal payment status here
         // For now, we'll assume it's valid if paypalOrderId is provided
         paymentProcessed = true
+        paymentStatus = 'paid'
       } catch (error) {
         console.error('PayPal payment verification failed:', error)
         return new Response(
@@ -178,6 +204,7 @@ serve(async (req) => {
       }
     } else if (paymentInfo.paymentMethod === 'test') {
       paymentProcessed = true
+      paymentStatus = 'paid'
       console.log('Test payment mode - skipping actual payment processing')
     }
 
@@ -230,6 +257,7 @@ serve(async (req) => {
         printify_product_id: printifyProduct.id,
         paypal_order_id: paymentInfo.paypalOrderId,
         paypal_payment_id: paymentInfo.paypalPaymentId,
+        stripe_payment_intent_id: paymentInfo.stripePaymentIntentId,
         customer_info: customerInfo,
         shipping_address: shippingAddress,
         order_details: {
@@ -239,7 +267,7 @@ serve(async (req) => {
           paymentMethod: paymentInfo.paymentMethod
         },
         status: orderResult.status,
-        payment_status: paymentInfo.paymentMethod === 'paypal' ? 'paid' : 'pending',
+        payment_status: paymentStatus,
         tracking_number: orderResult.trackingNumber,
         estimated_delivery: orderResult.estimatedDelivery
       })

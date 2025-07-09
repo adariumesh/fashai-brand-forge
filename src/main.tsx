@@ -6,4 +6,10 @@ import { initializePerformanceMonitoring } from './utils/performance'
 // Initialize performance monitoring
 initializePerformanceMonitoring();
 
-createRoot(document.getElementById("root")!).render(<App />);
+import { AuthProvider } from '@/hooks/useAuth.tsx';
+
+createRoot(document.getElementById("root")!).render(
+  <AuthProvider>
+    <App />
+  </AuthProvider>
+);

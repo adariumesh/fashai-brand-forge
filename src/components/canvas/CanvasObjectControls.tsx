@@ -4,9 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { RotateCcw, RotateCw, Trash2 } from 'lucide-react';
+import { Object as FabricObject } from 'fabric';
 
 interface CanvasObjectControlsProps {
-  selectedObject: any;
+  selectedObject: FabricObject | null;
   onRotateLeft: () => void;
   onRotateRight: () => void;
   onDelete: () => void;

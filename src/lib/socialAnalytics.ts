@@ -7,7 +7,7 @@ export interface ShareEvent {
   user_id?: string;
   platform: string;
   share_type: 'design' | 'mockup' | 'process';
-  share_data: any;
+  share_data: Record<string, unknown>;
   created_at?: string;
 }
 

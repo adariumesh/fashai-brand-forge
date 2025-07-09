@@ -28,7 +28,7 @@ interface ActivityItem {
   id: string;
   user_id: string;
   activity_type: string;
-  activity_data: any;
+  activity_data: Record<string, unknown>;
   created_at: string;
   target_user_id?: string;
   target_design_id?: string;

@@ -152,7 +152,7 @@ export const AdvancedSearchPanel: React.FC<AdvancedSearchPanelProps> = ({
     }
   };
 
-  const updateFilter = (key: keyof SearchFilters, value: any) => {
+  const updateFilter = (key: keyof SearchFilters, value: unknown) => {
     setFilters(prev => ({
       ...prev,
       [key]: value

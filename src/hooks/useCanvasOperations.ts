@@ -1,6 +1,10 @@
 
 import { useState, useCallback } from 'react';
-import { Canvas, FabricText, FabricImage, Rect } from 'fabric';
+import { Canvas, FabricText, FabricImage, Rect, Object as FabricObject } from 'fabric';
+
+interface FabricObjectWithId extends FabricObject {
+  id?: string;
+}
 
 export const useCanvasOperations = (
   canvas: Canvas | null,
@@ -8,7 +12,7 @@ export const useCanvasOperations = (
   onDesignChange?: (data: string) => void,
   onExport?: (url: string) => void
 ) => {
-  const [selectedObject, setSelectedObject] = useState<any>(null);
+  const [selectedObject, setSelectedObject] = useState<FabricObject | null>(null);
   const [textValue, setTextValue] = useState('Your Text Here');
   const [fontSize, setFontSize] = useState([24]);
   const [fontFamily, setFontFamily] = useState('Arial');
@@ -19,7 +23,7 @@ export const useCanvasOperations = (
 
   const loadTemplate = useCallback((canvas: Canvas, view: string) => {
     // Clear existing template
-    const existingTemplate = canvas.getObjects().find(obj => (obj as any).id === 'template');
+    const existingTemplate = canvas.getObjects().find(obj => (obj as FabricObjectWithId).id === 'template');
     if (existingTemplate) {
       canvas.remove(existingTemplate);
     }
@@ -37,14 +41,14 @@ export const useCanvasOperations = (
       evented: false
     });
 
-    (template as any).id = 'template';
+    (template as FabricObjectWithId).id = 'template';
     canvas.add(template);
     canvas.sendObjectToBack(template);
   }, []);
 
   const addPrintAreaGuide = useCallback((canvas: Canvas, view: string) => {
     // Remove existing print area
-    const existingPrintArea = canvas.getObjects().find(obj => (obj as any).id === 'printArea');
+    const existingPrintArea = canvas.getObjects().find(obj => (obj as FabricObjectWithId).id === 'printArea');
     if (existingPrintArea) {
       canvas.remove(existingPrintArea);
     }
@@ -63,7 +67,7 @@ export const useCanvasOperations = (
       evented: false
     });
 
-    (printArea as any).id = 'printArea';
+    (printArea as FabricObjectWithId).id = 'printArea';
     canvas.add(printArea);
     canvas.renderAll();
   }, []);
@@ -148,7 +152,7 @@ export const useCanvasOperations = (
     if (!canvas || !onExport) return;
     
     // Hide guides temporarily
-    const printArea = canvas.getObjects().find(obj => (obj as any).id === 'printArea');
+    const printArea = canvas.getObjects().find(obj => (obj as FabricObjectWithId).id === 'printArea');
     if (printArea) {
       printArea.visible = false;
     }

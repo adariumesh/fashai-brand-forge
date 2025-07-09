@@ -2,9 +2,10 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Type } from 'lucide-react';
+import { Text as FabricText } from 'fabric';
 
 interface TypographyPanelProps {
-  selectedText: any;
+  selectedText: FabricText | null;
   onFontChange: (font: string) => void;
 }
 

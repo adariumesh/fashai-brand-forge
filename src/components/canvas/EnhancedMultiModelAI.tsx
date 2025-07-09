@@ -10,6 +10,7 @@ import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { Canvas } from 'fabric';
 import { 
   Brain, 
   Sparkles, 
@@ -35,13 +36,30 @@ import {
   ThumbsDown
 } from 'lucide-react';
 
+interface UserAIPreferences {
+  favorite_styles?: string[];
+  quality_preference?: string;
+  auto_enhance_prompts?: boolean;
+  successful_generations?: number;
+  total_generations?: number;
+}
+
+interface AIGenerationRecord {
+  id: string;
+  prompt: string;
+  service_used: string;
+  created_at: string;
+  feedback_rating?: number;
+  feedback_comment?: string;
+}
+
 interface AIGenerationRequest {
   action: 'surprise-me' | 'style-variation' | 'enhance-prompt' | 'smart-suggestions';
   prompt?: string;
   style?: string;
   originalDesign?: string;
   variationType?: string;
-  userPreferences?: any;
+  userPreferences?: UserAIPreferences;
 }
 
 interface AIGenerationResponse {
@@ -79,8 +97,8 @@ interface StyleCategory {
 }
 
 interface EnhancedMultiModelAIProps {
-  canvas: any;
-  onAIGenerate: (imageUrl: string, metadata?: any) => void;
+  canvas: Canvas | null;
+  onAIGenerate: (imageUrl: string, metadata?: AIGenerationResponse['metadata']) => void;
   currentDesign?: string;
   isVisible?: boolean;
 }
@@ -100,9 +118,9 @@ export const EnhancedMultiModelAI: React.FC<EnhancedMultiModelAIProps> = ({
   const [selectedStyle, setSelectedStyle] = useState('');
   const [variationType, setVariationType] = useState('color-shift');
   const [styleCategories, setStyleCategories] = useState<StyleCategory[]>([]);
-  const [userPreferences, setUserPreferences] = useState<any>(null);
-  const [generationHistory, setGenerationHistory] = useState<any[]>([]);
-  const [smartSuggestions, setSmartSuggestions] = useState<any[]>([]);
+  const [userPreferences, setUserPreferences] = useState<UserAIPreferences | null>(null);
+  const [generationHistory, setGenerationHistory] = useState<AIGenerationRecord[]>([]);
+  const [smartSuggestions, setSmartSuggestions] = useState<AIGenerationResponse['suggestions']>([]);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [generationProgress, setGenerationProgress] = useState(0);
   const [currentService, setCurrentService] = useState('');
@@ -296,7 +314,7 @@ export const EnhancedMultiModelAI: React.FC<EnhancedMultiModelAIProps> = ({
     });
   };
 
-  const updateUserPreferences = async (updates: any) => {
+  const updateUserPreferences = async (updates: Partial<UserAIPreferences>) => {
     if (!user) return;
 
     try {

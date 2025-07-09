@@ -28,6 +28,50 @@ import {
   CreditCard
 } from 'lucide-react';
 
+interface RecentEarning {
+  id: string;
+  amount: number;
+  designTitle: string;
+  date: string;
+  status: string;
+}
+
+interface TopPerformingDesign {
+  id: string;
+  title: string;
+  views: number;
+  likes: number;
+  purchases: number;
+  revenue: number;
+  rating: number;
+}
+
+interface PayoutRecord {
+  id: string;
+  amount: number;
+  date: string;
+  reference: string;
+  designTitle: string;
+}
+
+interface DesignPerformanceRecord {
+  name: string;
+  views: number;
+  likes: number;
+  purchases: number;
+  revenue: number;
+}
+
+interface MonthlyStat {
+  month: string;
+  earnings: number;
+  sales: number;
+}
+
+interface DesignReview {
+  rating: number;
+}
+
 interface CreatorStats {
   totalEarnings: number;
   pendingPayouts: number;
@@ -39,11 +83,11 @@ interface CreatorStats {
   avgRating: number;
   thisMonthEarnings: number;
   lastMonthEarnings: number;
-  recentEarnings: any[];
-  topPerformingDesigns: any[];
-  payoutHistory: any[];
-  designPerformance: any[];
-  monthlyStats: any[];
+  recentEarnings: RecentEarning[];
+  topPerformingDesigns: TopPerformingDesign[];
+  payoutHistory: PayoutRecord[];
+  designPerformance: DesignPerformanceRecord[];
+  monthlyStats: MonthlyStat[];
 }
 
 export const CreatorDashboard: React.FC = () => {
@@ -57,7 +101,7 @@ export const CreatorDashboard: React.FC = () => {
     if (user) {
       fetchCreatorStats();
     }
-  }, [user, selectedPeriod]);
+  }, [user, selectedPeriod, fetchCreatorStats]);
 
   const fetchCreatorStats = async () => {
     if (!user) return;
@@ -112,7 +156,7 @@ export const CreatorDashboard: React.FC = () => {
       // Calculate average rating
       const allRatings = designs?.flatMap(d => d.design_reviews || []).map(r => r.rating) || [];
       const avgRating = allRatings.length > 0 ? 
-        allRatings.reduce((sum, r) => sum + r, 0) / allRatings.length : 0;
+        allRatings.reduce((sum, r: DesignReview) => sum + r.rating, 0) / allRatings.length : 0;
 
       // Calculate monthly earnings
       const now = new Date();
@@ -146,7 +190,7 @@ export const CreatorDashboard: React.FC = () => {
         purchases: d.purchase_count || 0,
         revenue: d.revenue_generated || 0,
         rating: d.design_reviews?.length > 0 ? 
-          d.design_reviews.reduce((sum: number, r: any) => sum + r.rating, 0) / d.design_reviews.length : 0
+          d.design_reviews.reduce((sum: number, r: DesignReview) => sum + r.rating, 0) / d.design_reviews.length : 0
       })).sort((a, b) => b.revenue - a.revenue).slice(0, 5) || [];
 
       // Payout history

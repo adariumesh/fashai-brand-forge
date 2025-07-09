@@ -43,7 +43,7 @@ export const ProductSelectionSection = ({
   const [activeTab, setActiveTab] = useState('optimize');
   const [optimizedDesignUrl, setOptimizedDesignUrl] = useState<string | null>(null);
   
-  const handleDesignOptimized = (processedImageUrl: string, metadata?: any) => {
+  const handleDesignOptimized = (processedImageUrl: string, metadata?: import("../ai/EnhancedBackgroundRemoval").ProcessingResult['metadata']) => {
     setOptimizedDesignUrl(processedImageUrl);
     if (onDesignUpdated) {
       onDesignUpdated(processedImageUrl);

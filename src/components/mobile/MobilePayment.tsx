@@ -6,15 +6,20 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { CreditCard, Shield, Check } from 'lucide-react';
 import { createPayPalProvider } from '@/lib/paypalProvider';
+import { createStripeProvider } from '@/lib/stripeProvider'; // Import Stripe provider
 import { PaymentService } from '@/lib/paymentService';
 
+// Determine active payment gateway
+const activePaymentGateway = import.meta.env.VITE_ACTIVE_PAYMENT_GATEWAY || "paypal";
+
 interface PaymentData {
-  method: 'paypal' | 'apple-pay' | 'google-pay' | 'card';
+  method: 'paypal' | 'apple-pay' | 'google-pay' | 'card' | 'stripe';
   transactionId: string;
   amount: number;
   status: 'completed' | 'failed' | 'pending';
   paypalOrderId?: string;
   paypalPaymentId?: string;
+  stripePaymentIntentId?: string;
 }
 
 interface MobilePaymentProps {
@@ -26,7 +31,7 @@ interface MobilePaymentProps {
     designId?: string;
     productId?: string;
     userId?: string;
-    customerInfo?: any;
+    customerInfo?: { email?: string; firstName?: string; lastName?: string; };
   };
 }
 
@@ -39,25 +44,32 @@ export const MobilePayment = ({
 }: MobilePaymentProps) => {
   const [processing, setProcessing] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState<string>('');
-  const [paypalService, setPaypalService] = useState<PaymentService | null>(null);
+  const [paymentService, setPaymentService] = useState<PaymentService | null>(null);
   const { toast } = useToast();
   const [{ isPending, isRejected }] = usePayPalScriptReducer();
 
-  // Initialize PayPal service
+  // Initialize payment service based on active gateway
   useState(() => {
     try {
-      const paypalProvider = createPayPalProvider();
-      setPaypalService(new PaymentService(paypalProvider));
+      let provider;
+      if (activePaymentGateway === "paypal") {
+        provider = createPayPalProvider();
+      } else if (activePaymentGateway === "stripe") {
+        provider = createStripeProvider();
+      } else {
+        throw new Error("Invalid payment gateway configured");
+      }
+      setPaymentService(new PaymentService(provider));
     } catch (error) {
-      console.error('PayPal initialization failed:', error);
-      onPaymentError('PayPal configuration error. Please check environment variables.');
+      console.error(`${activePaymentGateway} initialization failed:`, error);
+      onPaymentError(`${activePaymentGateway} configuration error. Please check environment variables.`);
     }
   });
 
   // PayPal order creation
   const createPayPalOrder = async () => {
-    if (!paypalService) {
-      throw new Error('PayPal service not initialized');
+    if (!paymentService) {
+      throw new Error('Payment service not initialized');
     }
 
     try {
@@ -88,7 +100,7 @@ export const MobilePayment = ({
         }
       };
 
-      const result = await paypalService.createOrder(order);
+      const result = await paymentService.createOrder(order);
       return result.orderId;
     } catch (error) {
       console.error('PayPal order creation failed:', error);
@@ -98,12 +110,12 @@ export const MobilePayment = ({
 
   // PayPal payment capture
   const capturePayPalPayment = async (orderId: string) => {
-    if (!paypalService) {
-      throw new Error('PayPal service not initialized');
+    if (!paymentService) {
+      throw new Error('Payment service not initialized');
     }
 
     try {
-      const result = await paypalService.capturePayment(orderId);
+      const result = await paymentService.capturePayment(orderId);
       
       if (result.success) {
         const paymentData: PaymentData = {
@@ -126,6 +138,77 @@ export const MobilePayment = ({
       }
     } catch (error) {
       console.error('PayPal payment capture failed:', error);
+      onPaymentError(`Payment failed: ${error.message}`);
+    }
+  };
+
+  // Stripe order creation (placeholder)
+  const createStripeOrder = async () => {
+    if (!paymentService) {
+      throw new Error('Payment service not initialized');
+    }
+    // In a real implementation, you would interact with Stripe Elements here
+    // For now, we'll use the placeholder from StripeProvider
+    try {
+      const order = {
+        id: `mobile-order-${Date.now()}`,
+        amount: {
+          total: Math.round(amount * 100),
+          currency: 'USD'
+        },
+        items: [{
+          id: orderData.designId || 'design-1',
+          name: 'Custom AI Design',
+          description: 'Custom t-shirt design created with AI',
+          quantity: 1,
+          unit_amount: Math.round(amount * 100),
+          category: 'PHYSICAL_GOODS' as const
+        }],
+        customer: {
+          email: orderData.customerInfo?.email,
+          firstName: orderData.customerInfo?.firstName,
+          lastName: orderData.customerInfo?.lastName
+        },
+        metadata: {
+          designId: orderData.designId,
+          productId: orderData.productId,
+          userId: orderData.userId,
+          orderType: 'direct_sale' as const
+        }
+      };
+      const result = await paymentService.createOrder(order);
+      return result.orderId;
+    } catch (error) {
+      console.error('Stripe order creation failed:', error);
+      throw error;
+    }
+  };
+
+  // Stripe payment capture (placeholder)
+  const captureStripePayment = async (paymentIntentId: string) => {
+    if (!paymentService) {
+      throw new Error('Payment service not initialized');
+    }
+    try {
+      const result = await paymentService.capturePayment(paymentIntentId);
+      if (result.success) {
+        const paymentData: PaymentData = {
+          method: 'stripe',
+          transactionId: result.paymentId || result.orderId,
+          amount: result.amount / 100,
+          status: 'completed',
+          stripePaymentIntentId: result.orderId,
+        };
+        onPaymentSuccess(paymentData);
+        toast({
+          title: "Payment Successful",
+          description: "Stripe payment completed successfully.",
+        });
+      } else {
+        throw new Error(result.errorMessage || 'Payment capture failed');
+      }
+    } catch (error) {
+      console.error('Stripe payment capture failed:', error);
       onPaymentError(`Payment failed: ${error.message}`);
     }
   };
@@ -237,87 +320,131 @@ export const MobilePayment = ({
 
         {/* Payment methods */}
         <div className="space-y-3">
-          
-          {/* PayPal Payment - Primary Method */}
-          <div className="paypal-button-container bg-gradient-to-r from-blue-50 to-yellow-50 p-4 rounded-lg border border-blue-200">
-            <div className="text-center mb-3">
-              <div className="flex items-center justify-center gap-2 mb-2">
-                <div className="text-2xl font-bold text-blue-600">PayPal</div>
-                <div className="text-sm text-gray-600">• Most Popular</div>
+          {activePaymentGateway === "paypal" && (
+            <div className="paypal-button-container bg-gradient-to-r from-blue-50 to-yellow-50 p-4 rounded-lg border border-blue-200">
+              <div className="text-center mb-3">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <div className="text-2xl font-bold text-blue-600">PayPal</div>
+                  <div className="text-sm text-gray-600">• Most Popular</div>
+                </div>
+                <p className="text-xs text-gray-500">Pay securely with PayPal • No account required</p>
               </div>
-              <p className="text-xs text-gray-500">Pay securely with PayPal • No account required</p>
+              
+              {isPending ? (
+                <div className="flex items-center justify-center py-6">
+                  <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-blue-600"></div>
+                  <span className="ml-2 text-sm text-gray-600">Loading PayPal...</span>
+                </div>
+              ) : isRejected ? (
+                <div className="text-center py-6">
+                  <p className="text-sm text-red-600 mb-3">PayPal failed to load</p>
+                  <Button
+                    onClick={() => window.location.reload()}
+                    variant="outline"
+                    size="sm"
+                    className="bg-white"
+                  >
+                    Retry PayPal
+                  </Button>
+                </div>
+              ) : (
+                <div className="paypal-buttons-mobile">
+                  <PayPalButtons
+                    style={{
+                      layout: 'vertical',
+                      color: 'gold',
+                      shape: 'rect',
+                      label: 'pay',
+                      height: 55,
+                      tagline: false
+                    }}
+                    disabled={disabled || processing}
+                    createOrder={async () => {
+                      setProcessing(true);
+                      setSelectedMethod('paypal');
+                      try {
+                        return await createPayPalOrder();
+                      } catch (error) {
+                        setProcessing(false);
+                        setSelectedMethod('');
+                        onPaymentError(`PayPal order creation failed: ${error.message}`);
+                        throw error;
+                      }
+                    }}
+                    onApprove={async (data) => {
+                      try {
+                        await capturePayPalPayment(data.orderID);
+                      } catch (error) {
+                        console.error('PayPal capture failed:', error);
+                      } finally {
+                        setProcessing(false);
+                        setSelectedMethod('');
+                      }
+                    }}
+                    onError={(error) => {
+                      console.error('PayPal error:', error);
+                      setProcessing(false);
+                      setSelectedMethod('');
+                      onPaymentError('PayPal payment failed. Please try again.');
+                    }}
+                    onCancel={() => {
+                      setProcessing(false);
+                      setSelectedMethod('');
+                      toast({
+                        title: "Payment Cancelled",
+                        description: "PayPal payment was cancelled.",
+                        variant: "destructive"
+                      });
+                    }}
+                  />
+                </div>
+              )}
             </div>
-            
-            {isPending ? (
-              <div className="flex items-center justify-center py-6">
-                <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-blue-600"></div>
-                <span className="ml-2 text-sm text-gray-600">Loading PayPal...</span>
+          )}
+
+          {activePaymentGateway === "stripe" && (
+            <div className="stripe-payment-container bg-gradient-to-r from-purple-50 to-indigo-50 p-4 rounded-lg border border-purple-200">
+              <div className="text-center mb-3">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <div className="text-2xl font-bold text-purple-600">Stripe</div>
+                  <div className="text-sm text-gray-600">• Card Payments</div>
+                </div>
+                <p className="text-xs text-gray-500">Pay securely with your credit or debit card</p>
               </div>
-            ) : isRejected ? (
-              <div className="text-center py-6">
-                <p className="text-sm text-red-600 mb-3">PayPal failed to load</p>
-                <Button
-                  onClick={() => window.location.reload()}
-                  variant="outline"
-                  size="sm"
-                  className="bg-white"
-                >
-                  Retry PayPal
-                </Button>
-              </div>
-            ) : (
-              <div className="paypal-buttons-mobile">
-                <PayPalButtons
-                  style={{
-                    layout: 'vertical',
-                    color: 'gold',
-                    shape: 'rect',
-                    label: 'pay',
-                    height: 55,
-                    tagline: false
-                  }}
-                  disabled={disabled || processing}
-                  createOrder={async () => {
-                    setProcessing(true);
-                    setSelectedMethod('paypal');
-                    try {
-                      return await createPayPalOrder();
-                    } catch (error) {
-                      setProcessing(false);
-                      setSelectedMethod('');
-                      onPaymentError(`PayPal order creation failed: ${error.message}`);
-                      throw error;
-                    }
-                  }}
-                  onApprove={async (data) => {
-                    try {
-                      await capturePayPalPayment(data.orderID);
-                    } catch (error) {
-                      console.error('PayPal capture failed:', error);
-                    } finally {
-                      setProcessing(false);
-                      setSelectedMethod('');
-                    }
-                  }}
-                  onError={(error) => {
-                    console.error('PayPal error:', error);
+              {/* Stripe Elements would be rendered here */}
+              <Button
+                onClick={async () => {
+                  setProcessing(true);
+                  setSelectedMethod('stripe');
+                  try {
+                    const orderId = await createStripeOrder();
+                    await captureStripePayment(orderId); // Assuming immediate capture for simplicity
+                  } catch (error) {
+                    console.error('Stripe payment failed:', error);
+                    onPaymentError(`Stripe payment failed: ${error.message}`);
+                  } finally {
                     setProcessing(false);
                     setSelectedMethod('');
-                    onPaymentError('PayPal payment failed. Please try again.');
-                  }}
-                  onCancel={() => {
-                    setProcessing(false);
-                    setSelectedMethod('');
-                    toast({
-                      title: "Payment Cancelled",
-                      description: "PayPal payment was cancelled.",
-                      variant: "destructive"
-                    });
-                  }}
-                />
-              </div>
-            )}
-          </div>
+                  }
+                }}
+                disabled={disabled || processing}
+                size="lg"
+                className="w-full bg-purple-600 hover:bg-purple-700 text-white"
+              >
+                {isProcessingMethod('stripe') ? (
+                  <div className="flex items-center gap-2">
+                    <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white"></div>
+                    Processing Stripe...
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <CreditCard className="w-5 h-5" />
+                    <span className="font-medium">Pay with Card (Stripe)</span>
+                  </div>
+                )}
+              </Button>
+            </div>
+          )}
 
           {/* Alternative payment methods */}
           <div className="relative my-6">
@@ -375,7 +502,7 @@ export const MobilePayment = ({
             )}
           </Button>
 
-          {/* Card Payment */}
+          {/* Card Payment (Generic) */}
           <Button
             onClick={handleCardPayment}
             disabled={disabled || processing}

@@ -2,10 +2,11 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PenTool } from 'lucide-react';
+import { Canvas, Object as FabricObject } from 'fabric';
 
 interface VectorToolsProps {
-  canvas: any;
-  onShapeCreate: (shape: any) => void;
+  canvas: Canvas | null;
+  onShapeCreate: (shape: FabricObject) => void;
 }
 
 export const VectorTools: React.FC<VectorToolsProps> = ({ canvas, onShapeCreate }) => {
