@@ -1,19 +1,21 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { Canvas, FabricText, FabricImage, Rect, Circle, Triangle } from 'fabric';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Move, Smartphone, Save, RotateCcw, RotateCw, AlertCircle } from 'lucide-react';
+import { Move, Smartphone, Save, RotateCcw, RotateCw, AlertCircle, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 
 // Import hooks
 import { useCanvasStateManager } from '@/hooks/useCanvasStateManager';
 import { useResponsiveCanvas } from '@/hooks/useResponsiveCanvas';
+import { useMobileGestures } from '@/hooks/useMobileGestures';
 
 // Import new Printify-style components
 import { CanvasLeftSidebar } from './CanvasLeftSidebar';
 import { VectorShapeTools } from './VectorShapeTools';
 import { LayerManager } from './LayerManager';
 import { AlignmentTools } from './AlignmentTools';
+import { MobileCanvasOptimizer } from './MobileCanvasOptimizer';
 
 interface CanvasEditorProps {
   initialDesignUrl?: string;
@@ -46,6 +48,16 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
   // Use our new hooks
   const stateManager = useCanvasStateManager(fabricCanvas);
   const responsiveConfig = useResponsiveCanvas(fabricCanvas);
+  const mobileGestures = useMobileGestures(fabricCanvas, {
+    enablePinchZoom: true,
+    enableRotation: false,
+    enablePanning: true,
+    enableDoubleTap: true,
+    enableLongPress: true,
+    sensitivity: 1,
+    minZoom: 0.5,
+    maxZoom: 3
+  });
 
   const CANVAS_WIDTH = 400;
   const CANVAS_HEIGHT = 500;
@@ -405,6 +417,11 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
                 {responsiveConfig.isMobile && (
                   <div className="text-blue-600 text-xs">
                     Mobile mode (scaled {Math.round(responsiveConfig.canvasScale * 100)}%)
+                    {responsiveConfig.performanceStats && responsiveConfig.performanceStats.isNearLimit && (
+                      <span className="text-amber-600 ml-2">
+                        • {responsiveConfig.performanceStats.objectCount} objects
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
@@ -434,6 +451,17 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
                 >
                   <Save className="h-4 w-4" />
                 </Button>
+                {responsiveConfig.isMobile && (
+                  <Button
+                    onClick={responsiveConfig.optimizePerformance}
+                    variant="outline"
+                    size="sm"
+                    className="ml-2"
+                    title="Optimize mobile performance"
+                  >
+                    <Zap className="h-4 w-4" />
+                  </Button>
+                )}
                 <Button
                   onClick={exportDesign}
                   variant="default"
@@ -467,6 +495,21 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
         <div className="mt-4 lg:hidden">
           {renderToolPanel()}
         </div>
+
+        {/* Mobile Canvas Optimizer */}
+        {responsiveConfig.isMobile && (
+          <div className="mt-4">
+            <MobileCanvasOptimizer
+              canvas={fabricCanvas}
+              isVisible={true}
+              onOptimizationChange={(enabled) => {
+                if (enabled) {
+                  responsiveConfig.optimizePerformance();
+                }
+              }}
+            />
+          </div>
+        )}
       </div>
 
       {/* Hidden Right Panel for Desktop - Tools go in sidebar instead */}

@@ -34,6 +34,70 @@
   }
 }
 
+/* PayPal Mobile Optimization */
+.paypal-buttons-mobile {
+  /* Ensure PayPal buttons are properly sized on mobile */
+  min-height: 55px;
+}
+
+.paypal-buttons-mobile iframe {
+  /* Remove any unwanted spacing on mobile */
+  border-radius: 8px !important;
+  overflow: hidden;
+}
+
+/* PayPal button container responsive design */
+.paypal-button-container {
+  /* Ensure consistent spacing and touch targets */
+  touch-action: manipulation;
+}
+
+@media (max-width: 768px) {
+  .paypal-buttons-mobile {
+    min-height: 50px;
+  }
+  
+  .paypal-button-container {
+    /* Better mobile padding */
+    padding: 1rem;
+  }
+}
+
+/* PayPal loading state */
+.paypal-loading {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* PayPal Integration Styles */
+.paypal-success {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  padding: 1rem;
+  border-radius: 8px;
+  text-align: center;
+  margin-top: 1rem;
+}
+
+.paypal-error {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: white;
+  padding: 1rem;
+  border-radius: 8px;
+  text-align: center;
+  margin-top: 1rem;
+}
+
 /* Legacy Promptheos styling - to be phased out */
 .marble-gradient {
   background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-surface-hover) 100%);

@@ -448,6 +448,12 @@ const GuestCheckout = () => {
             onPaymentSuccess={handlePaymentSuccess}
             onPaymentError={handlePaymentError}
             disabled={loading}
+            orderData={{
+              designId: checkoutInfo.designId,
+              productId: defaultProduct?.id,
+              userId: 'guest',
+              customerInfo: checkoutData
+            }}
           />
         )}
 

@@ -3,7 +3,7 @@ import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Palette, User as UserIcon, LogOut, Library, Menu, X, MessageCircle } from 'lucide-react';
+import { Palette, User as UserIcon, LogOut, Library, Menu, X, MessageCircle, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface HeaderProps {
@@ -64,6 +64,15 @@ export const Header = ({ user }: HeaderProps) => {
                 >
                   <Library className="h-4 w-4 mr-2" />
                   My Designs
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigate('/creator')}
+                  className="text-promptheos-gold hover:text-promptheos-gold-light hover:bg-promptheos-gold/10"
+                >
+                  <BarChart3 className="h-4 w-4 mr-2" />
+                  Creator Hub
                 </Button>
                 <div className="flex items-center space-x-2 text-promptheos-muted-blue">
                   <UserIcon className="h-4 w-4" />
@@ -126,15 +135,26 @@ export const Header = ({ user }: HeaderProps) => {
                 </Button>
 
                 {user && (
-                  <Button
-                    onClick={() => handleNavigation('/library')}
-                    variant="outline"
-                    size="lg"
-                    className="w-full border-promptheos-gold/30 text-promptheos-charcoal justify-start"
-                  >
-                    <Library className="h-5 w-5 mr-3" />
-                    My Designs
-                  </Button>
+                  <>
+                    <Button
+                      onClick={() => handleNavigation('/library')}
+                      variant="outline"
+                      size="lg"
+                      className="w-full border-promptheos-gold/30 text-promptheos-charcoal justify-start"
+                    >
+                      <Library className="h-5 w-5 mr-3" />
+                      My Designs
+                    </Button>
+                    <Button
+                      onClick={() => handleNavigation('/creator')}
+                      variant="outline"
+                      size="lg"
+                      className="w-full border-promptheos-gold/30 text-promptheos-charcoal justify-start"
+                    >
+                      <BarChart3 className="h-5 w-5 mr-3" />
+                      Creator Hub
+                    </Button>
+                  </>
                 )}
 
                 <Button

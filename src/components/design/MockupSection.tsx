@@ -1,6 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MockupGenerator } from '@/components/mockup/MockupGenerator';
+import { QuickShare } from '@/components/social/QuickShare';
+import { ShareButton } from '@/components/social/ShareButton';
 import { MultiModalResponse } from '@/lib/multiModalAI';
 
 interface Product {
@@ -59,6 +61,18 @@ export const MockupSection = ({
                 "{designResult.original_prompt}"
               </p>
             </div>
+            
+            {/* Quick Share */}
+            <div className="mt-4">
+              <QuickShare
+                designUrl={designResult.asset_url}
+                designTitle={`Check out my AI design: ${selectedProduct.title}`}
+                prompt={designResult.original_prompt}
+                onShare={(platform, shareData) => {
+                  console.log(`Design shared to ${platform}:`, shareData);
+                }}
+              />
+            </div>
           </CardContent>
         </Card>
 
@@ -70,6 +84,49 @@ export const MockupSection = ({
         />
       </div>
 
+      {/* Share mockup if available */}
+      {mockupUrl && (
+        <div className="mt-8">
+          <Card className="marble-texture border-promptheos-gold/20">
+            <CardHeader>
+              <CardTitle className="text-center text-promptheos-charcoal">
+                Share Your Product Mockup 🚀
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center mb-4">
+                <img 
+                  src={mockupUrl} 
+                  alt="Product mockup"
+                  className="max-w-md mx-auto rounded-lg shadow-lg"
+                />
+              </div>
+              
+              <div className="flex justify-center gap-4">
+                <ShareButton
+                  designUrl={mockupUrl}
+                  designTitle={`Check out my ${selectedProduct.title} design!`}
+                  prompt={designResult.original_prompt}
+                  variant="outline"
+                  onShare={(platform, shareData) => {
+                    console.log(`Mockup shared to ${platform}:`, shareData);
+                  }}
+                />
+                
+                <QuickShare
+                  designUrl={mockupUrl}
+                  designTitle={`Just created this amazing ${selectedProduct.title} design!`}
+                  prompt={designResult.original_prompt}
+                  onShare={(platform, shareData) => {
+                    console.log(`Mockup shared to ${platform}:`, shareData);
+                  }}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+      
       <div className="mt-8 text-center">
         <div className="flex gap-4 justify-center">
           <Button 

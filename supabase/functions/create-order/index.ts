@@ -34,7 +34,9 @@ interface CreateOrderRequest {
   }
   paymentInfo: {
     stripePaymentIntentId?: string
-    paymentMethod: 'stripe' | 'test'
+    paypalOrderId?: string
+    paypalPaymentId?: string
+    paymentMethod: 'stripe' | 'paypal' | 'test'
     totalAmount: number
   }
 }
@@ -157,6 +159,23 @@ serve(async (req) => {
     if (paymentInfo.paymentMethod === 'stripe' && paymentInfo.stripePaymentIntentId) {
       // In a real implementation, verify the Stripe payment here
       paymentProcessed = true
+    } else if (paymentInfo.paymentMethod === 'paypal' && paymentInfo.paypalOrderId) {
+      // PayPal payment verification
+      try {
+        console.log('Verifying PayPal payment:', paymentInfo.paypalOrderId)
+        // In a real implementation, verify the PayPal payment status here
+        // For now, we'll assume it's valid if paypalOrderId is provided
+        paymentProcessed = true
+      } catch (error) {
+        console.error('PayPal payment verification failed:', error)
+        return new Response(
+          JSON.stringify({ 
+            error: 'PayPal payment verification failed',
+            details: error.message
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
     } else if (paymentInfo.paymentMethod === 'test') {
       paymentProcessed = true
       console.log('Test payment mode - skipping actual payment processing')
@@ -209,6 +228,8 @@ serve(async (req) => {
         design_id: designId,
         printify_order_id: orderResult.orderId,
         printify_product_id: printifyProduct.id,
+        paypal_order_id: paymentInfo.paypalOrderId,
+        paypal_payment_id: paymentInfo.paypalPaymentId,
         customer_info: customerInfo,
         shipping_address: shippingAddress,
         order_details: {
@@ -218,6 +239,7 @@ serve(async (req) => {
           paymentMethod: paymentInfo.paymentMethod
         },
         status: orderResult.status,
+        payment_status: paymentInfo.paymentMethod === 'paypal' ? 'paid' : 'pending',
         tracking_number: orderResult.trackingNumber,
         estimated_delivery: orderResult.estimatedDelivery
       })
