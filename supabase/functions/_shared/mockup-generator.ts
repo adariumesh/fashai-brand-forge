@@ -159,7 +159,7 @@ export class PrintifyMockupGenerator {
   /**
    * Upload image to Printify for use in mockups and products
    */
-  private static async uploadImageToPrintify(imageUrl: string, apiKey: string): Promise<any> {
+  private static async uploadImageToPrintify(imageUrl: string, apiKey: string): Promise<Record<string, unknown>> {
     console.log('📤 PRINTIFY IMAGE UPLOAD:')
     console.log('Image URL:', imageUrl)
     console.log('API Key length:', apiKey.length)

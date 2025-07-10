@@ -57,7 +57,7 @@ interface MultiModalResponse {
   processing_info: {
     ai_service: string
     processing_time_ms: number
-    image_analysis_results?: any[]
+    image_analysis_results?: Record<string, unknown>[]
   }
 }
 
@@ -79,7 +79,7 @@ serve(async (req) => {
     console.log('Color mood:', requestBody.color_mood)
 
     // Step 1: Analyze uploaded images if any
-    let imageAnalysisResults: any[] = []
+    let imageAnalysisResults: Record<string, unknown>[] = []
     if (requestBody.images && requestBody.images.length > 0) {
       console.log('🔍 Analyzing uploaded images...')
       imageAnalysisResults = await analyzeImages(requestBody.images)
@@ -238,7 +238,7 @@ serve(async (req) => {
 })
 
 // Helper functions
-function analyzeImages(images: Array<{data: string, filename: string}>): Promise<any[]> {
+function analyzeImages(images: Array<{data: string, filename: string}>): Promise<Record<string, unknown>[]> {
   // Simple image analysis - in production would use vision AI
   return Promise.resolve(images.map(img => ({
     filename: img.filename,
@@ -251,7 +251,7 @@ function analyzeImages(images: Array<{data: string, filename: string}>): Promise
 
 function buildEnhancedPrompt(
   textPrompt: string,
-  imageAnalysis: any[],
+  imageAnalysis: Record<string, unknown>[],
   styleModifiers?: string[],
   colorMood?: string,
   creativeCombination?: string
@@ -286,7 +286,7 @@ function buildEnhancedPrompt(
   return enhanced
 }
 
-function extractDetectedElements(imageAnalysis: any[]): string[] {
+function extractDetectedElements(imageAnalysis: Record<string, unknown>[]): string[] {
   const elements = imageAnalysis.flatMap(analysis => analysis.detected_elements || [])
   return [...new Set(elements)]
 }

@@ -2,7 +2,7 @@ interface PerformanceMetric {
   name: string;
   value: number;
   timestamp: number;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 interface PageSpeedMetrics {
@@ -38,7 +38,7 @@ class PerformanceMonitor {
       const entries = list.getEntries();
       const lastEntry = entries[entries.length - 1];
       this.recordMetric('LCP', lastEntry.startTime, {
-        element: (lastEntry as any).element?.tagName,
+        element: (lastEntry as PerformanceEntry).element?.tagName,
         url: window.location.href
       });
     }).observe({ entryTypes: ['largest-contentful-paint'] });
@@ -46,7 +46,7 @@ class PerformanceMonitor {
     // First Input Delay
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
-        this.recordMetric('FID', (entry as any).processingStart - entry.startTime, {
+        this.recordMetric('FID', (entry as PerformanceEventTiming).processingStart - entry.startTime, {
           eventType: (entry as any).name,
           url: window.location.href
         });
@@ -57,8 +57,8 @@ class PerformanceMonitor {
     new PerformanceObserver((list) => {
       let clsValue = 0;
       for (const entry of list.getEntries()) {
-        if (!(entry as any).hadRecentInput) {
-          clsValue += (entry as any).value;
+        if (!(entry as LayoutShift).hadRecentInput) {
+          clsValue += (entry as LayoutShift).value;
         }
       }
       this.recordMetric('CLS', clsValue, {
@@ -121,7 +121,7 @@ class PerformanceMonitor {
 
     // Memory usage
     if ('memory' in performance) {
-      const memory = (performance as any).memory;
+      const memory = (performance as Performance).memory;
       this.recordMetric('MemoryUsed', memory.usedJSHeapSize, {
         totalHeapSize: memory.totalJSHeapSize,
         heapSizeLimit: memory.jsHeapSizeLimit
@@ -130,7 +130,7 @@ class PerformanceMonitor {
 
     // Network information
     if ('connection' in navigator) {
-      const connection = (navigator as any).connection;
+      const connection = (navigator as Navigator).connection;
       this.recordMetric('NetworkSpeed', connection.downlink || 0, {
         effectiveType: connection.effectiveType,
         rtt: connection.rtt
@@ -139,7 +139,7 @@ class PerformanceMonitor {
 
     // Battery status (if available)
     if ('getBattery' in navigator) {
-      (navigator as any).getBattery().then((battery: any) => {
+      (navigator as Navigator).getBattery().then((battery: BatteryManager) => {
         this.recordMetric('BatteryLevel', battery.level * 100, {
           charging: battery.charging
         });

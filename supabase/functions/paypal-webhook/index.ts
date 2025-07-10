@@ -136,7 +136,7 @@ serve(async (req) => {
   }
 })
 
-async function handleOrderApproved(supabase: any, event: PayPalWebhookEvent) {
+async function handleOrderApproved(supabase: SupabaseClient, event: PayPalWebhookEvent) {
   console.log('Processing order approval:', event.resource.id)
   
   // Update order status to approved
@@ -154,12 +154,12 @@ async function handleOrderApproved(supabase: any, event: PayPalWebhookEvent) {
   }
 }
 
-async function handlePaymentCompleted(supabase: any, event: PayPalWebhookEvent) {
+async function handlePaymentCompleted(supabase: SupabaseClient, event: PayPalWebhookEvent) {
   console.log('Processing payment completion:', event.resource.id)
   
   try {
     // Extract order information from custom_id
-    let orderMetadata = {}
+    let orderMetadata: Record<string, unknown> = {}
     const customId = event.resource.custom_id || event.resource.purchase_units?.[0]?.custom_id
     
     if (customId) {
@@ -209,7 +209,7 @@ async function handlePaymentCompleted(supabase: any, event: PayPalWebhookEvent) 
   }
 }
 
-async function handlePaymentFailed(supabase: any, event: PayPalWebhookEvent) {
+async function handlePaymentFailed(supabase: SupabaseClient, event: PayPalWebhookEvent) {
   console.log('Processing payment failure:', event.resource.id)
   
   // Update order status to failed
@@ -228,7 +228,7 @@ async function handlePaymentFailed(supabase: any, event: PayPalWebhookEvent) {
   }
 }
 
-async function handlePaymentRefunded(supabase: any, event: PayPalWebhookEvent) {
+async function handlePaymentRefunded(supabase: SupabaseClient, event: PayPalWebhookEvent) {
   console.log('Processing payment refund:', event.resource.id)
   
   // Update order status to refunded
@@ -248,7 +248,7 @@ async function handlePaymentRefunded(supabase: any, event: PayPalWebhookEvent) {
   }
 }
 
-async function processCreatorPayout(supabase: any, paymentData: {
+async function processCreatorPayout(supabase: SupabaseClient, paymentData: {
   orderId: string
   creatorId: string
   designId: string

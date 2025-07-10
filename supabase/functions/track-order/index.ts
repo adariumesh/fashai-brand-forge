@@ -17,7 +17,7 @@ serve(async (req) => {
 
   try {
     // Support both GET and POST requests
-    let requestData: TrackOrderRequest = {}
+    let requestData: Record<string, unknown> = {}
     
     if (req.method === 'GET') {
       const url = new URL(req.url)
@@ -45,7 +45,7 @@ serve(async (req) => {
     const supabase = createSupabaseClient(req)
     const { data: { user } } = await supabase.auth.getUser()
 
-    let orderRecord = null
+    let orderRecord: Record<string, unknown> | null = null
 
     // Find order in database
     if (orderId) {
@@ -135,7 +135,7 @@ serve(async (req) => {
         status: printifyStatus?.status || orderRecord.status,
         tracking_number: printifyStatus?.trackingNumber || orderRecord.tracking_number,
         estimated_delivery: printifyStatus?.estimatedDelivery || orderRecord.estimated_delivery,
-        customer_info: orderRecord.customer_info,
+        customer_info: orderRecord.customer_info as Record<string, unknown>,
         shipping_address: orderRecord.shipping_address,
         order_details: orderRecord.order_details,
         printify_order_id: orderRecord.printify_order_id,

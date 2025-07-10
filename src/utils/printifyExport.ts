@@ -118,7 +118,7 @@ export class PrintifyExportValidator {
    * Exports canvas at Printify-compliant resolution
    */
   static exportAtPrintifyResolution(
-    fabricCanvas: any, // fabric.Canvas type
+    fabricCanvas: fabric.Canvas, // fabric.Canvas type
     placementType: keyof typeof PRINTIFY_SPECS = 'tshirt-front'
   ): { dataURL: string; validation: ExportValidationResult } {
     const spec = PRINTIFY_SPECS[placementType];

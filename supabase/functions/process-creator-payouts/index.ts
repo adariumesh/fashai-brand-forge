@@ -175,7 +175,7 @@ serve(async (req) => {
   }
 })
 
-async function processCreatorPayouts(supabase: any, creatorPayouts: any[]) {
+async function processCreatorPayouts(supabase: SupabaseClient, creatorPayouts: Record<string, unknown>[]) {
   const creator = creatorPayouts[0]
   const creatorId = creator.creator_id
   const creatorProfile = creator.profiles

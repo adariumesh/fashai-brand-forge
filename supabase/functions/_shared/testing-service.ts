@@ -11,7 +11,7 @@ export interface TestResult {
   status: 'pass' | 'fail' | 'warning'
   duration: number
   message?: string
-  details?: any
+  details?: Record<string, unknown>
 }
 
 export interface TestSuite {

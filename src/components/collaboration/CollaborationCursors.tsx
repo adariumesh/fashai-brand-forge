@@ -147,7 +147,7 @@ export const CollaborationCursors: React.FC<CollaborationCursorsProps> = ({
     if (!canvas || !cursor.selection?.length) return null;
     
     const objects = canvas.getObjects().filter(obj => 
-      cursor.selection?.includes(obj.id || '')
+      cursor.selection?.includes((obj as FabricObject).id || '')
     );
     
     if (objects.length === 0) return null;

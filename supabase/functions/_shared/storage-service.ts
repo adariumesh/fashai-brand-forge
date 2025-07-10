@@ -15,9 +15,9 @@ export interface UploadOptions {
 }
 
 export class StorageService {
-  private supabase: any
+  private supabase: Record<string, unknown>
   
-  constructor(supabaseClient: any) {
+  constructor(supabaseClient: Record<string, unknown>) {
     this.supabase = supabaseClient
   }
 
@@ -175,7 +175,7 @@ export class StorageService {
     userId: string,
     bucket: 'design-assets' | 'mockup-images' | 'user-uploads',
     limit: number = 100
-  ): Promise<any[]> {
+  ): Promise<Record<string, unknown>[]> {
     const { data, error } = await this.supabase.storage
       .from(bucket)
       .list(userId, {
@@ -193,7 +193,7 @@ export class StorageService {
   /**
    * Get file info
    */
-  async getFileInfo(bucket: string, path: string): Promise<any> {
+  async getFileInfo(bucket: string, path: string): Promise<Record<string, unknown>> {
     const { data, error } = await this.supabase.storage
       .from(bucket)
       .list('', {

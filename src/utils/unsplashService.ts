@@ -69,7 +69,7 @@ export interface UnsplashSearchResult {
 }
 
 export class UnsplashService {
-  private unsplash: any;
+  private unsplash: Record<string, unknown>;
   private accessKey: string;
 
   constructor() {

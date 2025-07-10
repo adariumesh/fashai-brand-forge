@@ -83,7 +83,7 @@ serve(async (req) => {
   }
 })
 
-async function handleAdvancedSearch(supabase: any, filters: SearchFilters) {
+async function handleAdvancedSearch(supabase: SupabaseClient, filters: SearchFilters) {
   const { query, category, tags, priceRange, colors, styles, rating, sortBy, page = 1, limit = 12 } = filters
   
   let queryBuilder = supabase
@@ -229,7 +229,7 @@ async function handleAdvancedSearch(supabase: any, filters: SearchFilters) {
   )
 }
 
-async function handleRecommendations(supabase: any, userId: string, filters: any) {
+async function handleRecommendations(supabase: SupabaseClient, userId: string, filters: Record<string, unknown>) {
   if (!userId) {
     return new Response(
       JSON.stringify({
@@ -354,7 +354,7 @@ async function handleRecommendations(supabase: any, userId: string, filters: any
   )
 }
 
-async function handleTrending(supabase: any, filters: any) {
+async function handleTrending(supabase: SupabaseClient, filters: Record<string, unknown>) {
   const { limit = 12, category, timeframe = '7d' } = filters
 
   // Calculate trending score based on recent activity
@@ -394,7 +394,7 @@ async function handleTrending(supabase: any, filters: any) {
   )
 }
 
-async function handleSimilarDesigns(supabase: any, filters: any) {
+async function handleSimilarDesigns(supabase: SupabaseClient, filters: Record<string, unknown>) {
   const { designId, limit = 6 } = filters
 
   if (!designId) {
@@ -474,7 +474,7 @@ async function handleSimilarDesigns(supabase: any, filters: any) {
   )
 }
 
-async function handleAutocomplete(supabase: any, filters: any) {
+async function handleAutocomplete(supabase: SupabaseClient, filters: Record<string, unknown>) {
   const { query, limit = 10 } = filters
 
   if (!query || query.length < 2) {
@@ -504,7 +504,7 @@ async function handleAutocomplete(supabase: any, filters: any) {
   )
 }
 
-async function handleFacetedSearch(supabase: any, filters: any) {
+async function handleFacetedSearch(supabase: SupabaseClient, filters: Record<string, unknown>) {
   const facets = await getFacets(supabase, filters)
 
   return new Response(
@@ -516,7 +516,7 @@ async function handleFacetedSearch(supabase: any, filters: any) {
   )
 }
 
-async function getFacets(supabase: any, filters: any) {
+async function getFacets(supabase: SupabaseClient, filters: Record<string, unknown>) {
   // Get available categories
   const { data: categories } = await supabase
     .from('published_designs')
@@ -567,7 +567,7 @@ async function getFacets(supabase: any, filters: any) {
   }
 }
 
-function calculateRelevanceScore(design: any, query?: string): number {
+function calculateRelevanceScore(design: Record<string, unknown>, query?: string): number {
   if (!query) return 0
 
   let score = 0
@@ -600,7 +600,7 @@ function calculateRelevanceScore(design: any, query?: string): number {
   return score
 }
 
-function calculateRecommendationScore(design: any, userPrefs: any, viewHistory: any, purchaseHistory: any): number {
+function calculateRecommendationScore(design: Record<string, unknown>, userPrefs: Record<string, unknown>, viewHistory: Record<string, unknown>, purchaseHistory: Record<string, unknown>): number {
   let score = 0
 
   // Base popularity score
@@ -633,7 +633,7 @@ function calculateRecommendationScore(design: any, userPrefs: any, viewHistory: 
   return score
 }
 
-function calculateSimilarityScore(design: any, reference: any): number {
+function calculateSimilarityScore(design: Record<string, unknown>, reference: Record<string, unknown>): number {
   let score = 0
 
   // Category match

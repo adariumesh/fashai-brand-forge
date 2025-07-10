@@ -169,6 +169,7 @@ serve(async (req) => {
               quantity: quantity,
               print_areas: {
                 [placement]: design.asset_url
+            } as Record<string, unknown>
               }
             }
           ],
@@ -243,12 +244,7 @@ serve(async (req) => {
       total_amount: total_amount,
       customer_info: customer_info,
       shipping_address: shipping_address,
-      product_info: {
-        product_id,
-        variant_id,
-        placement,
-        quantity
-      },
+      product_info: Record<string, unknown>,
       payment_method: payment_method
     }
 
@@ -280,7 +276,7 @@ serve(async (req) => {
     const response: OrderResponse = {
       order_id: savedOrderId,
       printify_order_id: printifyOrderId,
-      status: orderStatus as any,
+      status: orderStatus as OrderResponse['status'],
       total_cost: total_amount,
       estimated_delivery: estimatedDelivery.toISOString().split('T')[0],
       next_steps: [

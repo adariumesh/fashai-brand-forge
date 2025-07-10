@@ -230,9 +230,9 @@ export const bulkOrderProcessor = new BulkOrderProcessor();
 
 // Helper function to create bulk order from cart items
 export const createBulkOrderFromCart = (
-  cartItems: any[], 
-  customerInfo: any, 
-  shippingAddress: any,
+  cartItems: BulkOrderItem[], 
+  customerInfo: BulkOrderRequest['customerInfo'], 
+  shippingAddress: BulkOrderRequest['shippingAddress'],
   paymentMethod: 'stripe' | 'test' = 'stripe'
 ): BulkOrderRequest => {
   const items: BulkOrderItem[] = cartItems.map(cartItem => ({

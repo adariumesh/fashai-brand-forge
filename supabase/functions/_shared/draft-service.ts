@@ -8,9 +8,9 @@ export interface DraftData {
   description?: string
   asset_url?: string
   placements?: string[]
-  mockups?: any[]
-  design_metadata?: any
-  ai_metadata?: any
+  mockups?: Record<string, unknown>[];
+  design_metadata?: Record<string, unknown>;
+  ai_metadata?: Record<string, unknown>;
   cost_estimate?: number
   tags?: string[]
 }
@@ -282,9 +282,9 @@ export class DraftService {
     prompt: string
     asset_url: string
     placements: string[]
-    mockups: any[]
-    design_metadata: any
-    ai_metadata: any
+    mockups: Record<string, unknown>[];
+    design_metadata: Record<string, unknown>;
+    ai_metadata: Record<string, unknown>;
   }): Promise<DraftVersion> {
     // Get the highest version number
     const { data: versions } = await this.supabase

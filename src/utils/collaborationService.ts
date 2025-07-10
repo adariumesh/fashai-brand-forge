@@ -87,7 +87,7 @@ export interface RoomEvent {
 }
 
 export class CollaborationService {
-  private client: any;
+  private client: CollaborationService;
   private room: any = null;
   private publicApiKey: string;
   private currentUser: CollaborationUser | null = null;

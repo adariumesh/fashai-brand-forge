@@ -36,7 +36,7 @@ export interface TextEffect {
   id: string;
   name: string;
   type: 'shadow' | 'outline' | 'gradient' | 'pattern' | '3d';
-  params: Record<string, any>;
+  params: Record<string, unknown>;
   preview: string;
 }
 

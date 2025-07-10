@@ -5,7 +5,7 @@ import { AlertTriangle, RefreshCw, Upload } from 'lucide-react';
 
 declare global {
   interface Window {
-    fabric?: any; // Fabric.js global object
+    fabric?: typeof fabric; // Fabric.js global object
   }
 }
 

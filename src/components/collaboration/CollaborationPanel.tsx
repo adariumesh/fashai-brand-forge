@@ -207,7 +207,7 @@ export const CollaborationPanel: React.FC<CollaborationPanelProps> = ({
         const obj = e.target;
         collaborationService.updateObject({
           id: obj.id || `obj_${Date.now()}`,
-          type: obj.type as any,
+          type: obj.type as FabricObject['type'],
           properties: obj.toObject(),
           position: { x: obj.left || 0, y: obj.top || 0 },
           dimensions: { width: obj.width || 0, height: obj.height || 0 },
@@ -226,7 +226,7 @@ export const CollaborationPanel: React.FC<CollaborationPanelProps> = ({
         const obj = e.target;
         collaborationService.updateObject({
           id: obj.id || `obj_${Date.now()}`,
-          type: obj.type as any,
+          type: obj.type as FabricObject['type'],
           properties: obj.toObject(),
           position: { x: obj.left || 0, y: obj.top || 0 },
           dimensions: { width: obj.width || 0, height: obj.height || 0 },

@@ -41,7 +41,7 @@ interface QuickGenerateResponse {
   asset_url: string
   original_prompt: string
   enhanced_prompt?: string
-  design_analysis?: any
+  design_analysis: Record<string, unknown>
   product_info?: {
     product_id: string
     blueprint_id: number

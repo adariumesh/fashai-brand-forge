@@ -76,6 +76,13 @@ interface RevenueBreakdown {
   total: number;
 }
 
+interface PerformanceData {
+  date: string;
+  revenue: number;
+  views: number;
+  sales: number;
+}
+
 interface CreatorAnalyticsDashboardProps {
   userId?: string;
   timeRange?: '7d' | '30d' | '90d' | '1y';
@@ -97,7 +104,7 @@ export const CreatorAnalyticsDashboard: React.FC<CreatorAnalyticsDashboardProps>
   const [topDesigns, setTopDesigns] = useState<DesignPerformance[]>([]);
   const [marketInsights, setMarketInsights] = useState<MarketInsight[]>([]);
   const [revenueBreakdown, setRevenueBreakdown] = useState<RevenueBreakdown | null>(null);
-  const [performanceData, setPerformanceData] = useState<any[]>([]);
+  const [performanceData, setPerformanceData] = useState<PerformanceData[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [refreshing, setRefreshing] = useState(false);
 

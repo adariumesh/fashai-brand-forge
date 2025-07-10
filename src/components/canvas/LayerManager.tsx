@@ -18,8 +18,8 @@ import {
 
 interface LayerManagerProps {
   canvas: Canvas | null;
-  selectedObject: any;
-  onLayerSelect: (object: any) => void;
+  selectedObject: FabricObject | null;
+  onLayerSelect: (object: FabricObject) => void;
 }
 
 interface LayerInfo {
@@ -28,7 +28,7 @@ interface LayerInfo {
   type: string;
   visible: boolean;
   locked: boolean;
-  object: any;
+  object: FabricObject;
   index: number;
 }
 

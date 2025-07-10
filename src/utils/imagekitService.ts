@@ -85,7 +85,7 @@ export class ImageKitService {
         name: string;
         options: Record<string, any>;
       }>;
-      customMetadata?: Record<string, any>;
+      customMetadata?: Record<string, unknown>;
     } = {}
   ): Promise<ImageUploadResponse> {
     try {
@@ -221,7 +221,7 @@ export class ImageKitService {
     const transformations: Array<Record<string, any>> = [];
     
     // AI-powered transformations
-    const aiTransformation: Record<string, any> = {};
+    const aiTransformation: Record<string, unknown> = {};
 
     if (aiOptions.removeBackground) {
       aiTransformation.background = 'remove';
@@ -474,7 +474,7 @@ export class ImageKitService {
     } = {}
   ): Promise<ImageUploadResponse[]> {
     try {
-      const searchOptions: any = {
+      const searchOptions: Record<string, unknown> = {
         limit: searchQuery.limit || 50
       };
 
@@ -497,16 +497,16 @@ export class ImageKitService {
       const results = await this.imagekit.listFiles(searchOptions);
       
       return results.filter(file => 'fileId' in file).map(file => ({
-        fileId: (file as any).fileId,
-        name: (file as any).name,
-        url: (file as any).url,
-        thumbnailUrl: this.generateThumbnail((file as any).filePath),
-        height: (file as any).height || 0,
-        width: (file as any).width || 0,
-        size: (file as any).size,
-        filePath: (file as any).filePath,
-        tags: (file as any).tags,
-        customMetadata: (file as any).customMetadata
+        fileId: (file as { fileId: string }).fileId,
+        name: (file as { name: string }).name,
+        url: (file as { url: string }).url,
+        thumbnailUrl: this.generateThumbnail((file as { filePath: string }).filePath),
+        height: (file as { height: number }).height || 0,
+        width: (file as { width: number }).width || 0,
+        size: (file as { size: number }).size,
+        filePath: (file as { filePath: string }).filePath,
+        tags: (file as { tags: string[] }).tags,
+        customMetadata: (file as { customMetadata: Record<string, unknown> }).customMetadata
       }));
     } catch (error) {
       throw new Error(`Image search failed: ${(error as Error).message}`);

@@ -106,7 +106,7 @@ serve(async (req) => {
       throw new Error('User not authenticated')
     }
 
-    let aiRequest: any = {
+    let aiRequest: Record<string, unknown> = {
       width: 1024,
       height: 1024,
       quality: 'hd' as const
@@ -115,7 +115,6 @@ serve(async (req) => {
     switch (action) {
       case 'surprise-me':
         // Generate random surprise design
-        const categories = Object.keys(surprisePrompts)
         const selectedCategory = categories[Math.floor(Math.random() * categories.length)]
         const categoryPrompts = surprisePrompts[selectedCategory as keyof typeof surprisePrompts]
         const randomPrompt = categoryPrompts[Math.floor(Math.random() * categoryPrompts.length)]
@@ -153,7 +152,7 @@ serve(async (req) => {
 
       case 'smart-suggestions':
         // Generate smart design suggestions based on user preferences
-        let suggestions = []
+        const suggestions: Record<string, unknown>[] = []
         const userStyles = userPreferences?.favoriteStyles || ['minimal', 'artistic']
         
         for (const userStyle of userStyles) {

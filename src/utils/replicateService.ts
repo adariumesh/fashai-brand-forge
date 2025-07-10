@@ -5,7 +5,7 @@ export interface ReplicateModel {
   name: string;
   description: string;
   category: 'image-generation' | 'image-editing' | 'style-transfer' | 'logo-generation' | 'background-removal';
-  inputSchema: Record<string, any>;
+  inputSchema: Record<string, unknown>;
   examples: Array<{
     prompt: string;
     output: string;
@@ -549,7 +549,7 @@ export class ReplicateService {
   /**
    * Format prediction response
    */
-  private formatPrediction(prediction: any): ReplicateGeneration {
+  private formatPrediction(prediction: Record<string, unknown>): ReplicateGeneration {
     return {
       id: prediction.id,
       status: prediction.status,

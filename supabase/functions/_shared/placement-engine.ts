@@ -210,7 +210,7 @@ export class PlacementEngine {
   /**
    * Suggests optimal placements based on design characteristics
    */
-  static suggestPlacements(designAnalysis: any) {
+  static suggestPlacements(designAnalysis: Record<string, unknown>) {
     const suggestions: string[] = []
     
     // Default primary placement

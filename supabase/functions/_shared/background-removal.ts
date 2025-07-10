@@ -586,7 +586,7 @@ export class BackgroundRemovalService {
     issues: string[]
     recommendations: string[]
   }> {
-    return new Promise(async (resolve) => {
+    return new Promise((resolve) => {
       try {
         const img = await this.loadImage(imageUrl)
         const issues: string[] = []

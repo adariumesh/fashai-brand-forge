@@ -96,20 +96,19 @@ export const PersonalizedDiscovery: React.FC<PersonalizedDiscoveryProps> = ({
       
       let sections: DiscoverySection[] = [];
       
-      switch (activeTab) {
-        case 'for-you':
-          sections = await loadPersonalizedSections();
-          break;
-        case 'trending':
-          sections = await loadTrendingSections();
-          break;
-        case 'emerging':
-          sections = await loadEmergingSections();
-          break;
-        case 'categories':
-          sections = await loadCategorySections();
-          break;
-      }
+    const [personalizedItems, similarUserItems, categoryItems] = await Promise.all([
+      trendingAlgorithm.getPersonalizedTrending(user.id, 20),
+      trendingAlgorithm.getTrendingItems(15, undefined, 'medium'),
+      trendingAlgorithm.getTrendingCategories(5)
+    ]);
+
+    const [trendingItems, emergingItems, categories] = await Promise.all([
+      trendingAlgorithm.getTrendingItems(20, undefined, 'medium'),
+      trendingAlgorithm.getEmergingTrends(10),
+      trendingAlgorithm.getTrendingCategories(3)
+    ]);
+
+    switch (activeTab) {
       
       setDiscoverySections(sections);
       

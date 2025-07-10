@@ -129,7 +129,7 @@ export class PrintifyOrderService {
       description: request.description,
       blueprint_id: request.blueprintId,
       print_provider_id: request.printProviderId,
-      variants: blueprint.variants.map((variant: any) => ({
+      variants: blueprint.variants.map((variant: Record<string, unknown>) => ({
         id: variant.id,
         price: Math.round((variant.price + 10) * 100), // Add $10 markup, convert to cents
         is_enabled: true
@@ -231,7 +231,7 @@ export class PrintifyOrderService {
       trackingNumber: orderData.tracking_number,
       estimatedDelivery: orderData.estimated_shipping_date,
       totalCost: orderData.total_cost / 100, // Convert from cents
-      items: orderData.line_items.map((item: any) => ({
+      items: orderData.line_items.map((item: Record<string, unknown>) => ({
         productId: item.product_id,
         title: item.product.title,
         quantity: item.quantity,
@@ -253,7 +253,7 @@ export class PrintifyOrderService {
   /**
    * Get blueprint information for product creation
    */
-  private static async getBlueprint(blueprintId: number, apiKey: string): Promise<any> {
+  private static async getBlueprint(blueprintId: number, apiKey: string): Promise<Record<string, unknown>> {
     const response = await fetch(`https://api.printify.com/v1/catalog/blueprints/${blueprintId}.json`, {
       method: 'GET',
       headers: {
@@ -391,7 +391,7 @@ export class PrintifyOrderService {
     return {
       shippingCost: shippingData.standard / 100, // Convert from cents
       estimatedDays: '7-14 business days',
-      methods: shippingData.map((method: any) => ({
+      methods: shippingData.map((method: Record<string, unknown>) => ({
         id: method.id,
         name: method.name,
         cost: method.cost / 100,
@@ -446,7 +446,7 @@ export class PrintifyOrderService {
   /**
    * Get available products from store
    */
-  static async getStoreProducts(): Promise<any[]> {
+  static async getStoreProducts(): Promise<Record<string, unknown>[]> {
     const apiKey = Deno.env.get('PRINTIFY_API_TOKEN')
     const shopId = Deno.env.get('PRINTIFY_SHOP_ID')
     

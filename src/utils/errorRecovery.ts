@@ -6,7 +6,7 @@ interface RetryConfig {
 }
 
 interface ErrorRecoveryOptions {
-  fallbackValue?: any;
+  fallbackValue?: T;
   onError?: (error: Error, attempt: number) => void;
   shouldRetry?: (error: Error) => boolean;
 }

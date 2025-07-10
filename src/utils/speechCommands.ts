@@ -54,7 +54,7 @@ export class SpeechCommandsEngine {
       return;
     }
 
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const SpeechRecognition = (window as unknown as { SpeechRecognition: typeof SpeechRecognition; webkitSpeechRecognition: typeof SpeechRecognition; }).SpeechRecognition || (window as unknown as { SpeechRecognition: typeof SpeechRecognition; webkitSpeechRecognition: typeof SpeechRecognition; }).webkitSpeechRecognition;
     this.recognition = new SpeechRecognition();
 
     this.recognition.continuous = true;
@@ -72,13 +72,13 @@ export class SpeechCommandsEngine {
       this.onListeningStateChanged?.(false);
     };
 
-    this.recognition.onerror = (event: any) => {
+    this.recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
       console.error('Speech recognition error:', event.error);
       this.isListening = false;
       this.onListeningStateChanged?.(false);
     };
 
-    this.recognition.onresult = (event: any) => {
+    this.recognition.onresult = (event: SpeechRecognitionEvent) => {
       let finalTranscript = '';
       let interimTranscript = '';
 

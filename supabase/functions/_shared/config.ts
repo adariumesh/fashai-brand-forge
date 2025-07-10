@@ -22,7 +22,7 @@ export interface AIServiceConfig {
 
 export class ConfigManager {
   private static instance: ConfigManager
-  private config: Map<string, any> = new Map()
+  private config: Map<string, Record<string, unknown>> = new Map()
 
   private constructor() {
     this.loadConfiguration()
@@ -291,29 +291,29 @@ export class ConfigManager {
     return sorted[0] || null
   }
 
-  getMockupServices(): Record<string, any> {
+  getMockupServices(): Record<string, Record<string, unknown>> {
     return this.get('mockupServices') || {}
   }
 
-  getEnabledMockupServices(): Record<string, any> {
+  getEnabledMockupServices(): Record<string, Record<string, unknown>> {
     const services = this.getMockupServices()
     return Object.fromEntries(
       Object.entries(services).filter(([_, config]: [string, any]) => config.enabled)
     )
   }
 
-  getBackgroundRemovalServices(): Record<string, any> {
+  getBackgroundRemovalServices(): Record<string, Record<string, unknown>> {
     return this.get('backgroundRemovalServices') || {}
   }
 
-  getEnabledBackgroundRemovalServices(): Record<string, any> {
+  getEnabledBackgroundRemovalServices(): Record<string, Record<string, unknown>> {
     const services = this.getBackgroundRemovalServices()
     return Object.fromEntries(
       Object.entries(services).filter(([_, config]: [string, any]) => config.enabled)
     )
   }
 
-  getPrintifyConfig(): any {
+  getPrintifyConfig(): Record<string, unknown> {
     return this.get('printify')
   }
 
@@ -322,11 +322,11 @@ export class ConfigManager {
     return config?.enabled === true
   }
 
-  getStorageConfig(): any {
+  getStorageConfig(): Record<string, unknown> {
     return this.get('storage')
   }
 
-  getRateLimitConfig(): any {
+  getRateLimitConfig(): Record<string, unknown> {
     return this.get('rateLimit')
   }
 
@@ -421,7 +421,7 @@ export class ConfigManager {
   }
 
   // Configuration summary for debugging
-  getConfigSummary(): Record<string, any> {
+  getConfigSummary(): Record<string, unknown> {
     const aiServices = this.getAIServices()
     const mockupServices = this.getMockupServices()
 
