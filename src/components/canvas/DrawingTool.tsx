@@ -154,7 +154,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
       canvas.off('mouse:up', handleMouseUp);
       canvas.off('path:created', handlePathCreated);
     };
-  }, [canvas, drawingMode, brushSize, brushColor, brushOpacity, isDrawingActive]);
+  }, [canvas, drawingMode, brushSize, brushColor, brushOpacity, isDrawingActive, onPathCreate, setupBrushType, startLineDrawing, updateLineDrawing, updateShapeDrawing, finishDrawing]);
 
   const setupBrushType = () => {
     if (!canvas) return;
@@ -168,8 +168,10 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
         break;
       case 'spray':
         canvas.freeDrawingBrush = new fabric.SprayBrush(canvas);
-        (canvas.freeDrawingBrush as any).width = brushSize * 2;
-        (canvas.freeDrawingBrush as any).density = 20;
+        if (canvas.freeDrawingBrush) {
+          (canvas.freeDrawingBrush as fabric.SprayBrush).width = brushSize * 2;
+          (canvas.freeDrawingBrush as fabric.SprayBrush).density = 20;
+        }
         break;
       case 'pattern': {
         // Custom pattern brush
@@ -211,7 +213,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
       strokeLineCap: 'round'
     });
 
-    (line as any).isDrawingPreview = true;
+    (line as fabric.Object).set('isDrawingPreview', true);
     drawingStateRef.current.currentPath = line;
     canvas.add(line);
     canvas.renderAll();
@@ -264,7 +266,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
       });
     }
 
-    (line as any).isDrawingPreview = true;
+    (line as fabric.Object).set('isDrawingPreview', true);
     drawingStateRef.current.currentPath = line;
     canvas.add(line);
     canvas.renderAll();

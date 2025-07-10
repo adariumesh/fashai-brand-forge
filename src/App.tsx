@@ -26,6 +26,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import { CreatorDashboard } from "./pages/CreatorDashboard";
 import { UserProfile } from "./pages/UserProfile";
 import { EditProfile } from "./pages/EditProfile";
+import { FamousDesigns } from "./pages/FamousDesigns";
 
 const queryClient = new QueryClient();
 
@@ -76,6 +77,7 @@ function App() {
               <Route path="/order-confirmation" element={<OrderConfirmation />} />
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/creator" element={<CreatorDashboard />} />
+              <Route path="/famous-designs" element={<FamousDesigns />} />
               <Route path="/profile/:username" element={<UserProfile />} />
               <Route path="/profile/edit" element={<EditProfile />} />
               <Route path="/dev-testing" element={<DevTesting />} />
@@ -102,6 +104,7 @@ function App() {
             <Route path="/order-confirmation" element={<OrderConfirmation />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/creator" element={<CreatorDashboard />} />
+            <Route path="/famous-designs" element={<FamousDesigns />} />
             <Route path="/profile/:username" element={<UserProfile />} />
             <Route path="/profile/edit" element={<EditProfile />} />
             <Route path="/dev-testing" element={<DevTesting />} />
@@ -127,6 +130,7 @@ function App() {
             <Route path="/order-confirmation" element={<OrderConfirmation />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/creator" element={<CreatorDashboard />} />
+            <Route path="/famous-designs" element={<FamousDesigns />} />
             <Route path="/profile/:username" element={<UserProfile />} />
             <Route path="/profile/edit" element={<EditProfile />} />
             <Route path="/dev-testing" element={<DevTesting />} />

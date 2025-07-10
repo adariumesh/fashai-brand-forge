@@ -90,7 +90,7 @@ export const StockPhotoSearch: React.FC<StockPhotoSearchProps> = ({
         clearTimeout(searchTimeoutRef.current);
       }
     };
-  }, [searchQuery, searchParams]);
+  }, [searchQuery, searchParams, performSearch]);
 
   const loadInitialData = async () => {
     try {
@@ -126,7 +126,7 @@ export const StockPhotoSearch: React.FC<StockPhotoSearchProps> = ({
     }
   };
 
-  const performSearch = async (page = 1) => {
+  const performSearch = useCallback(async (page = 1) => {
     if (!searchQuery.trim()) return;
 
     try {
@@ -160,7 +160,7 @@ export const StockPhotoSearch: React.FC<StockPhotoSearchProps> = ({
     } finally {
       setSearchLoading(false);
     }
-  };
+  }, [searchQuery, searchParams]);
 
   const handleImageSelect = async (photo: StockPhoto) => {
     try {
@@ -202,7 +202,7 @@ export const StockPhotoSearch: React.FC<StockPhotoSearchProps> = ({
       ...prev,
       [key]: value
     }));
-  };
+  }, []);
 
   const getPopularSearches = () => [
     'business', 'technology', 'nature', 'food', 'travel', 'lifestyle', 

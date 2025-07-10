@@ -3,7 +3,7 @@ import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Palette, User as UserIcon, LogOut, Library, Menu, X, MessageCircle, BarChart3 } from 'lucide-react';
+import { Palette, User as UserIcon, LogOut, Library, Menu, X, MessageCircle, BarChart3, Crown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface HeaderProps {
@@ -52,6 +52,16 @@ export const Header = ({ user }: HeaderProps) => {
             >
               <Palette className="h-4 w-4 mr-2" />
               Create
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate('/famous-designs')}
+              className="text-promptheos-gold hover:text-promptheos-gold-light hover:bg-promptheos-gold/10"
+            >
+              <Crown className="h-4 w-4 mr-2" />
+              Famous Designs
             </Button>
 
             {user ? (
@@ -132,6 +142,16 @@ export const Header = ({ user }: HeaderProps) => {
                 >
                   <Palette className="h-5 w-5 mr-3" />
                   Create Design
+                </Button>
+
+                <Button
+                  onClick={() => handleNavigation('/famous-designs')}
+                  variant="outline"
+                  size="lg"
+                  className="w-full border-promptheos-gold/30 text-promptheos-charcoal justify-start"
+                >
+                  <Crown className="h-5 w-5 mr-3" />
+                  Famous Designs
                 </Button>
 
                 {user && (
