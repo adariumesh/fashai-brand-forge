@@ -6,6 +6,8 @@ import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
+import { QuickStartSuggestions } from './QuickStartSuggestions';
+import { ContextualHelp } from '../help/ContextualHelp';
 import { 
   Play,
   ArrowRight,
