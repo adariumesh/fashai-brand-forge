@@ -93,7 +93,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
     // Set up brush based on type
     setupBrushType();
 
-    const handleMouseDown = (e: any) => {
+    const handleMouseDown = (e: fabric.IEvent) => {
       if (!isDrawingActive || drawingMode === 'free') return;
       
       const pointer = canvas.getPointer(e.e);
@@ -107,7 +107,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
       }
     };
 
-    const handleMouseMove = (e: any) => {
+    const handleMouseMove = (e: fabric.IEvent) => {
       if (!isDrawingActive || !drawingStateRef.current.isDrawing || drawingMode === 'free') return;
       
       const pointer = canvas.getPointer(e.e);
@@ -119,7 +119,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
       }
     };
 
-    const handleMouseUp = (e: any) => {
+    const handleMouseUp = (e: fabric.IEvent) => {
       if (!isDrawingActive || !drawingStateRef.current.isDrawing || drawingMode === 'free') return;
       
       const pointer = canvas.getPointer(e.e);
@@ -128,7 +128,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
       drawingStateRef.current.startPoint = null;
     };
 
-    const handlePathCreated = (e: any) => {
+    const handlePathCreated = (e: fabric.IEvent) => {
       if (drawingMode === 'free') {
         const path = e.path;
         setPathCount(prev => prev + 1);
@@ -171,7 +171,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
         (canvas.freeDrawingBrush as any).width = brushSize * 2;
         (canvas.freeDrawingBrush as any).density = 20;
         break;
-      case 'pattern':
+      case 'pattern': {
         // Custom pattern brush
         const patternBrush = new fabric.PatternBrush(canvas);
         const patternCanvas = document.createElement('canvas');
@@ -183,6 +183,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
         patternBrush.source = patternCanvas;
         canvas.freeDrawingBrush = patternBrush;
         break;
+      }
       default:
         canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
     }

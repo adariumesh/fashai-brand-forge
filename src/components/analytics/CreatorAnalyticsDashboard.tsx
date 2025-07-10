@@ -110,12 +110,6 @@ export const CreatorAnalyticsDashboard: React.FC<CreatorAnalyticsDashboardProps>
 
   const targetUserId = userId || user?.id;
 
-  useEffect(() => {
-    if (targetUserId) {
-      loadAnalyticsData();
-    }
-  }, [targetUserId, timeRange, selectedCategory, loadAnalyticsData]);
-
   const loadAnalyticsData = useCallback(async () => {
     if (!targetUserId) return;
 
@@ -153,7 +147,13 @@ export const CreatorAnalyticsDashboard: React.FC<CreatorAnalyticsDashboardProps>
     } finally {
       setLoading(false);
     }
-  };
+  }, [targetUserId, timeRange, selectedCategory, toast]);
+
+  useEffect(() => {
+    if (targetUserId) {
+      loadAnalyticsData();
+    }
+  }, [targetUserId, timeRange, selectedCategory, loadAnalyticsData]);
 
   const loadMetrics = async (): Promise<AnalyticsMetric[]> => {
     // Mock analytics metrics - in production, this would fetch from your analytics service

@@ -25,7 +25,7 @@ import {
   Palette,
   Shapes,
   FileImage,
-  Vector,
+  Move3D,
   Eye,
   MoreVertical,
   Trash2,
@@ -306,7 +306,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
       case 'shape':
         return <Shapes className="w-4 h-4" />;
       case 'vector':
-        return <Vector className="w-4 h-4" />;
+        return <Move3D className="w-4 h-4" />;
       case 'uploaded':
         return <Upload className="w-4 h-4" />;
       default:

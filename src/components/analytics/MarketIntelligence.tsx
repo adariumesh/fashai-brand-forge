@@ -125,10 +125,6 @@ export const MarketIntelligence: React.FC<MarketIntelligenceProps> = ({
   const [timeRange, setTimeRange] = useState('30d');
   const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    loadMarketData();
-  }, [selectedCategory, timeRange, loadMarketData]);
-
   const loadMarketData = useCallback(async () => {
     try {
       setLoading(true);
@@ -164,7 +160,11 @@ export const MarketIntelligence: React.FC<MarketIntelligenceProps> = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedCategory, timeRange, toast]);
+
+  useEffect(() => {
+    loadMarketData();
+  }, [selectedCategory, timeRange, loadMarketData]);
 
   const loadTrendingCategories = async (): Promise<TrendingCategory[]> => {
     // Mock trending categories data

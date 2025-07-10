@@ -156,9 +156,9 @@ export const useResponsiveCanvas = (canvas: Canvas | null) => {
     if (!canvas || !config.isMobile || !config.touchEnabled) return;
 
     const canvasElement = canvas.getElement();
-    const touchStartTime = 0;
-    const touchStartDistance = 0;
-    const lastTouchTime = 0;
+    let touchStartTime = 0;
+    let touchStartDistance = 0;
+    let lastTouchTime = 0;
     const touchMoveThreshold = 10;
     
     // Handle touch start

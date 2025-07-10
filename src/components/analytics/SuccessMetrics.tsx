@@ -473,7 +473,7 @@ export const SuccessMetrics: React.FC<SuccessMetricsProps> = ({
             key={category}
             variant={selectedCategory === category ? 'default' : 'outline'}
             size="sm"
-            onClick={() => setSelectedCategory(category as any)}
+            onClick={() => setSelectedCategory(category as 'all' | MetricData['category'])}
             className="whitespace-nowrap"
           >
             {category === 'all' ? 'All Metrics' : category.charAt(0).toUpperCase() + category.slice(1)}

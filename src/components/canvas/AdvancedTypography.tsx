@@ -63,12 +63,26 @@ interface FontPairing {
   preview: string;
 }
 
+interface TextEffectSettings {
+  shadowColor?: string;
+  shadowOffsetX?: number;
+  shadowOffsetY?: number;
+  shadowBlur?: number;
+  strokeColor?: string;
+  strokeWidth?: number;
+  gradientColors?: string[];
+  glowColor?: string;
+  glowIntensity?: number;
+  patternUrl?: string;
+  [key: string]: string | number | string[] | undefined;
+}
+
 interface TextEffect {
   id: string;
   name: string;
   type: 'shadow' | 'outline' | 'gradient' | 'glow' | 'pattern' | '3d';
   preview: string;
-  settings: any;
+  settings: TextEffectSettings;
 }
 
 type FontWeight = 'normal' | 'bold' | '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900';

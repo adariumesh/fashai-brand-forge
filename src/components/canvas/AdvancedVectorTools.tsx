@@ -325,7 +325,7 @@ export const AdvancedVectorTools: React.FC<AdvancedVectorToolsProps> = ({
         });
         break;
 
-      case 'polygon':
+      case 'polygon': {
         const points = [];
         const sides = 6;
         const radius = 30;
@@ -344,8 +344,9 @@ export const AdvancedVectorTools: React.FC<AdvancedVectorToolsProps> = ({
           strokeWidth: strokeWidth
         });
         break;
+      }
 
-      case 'star':
+      case 'star': {
         const starPoints = [];
         const outerRadius = 30;
         const innerRadius = 15;
@@ -366,8 +367,9 @@ export const AdvancedVectorTools: React.FC<AdvancedVectorToolsProps> = ({
           strokeWidth: strokeWidth
         });
         break;
+      }
 
-      case 'arrow':
+      case 'arrow': {
         const arrowPath = 'M 0 10 L 20 10 L 20 5 L 30 15 L 20 25 L 20 20 L 0 20 Z';
         shape = new Path(arrowPath, {
           left: centerX - 15,
@@ -377,6 +379,7 @@ export const AdvancedVectorTools: React.FC<AdvancedVectorToolsProps> = ({
           strokeWidth: strokeWidth
         });
         break;
+      }
 
       default:
         return;
@@ -755,7 +758,7 @@ export const AdvancedVectorTools: React.FC<AdvancedVectorToolsProps> = ({
             {/* Line Cap and Join */}
             <div>
               <label className="text-sm font-medium text-gray-700 mb-2 block">Line Cap</label>
-              <Select value={lineCap} onValueChange={(value: any) => setLineCap(value)}>
+              <Select value={lineCap} onValueChange={(value: 'butt' | 'round' | 'square') => setLineCap(value)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -769,7 +772,7 @@ export const AdvancedVectorTools: React.FC<AdvancedVectorToolsProps> = ({
 
             <div>
               <label className="text-sm font-medium text-gray-700 mb-2 block">Line Join</label>
-              <Select value={lineJoin} onValueChange={(value: any) => setLineJoin(value)}>
+              <Select value={lineJoin} onValueChange={(value: 'miter' | 'round' | 'bevel') => setLineJoin(value)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
