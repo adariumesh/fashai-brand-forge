@@ -45,7 +45,7 @@ import {
 
 interface ContextualHelpProps {
   currentTool?: string;
-  selectedObject?: any;
+  selectedObject?: Record<string, unknown>;
   context?: 'canvas' | 'toolbar' | 'properties' | 'templates' | 'assets';
   isVisible?: boolean;
   onClose?: () => void;

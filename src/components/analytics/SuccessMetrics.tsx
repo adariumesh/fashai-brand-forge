@@ -55,7 +55,7 @@ interface SuccessMetricsProps {
   userId?: string;
   teamId?: string;
   timeRange?: 'day' | 'week' | 'month' | 'quarter' | 'year';
-  onMetricClick?: (metric: string, value: any) => void;
+  onMetricClick?: (metric: string, value: MetricData) => void;
 }
 
 interface MetricData {
@@ -327,7 +327,7 @@ export const SuccessMetrics: React.FC<SuccessMetricsProps> = ({
       setAnalyticsData(sampleData);
       setLoading(false);
     }, 1000);
-  }, [selectedTimeRange, userId, teamId]);
+  }, [selectedTimeRange, userId, teamId, sampleData]);
 
   const formatValue = (value: number, format: MetricData['format'], unit: string) => {
     switch (format) {
@@ -487,7 +487,7 @@ export const SuccessMetrics: React.FC<SuccessMetricsProps> = ({
           <Card 
             key={metric.id} 
             className="cursor-pointer hover:shadow-md transition-shadow"
-            onClick={() => onMetricClick && onMetricClick(metric.id, metric)}
+            onClick={() => onMetricClick && onMetricClick(metric.id, metric as MetricData)}
           >
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">

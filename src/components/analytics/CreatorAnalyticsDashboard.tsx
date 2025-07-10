@@ -64,7 +64,7 @@ interface MarketInsight {
   description: string;
   impact: 'high' | 'medium' | 'low';
   actionable: boolean;
-  data: any;
+  data: Record<string, unknown>;
   created_at: string;
 }
 
@@ -86,7 +86,7 @@ interface PerformanceData {
 interface CreatorAnalyticsDashboardProps {
   userId?: string;
   timeRange?: '7d' | '30d' | '90d' | '1y';
-  onExport?: (data: any) => void;
+  onExport?: (data: Record<string, unknown>) => void;
 }
 
 export const CreatorAnalyticsDashboard: React.FC<CreatorAnalyticsDashboardProps> = ({
@@ -114,9 +114,9 @@ export const CreatorAnalyticsDashboard: React.FC<CreatorAnalyticsDashboardProps>
     if (targetUserId) {
       loadAnalyticsData();
     }
-  }, [targetUserId, timeRange, selectedCategory]);
+  }, [targetUserId, timeRange, selectedCategory, loadAnalyticsData]);
 
-  const loadAnalyticsData = async () => {
+  const loadAnalyticsData = useCallback(async () => {
     if (!targetUserId) return;
 
     try {

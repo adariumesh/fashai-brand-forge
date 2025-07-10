@@ -136,7 +136,7 @@ serve(async (req) => {
         tracking_number: printifyStatus?.trackingNumber || orderRecord.tracking_number,
         estimated_delivery: printifyStatus?.estimatedDelivery || orderRecord.estimated_delivery,
         customer_info: orderRecord.customer_info as Record<string, unknown>,
-        shipping_address: orderRecord.shipping_address,
+        shipping_address: orderRecord.shipping_address as Record<string, unknown>,
         order_details: orderRecord.order_details,
         printify_order_id: orderRecord.printify_order_id,
         printify_product_id: orderRecord.printify_product_id

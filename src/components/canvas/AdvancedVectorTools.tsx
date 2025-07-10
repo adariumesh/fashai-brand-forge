@@ -102,19 +102,19 @@ export const AdvancedVectorTools: React.FC<AdvancedVectorToolsProps> = ({
   useEffect(() => {
     if (!canvas) return;
 
-    const handleMouseDown = (e: any) => {
+    const handleMouseDown = (e: fabric.IEvent) => {
       if (toolMode === 'pen' || toolMode === 'bezier') {
         handlePenToolMouseDown(e);
       }
     };
 
-    const handleMouseMove = (e: any) => {
+    const handleMouseMove = (e: fabric.IEvent) => {
       if (isDrawing && (toolMode === 'pen' || toolMode === 'bezier')) {
         handlePenToolMouseMove(e);
       }
     };
 
-    const handleMouseUp = (e: any) => {
+    const handleMouseUp = (e: fabric.IEvent) => {
       if (toolMode === 'pen' || toolMode === 'bezier') {
         handlePenToolMouseUp(e);
       }
@@ -131,7 +131,7 @@ export const AdvancedVectorTools: React.FC<AdvancedVectorToolsProps> = ({
     };
   }, [canvas, toolMode, isDrawing, pathPoints]);
 
-  const handlePenToolMouseDown = useCallback((e: any) => {
+  const handlePenToolMouseDown = useCallback((e: fabric.IEvent) => {
     if (!canvas) return;
 
     const pointer = canvas.getPointer(e.e);
@@ -155,7 +155,7 @@ export const AdvancedVectorTools: React.FC<AdvancedVectorToolsProps> = ({
     setIsDrawing(true);
   }, [canvas, toolMode, pathPoints]);
 
-  const handlePenToolMouseMove = useCallback((e: any) => {
+  const handlePenToolMouseMove = useCallback((e: fabric.IEvent) => {
     if (!canvas || !isDrawing) return;
 
     const pointer = canvas.getPointer(e.e);
@@ -173,7 +173,7 @@ export const AdvancedVectorTools: React.FC<AdvancedVectorToolsProps> = ({
     updatePathPreview();
   }, [canvas, isDrawing, toolMode, pathPoints]);
 
-  const handlePenToolMouseUp = useCallback((e: any) => {
+  const handlePenToolMouseUp = useCallback((e: fabric.IEvent) => {
     setIsDrawing(false);
   }, []);
 
@@ -181,7 +181,7 @@ export const AdvancedVectorTools: React.FC<AdvancedVectorToolsProps> = ({
     if (!canvas || pathPoints.length === 0) return;
 
     // Remove existing preview
-    const existingPreview = canvas.getObjects().find(obj => (obj as any).isPreview);
+    const existingPreview = canvas.getObjects().find(obj => (obj as FabricObject).isPreview);
     if (existingPreview) {
       canvas.remove(existingPreview);
     }
@@ -200,7 +200,7 @@ export const AdvancedVectorTools: React.FC<AdvancedVectorToolsProps> = ({
       selectable: false
     });
 
-    (path as any).isPreview = true;
+    (path as FabricObject).isPreview = true;
     canvas.add(path);
     canvas.renderAll();
   }, [canvas, pathPoints, strokeColor, strokeWidth, fillColor, opacity, lineCap, lineJoin]);
@@ -230,7 +230,7 @@ export const AdvancedVectorTools: React.FC<AdvancedVectorToolsProps> = ({
     if (!canvas || pathPoints.length < 2) return;
 
     // Remove preview
-    const existingPreview = canvas.getObjects().find(obj => (obj as any).isPreview);
+    const existingPreview = canvas.getObjects().find(obj => (obj as FabricObject).isPreview);
     if (existingPreview) {
       canvas.remove(existingPreview);
     }
@@ -270,7 +270,7 @@ export const AdvancedVectorTools: React.FC<AdvancedVectorToolsProps> = ({
     if (!canvas) return;
 
     // Remove preview
-    const existingPreview = canvas.getObjects().find(obj => (obj as any).isPreview);
+    const existingPreview = canvas.getObjects().find(obj => (obj as FabricObject).isPreview);
     if (existingPreview) {
       canvas.remove(existingPreview);
     }
@@ -420,7 +420,7 @@ export const AdvancedVectorTools: React.FC<AdvancedVectorToolsProps> = ({
 
     // Convert selected object to path
     if (selectedObject.type === 'rect' || selectedObject.type === 'circle' || selectedObject.type === 'triangle') {
-      const pathData = (selectedObject as any).toSVG();
+      const pathData = (selectedObject as FabricObject).toSVG();
       // Extract path from SVG and create new Path object
       // This is a simplified version - full implementation would parse SVG properly
       

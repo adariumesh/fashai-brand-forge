@@ -127,9 +127,9 @@ export const MarketIntelligence: React.FC<MarketIntelligenceProps> = ({
 
   useEffect(() => {
     loadMarketData();
-  }, [selectedCategory, timeRange]);
+  }, [selectedCategory, timeRange, loadMarketData]);
 
-  const loadMarketData = async () => {
+  const loadMarketData = useCallback(async () => {
     try {
       setLoading(true);
       

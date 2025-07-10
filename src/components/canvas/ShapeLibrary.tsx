@@ -708,7 +708,7 @@ export const ShapeLibrary: React.FC<ShapeLibraryProps> = ({
     });
   };
 
-  const createBasicShape = (shapeId: string, style: any): FabricObject => {
+  const createBasicShape = (shapeId: string, style: Record<string, unknown>): FabricObject => {
     switch (shapeId) {
       case 'rectangle':
         return new Rect({
@@ -732,7 +732,7 @@ export const ShapeLibrary: React.FC<ShapeLibraryProps> = ({
     }
   };
 
-  const createCustomShape = (shapeId: string, style: any): FabricObject => {
+  const createCustomShape = (shapeId: string, style: Record<string, unknown>): FabricObject => {
     let pathData: string;
     
     switch (shapeId) {
@@ -762,7 +762,7 @@ export const ShapeLibrary: React.FC<ShapeLibraryProps> = ({
     });
   };
 
-  const createArrowShape = (shapeId: string, style: any): FabricObject => {
+  const createArrowShape = (shapeId: string, style: Record<string, unknown>): FabricObject => {
     let pathData: string;
     
     switch (shapeId) {
@@ -806,7 +806,7 @@ export const ShapeLibrary: React.FC<ShapeLibraryProps> = ({
     });
   };
 
-  const createIconShape = (shapeId: string, style: any): FabricObject => {
+  const createIconShape = (shapeId: string, style: Record<string, unknown>): FabricObject => {
     // For simplicity, create basic representations of icons
     // In a real implementation, you'd use actual SVG paths
     let pathData: string;

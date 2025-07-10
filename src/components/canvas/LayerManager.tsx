@@ -48,8 +48,8 @@ export const LayerManager: React.FC<LayerManagerProps> = ({
     const updateLayers = () => {
       const objects = canvas.getObjects();
       const layerInfos: LayerInfo[] = objects.map((obj, index) => ({
-        id: (obj as any).id || `layer-${index}`,
-        name: (obj as any).name || `${obj.type} ${index + 1}`,
+        id: obj.id || `layer-${index}`,
+        name: obj.name || `${obj.type} ${index + 1}`,
         type: obj.type || 'object',
         visible: obj.visible !== false,
         locked: obj.selectable === false,
@@ -117,7 +117,7 @@ export const LayerManager: React.FC<LayerManagerProps> = ({
   const duplicateLayer = (layer: LayerInfo) => {
     if (!canvas) return;
     
-    layer.object.clone((cloned: any) => {
+    layer.object.clone((cloned: FabricObject) => {
       cloned.set({
         left: cloned.left + 10,
         top: cloned.top + 10,
@@ -146,7 +146,7 @@ export const LayerManager: React.FC<LayerManagerProps> = ({
   const saveLayerName = (layer: LayerInfo) => {
     if (!canvas) return;
     
-    (layer.object as any).name = editingName;
+    (layer.object as FabricObject).name = editingName;
     setEditingLayer(null);
     setEditingName('');
   };

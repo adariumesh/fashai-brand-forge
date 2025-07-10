@@ -51,7 +51,7 @@ interface QuickStartSuggestion {
   icon: React.ReactNode;
   action: {
     type: 'template' | 'tutorial' | 'tool' | 'gallery' | 'blank';
-    payload?: any;
+    payload?: Record<string, unknown>;
   };
   tags: string[];
   popularity: number;

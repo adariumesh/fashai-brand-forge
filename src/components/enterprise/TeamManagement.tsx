@@ -81,7 +81,7 @@ interface TeamMember {
   status: 'active' | 'invited' | 'suspended' | 'inactive';
   joinedAt: string;
   lastActive: string;
-  permissions: Permission[];
+  permissions: string[];
   stats: {
     designsCreated: number;
     templatesShared: number;

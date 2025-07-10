@@ -80,8 +80,8 @@ export const MobileCanvasOptimizer: React.FC<MobileCanvasOptimizerProps> = ({
       if (now - lastTime >= 1000) {
         const fps = Math.round((frameCount * 1000) / (now - lastTime));
         const objectCount = canvas.getObjects().length;
-        const memoryUsage = (performance as Performance).memory ? 
-          Math.round((performance as Performance).memory.usedJSHeapSize / 1024 / 1024) : 0;
+        const memoryUsage = performance.memory ? 
+          Math.round(performance.memory.usedJSHeapSize / 1024 / 1024) : 0;
         const renderTime = now - startTime;
 
         setMetrics(prev => ({
