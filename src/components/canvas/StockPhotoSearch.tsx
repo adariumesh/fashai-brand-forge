@@ -197,7 +197,7 @@ export const StockPhotoSearch: React.FC<StockPhotoSearchProps> = ({
     }
   };
 
-  const handleFilterChange = (key: keyof StockPhotoSearchParams, value: string) => {
+  const handleFilterChange = useCallback((key: keyof StockPhotoSearchParams, value: string) => {
     setSearchParams(prev => ({
       ...prev,
       [key]: value
