@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { Canvas, FabricText, FabricImage, Rect, Circle, Triangle, Object as FabricObject } from 'fabric';
+import { fabric } from 'fabric';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Move, Smartphone, Save, RotateCcw, RotateCw, AlertCircle, Zap, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,8 @@ import { VectorShapeTools } from './VectorShapeTools';
 import { LayerManager } from './LayerManager';
 import { AlignmentTools } from './AlignmentTools';
 import { MobileCanvasOptimizer } from './MobileCanvasOptimizer';
+import { StockPhotoSearch } from './StockPhotoSearch';
+import { AssetLibrary } from './AssetLibrary';
 
 // Import collaboration components
 import { CollaborationPanel } from '../collaboration/CollaborationPanel';
@@ -32,7 +35,7 @@ interface CanvasEditorProps {
 }
 
 type ViewMode = 'front' | 'back' | 'sleeve-left' | 'sleeve-right';
-type ActiveTool = 'select' | 'text' | 'shapes' | 'upload' | 'layers' | 'align' | 'grid';
+type ActiveTool = 'select' | 'text' | 'shapes' | 'upload' | 'layers' | 'align' | 'grid' | 'photos' | 'graphics';
 
 interface FabricObjectWithId extends FabricObject {
   id?: string;
@@ -351,6 +354,128 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
     setActiveTool(tool as ActiveTool);
   };
 
+  const handleImageInsert = async (imageData: {
+    url: string;
+    width: number;
+    height: number;
+    attribution?: string;
+  }) => {
+    if (!fabricCanvas) return;
+
+    try {
+      const img = await FabricImage.fromURL(imageData.url, {
+        crossOrigin: 'anonymous'
+      });
+      
+      // Scale image to reasonable size
+      const maxWidth = 200;
+      const maxHeight = 200;
+      const scale = Math.min(maxWidth / imageData.width, maxHeight / imageData.height);
+      
+      img.scale(scale);
+      img.set({
+        left: 200,
+        top: 240,
+        originX: 'center',
+        originY: 'center'
+      });
+
+      // Add attribution data for stock photos
+      if (imageData.attribution) {
+        (img as any).attribution = imageData.attribution;
+      }
+
+      fabricCanvas.add(img);
+      fabricCanvas.setActiveObject(img);
+      fabricCanvas.renderAll();
+      
+      toast({
+        title: "Image Added",
+        description: "Image has been added to your canvas",
+        duration: 3000
+      });
+    } catch (error) {
+      console.error('Error adding image to canvas:', error);
+      toast({
+        title: "Error",
+        description: "Failed to add image to canvas",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleAssetInsert = async (assetData: {
+    url: string;
+    type: string;
+    dimensions: { width: number; height: number };
+    metadata: any;
+  }) => {
+    if (!fabricCanvas) return;
+
+    try {
+      if (assetData.type === 'svg') {
+        // Handle SVG assets
+        const response = await fetch(assetData.url);
+        const svgText = await response.text();
+        
+        // Load SVG as fabric object
+        const objects = await new Promise<FabricObject[]>((resolve) => {
+          fabric.loadSVGFromString(svgText, (objects) => {
+            resolve(objects);
+          });
+        });
+
+        if (objects.length > 0) {
+          const group = new fabric.Group(objects, {
+            left: 200,
+            top: 240,
+            originX: 'center',
+            originY: 'center'
+          });
+          
+          fabricCanvas.add(group);
+          fabricCanvas.setActiveObject(group);
+          fabricCanvas.renderAll();
+        }
+      } else {
+        // Handle bitmap assets
+        const img = await FabricImage.fromURL(assetData.url, {
+          crossOrigin: 'anonymous'
+        });
+        
+        // Scale asset to reasonable size
+        const maxWidth = 150;
+        const maxHeight = 150;
+        const scale = Math.min(maxWidth / assetData.dimensions.width, maxHeight / assetData.dimensions.height);
+        
+        img.scale(scale);
+        img.set({
+          left: 200,
+          top: 240,
+          originX: 'center',
+          originY: 'center'
+        });
+
+        fabricCanvas.add(img);
+        fabricCanvas.setActiveObject(img);
+        fabricCanvas.renderAll();
+      }
+      
+      toast({
+        title: "Asset Added",
+        description: "Asset has been added to your canvas",
+        duration: 3000
+      });
+    } catch (error) {
+      console.error('Error adding asset to canvas:', error);
+      toast({
+        title: "Error",
+        description: "Failed to add asset to canvas",
+        variant: "destructive"
+      });
+    }
+  };
+
   const renderToolPanel = () => {
     switch (activeTool) {
       case 'shapes':
@@ -376,6 +501,27 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
             selectedObject={selectedObject}
             selectedObjects={selectedObjects}
           />
+        );
+      case 'photos':
+        return (
+          <Card className="bg-[var(--color-surface)] border-[var(--color-accent-200)] h-[500px]">
+            <StockPhotoSearch
+              onImageSelect={handleImageInsert}
+              canvasColors={[]} // TODO: Extract colors from canvas
+              canvasTheme={undefined} // TODO: Detect canvas theme
+            />
+          </Card>
+        );
+      case 'graphics':
+        return (
+          <Card className="bg-[var(--color-surface)] border-[var(--color-accent-200)] h-[500px]">
+            <AssetLibrary
+              onAssetSelect={handleAssetInsert}
+              canvasColors={[]} // TODO: Extract colors from canvas
+              canvasStyle={undefined} // TODO: Detect canvas style
+              usedAssets={[]} // TODO: Track used assets
+            />
+          </Card>
         );
       default:
         return (
