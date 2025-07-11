@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { fabric } from 'fabric';
+import * as fabric from 'fabric';
+import { Canvas, FabricText, FabricImage, Rect, Circle, Triangle, Object as FabricObject } from 'fabric';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,8 +33,8 @@ export const SimpleWorkingCanvas: React.FC<SimpleWorkingCanvasProps> = ({
   onExport
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [canvas, setCanvas] = useState<fabric.Canvas | null>(null);
-  const [selectedObject, setSelectedObject] = useState<fabric.Object | null>(null);
+  const [canvas, setCanvas] = useState<Canvas | null>(null);
+  const [selectedObject, setSelectedObject] = useState<FabricObject | null>(null);
   const [textInput, setTextInput] = useState('Your Text Here');
   const [fillColor, setFillColor] = useState('#000000');
   const [fontSize, setFontSize] = useState(24);
@@ -45,7 +46,7 @@ export const SimpleWorkingCanvas: React.FC<SimpleWorkingCanvasProps> = ({
   useEffect(() => {
     if (!canvasRef.current) return;
 
-    const fabricCanvas = new fabric.Canvas(canvasRef.current, {
+    const fabricCanvas = new Canvas(canvasRef.current, {
       width: 400,
       height: 500,
       backgroundColor: '#ffffff',
@@ -54,7 +55,7 @@ export const SimpleWorkingCanvas: React.FC<SimpleWorkingCanvasProps> = ({
     });
 
     // Add t-shirt template outline
-    const tshirtOutline = new fabric.Rect({
+    const tshirtOutline = new Rect({
       left: 50,
       top: 50,
       width: 300,
@@ -69,7 +70,7 @@ export const SimpleWorkingCanvas: React.FC<SimpleWorkingCanvasProps> = ({
     });
 
     // Add print area guide
-    const printArea = new fabric.Rect({
+    const printArea = new Rect({
       left: 100,
       top: 150,
       width: 200,
@@ -130,11 +131,11 @@ export const SimpleWorkingCanvas: React.FC<SimpleWorkingCanvasProps> = ({
     onDesignChange?.(canvasData);
   };
 
-  const loadInitialDesign = async (fabricCanvas: fabric.Canvas) => {
+  const loadInitialDesign = async (fabricCanvas: Canvas) => {
     if (!initialDesignUrl) return;
 
     try {
-      const img = await fabric.FabricImage.fromURL(initialDesignUrl);
+      const img = await FabricImage.fromURL(initialDesignUrl);
       img.set({
         left: 150,
         top: 200,
@@ -163,7 +164,7 @@ export const SimpleWorkingCanvas: React.FC<SimpleWorkingCanvasProps> = ({
   const addText = () => {
     if (!canvas) return;
 
-    const text = new fabric.FabricText(textInput, {
+    const text = new FabricText(textInput, {
       left: 200,
       top: 250,
       fontSize: fontSize,
@@ -186,11 +187,11 @@ export const SimpleWorkingCanvas: React.FC<SimpleWorkingCanvasProps> = ({
   const addShape = (shapeType: 'rectangle' | 'circle' | 'triangle') => {
     if (!canvas) return;
 
-    let shape: fabric.Object;
+    let shape: FabricObject;
 
     switch (shapeType) {
       case 'rectangle':
-        shape = new fabric.Rect({
+        shape = new Rect({
           left: 200,
           top: 250,
           width: 100,
@@ -201,7 +202,7 @@ export const SimpleWorkingCanvas: React.FC<SimpleWorkingCanvasProps> = ({
         });
         break;
       case 'circle':
-        shape = new fabric.Circle({
+        shape = new Circle({
           left: 200,
           top: 250,
           radius: 50,
@@ -211,7 +212,7 @@ export const SimpleWorkingCanvas: React.FC<SimpleWorkingCanvasProps> = ({
         });
         break;
       case 'triangle':
-        shape = new fabric.Triangle({
+        shape = new Triangle({
           left: 200,
           top: 250,
           width: 100,
@@ -330,7 +331,7 @@ export const SimpleWorkingCanvas: React.FC<SimpleWorkingCanvasProps> = ({
     if (!canvas || !selectedObject) return;
 
     if (selectedObject.type === 'text') {
-      (selectedObject as fabric.FabricText).set({
+      (selectedObject as FabricText).set({
         text: textInput,
         fontSize: fontSize,
         fill: fillColor

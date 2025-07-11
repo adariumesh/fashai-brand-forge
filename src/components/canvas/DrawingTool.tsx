@@ -3,8 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Canvas, Path, Object as FabricObject } from 'fabric';
-import { fabric } from 'fabric';
+import * as fabric from 'fabric';
+import { Canvas, Path, Line, Rect, Circle, Triangle, PencilBrush, CircleBrush, SprayBrush, PatternBrush, Object as FabricObject, IEvent } from 'fabric';
 import { useToast } from '@/hooks/use-toast';
 import { 
   PenTool,
@@ -40,7 +40,7 @@ type BrushType = 'pencil' | 'circle' | 'spray' | 'pattern' | 'texture';
 interface DrawingState {
   isDrawing: boolean;
   startPoint: { x: number; y: number } | null;
-  currentPath: fabric.Path | null;
+  currentPath: Path | null;
   pathData: string;
   strokeHistory: string[];
 }
@@ -93,7 +93,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
     // Set up brush based on type
     setupBrushType();
 
-    const handleMouseDown = (e: fabric.IEvent) => {
+    const handleMouseDown = (e: IEvent) => {
       if (!isDrawingActive || drawingMode === 'free') return;
       
       const pointer = canvas.getPointer(e.e);
@@ -107,7 +107,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
       }
     };
 
-    const handleMouseMove = (e: fabric.IEvent) => {
+    const handleMouseMove = (e: IEvent) => {
       if (!isDrawingActive || !drawingStateRef.current.isDrawing || drawingMode === 'free') return;
       
       const pointer = canvas.getPointer(e.e);
@@ -119,7 +119,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
       }
     };
 
-    const handleMouseUp = (e: fabric.IEvent) => {
+    const handleMouseUp = (e: IEvent) => {
       if (!isDrawingActive || !drawingStateRef.current.isDrawing || drawingMode === 'free') return;
       
       const pointer = canvas.getPointer(e.e);
@@ -128,7 +128,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
       drawingStateRef.current.startPoint = null;
     };
 
-    const handlePathCreated = (e: fabric.IEvent) => {
+    const handlePathCreated = (e: IEvent) => {
       if (drawingMode === 'free') {
         const path = e.path;
         setPathCount(prev => prev + 1);
@@ -161,21 +161,21 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
 
     switch (brushType) {
       case 'pencil':
-        canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
+        canvas.freeDrawingBrush = new PencilBrush(canvas);
         break;
       case 'circle':
-        canvas.freeDrawingBrush = new fabric.CircleBrush(canvas);
+        canvas.freeDrawingBrush = new CircleBrush(canvas);
         break;
       case 'spray':
-        canvas.freeDrawingBrush = new fabric.SprayBrush(canvas);
+        canvas.freeDrawingBrush = new SprayBrush(canvas);
         if (canvas.freeDrawingBrush) {
-          (canvas.freeDrawingBrush as fabric.SprayBrush).width = brushSize * 2;
-          (canvas.freeDrawingBrush as fabric.SprayBrush).density = 20;
+          (canvas.freeDrawingBrush as SprayBrush).width = brushSize * 2;
+          (canvas.freeDrawingBrush as SprayBrush).density = 20;
         }
         break;
       case 'pattern': {
         // Custom pattern brush
-        const patternBrush = new fabric.PatternBrush(canvas);
+        const patternBrush = new PatternBrush(canvas);
         const patternCanvas = document.createElement('canvas');
         patternCanvas.width = patternCanvas.height = 10;
         const patternCtx = patternCanvas.getContext('2d')!;
@@ -187,7 +187,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
         break;
       }
       default:
-        canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
+        canvas.freeDrawingBrush = new PencilBrush(canvas);
     }
 
     if (canvas.freeDrawingBrush) {
@@ -200,7 +200,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
   const startLineDrawing = (pointer: { x: number; y: number }) => {
     if (!canvas || !drawingStateRef.current.startPoint) return;
 
-    const line = new fabric.Line([
+    const line = new Line([
       drawingStateRef.current.startPoint.x,
       drawingStateRef.current.startPoint.y,
       pointer.x,
@@ -213,7 +213,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
       strokeLineCap: 'round'
     });
 
-    (line as fabric.Object).set('isDrawingPreview', true);
+    (line as FabricObject).set('isDrawingPreview', true);
     drawingStateRef.current.currentPath = line;
     canvas.add(line);
     canvas.renderAll();
@@ -242,7 +242,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
       
       const pathData = `M ${drawingStateRef.current.startPoint.x} ${drawingStateRef.current.startPoint.y} L ${pointer.x} ${pointer.y} M ${x1} ${y1} L ${pointer.x} ${pointer.y} L ${x2} ${y2}`;
       
-      line = new fabric.Path(pathData, {
+      line = new Path(pathData, {
         stroke: brushColor,
         strokeWidth: brushSize,
         opacity: brushOpacity,
@@ -252,7 +252,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
         strokeLineJoin: 'round'
       });
     } else {
-      line = new fabric.Line([
+      line = new Line([
         drawingStateRef.current.startPoint.x,
         drawingStateRef.current.startPoint.y,
         pointer.x,
@@ -266,7 +266,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
       });
     }
 
-    (line as fabric.Object).set('isDrawingPreview', true);
+    (line as FabricObject).set('isDrawingPreview', true);
     drawingStateRef.current.currentPath = line;
     canvas.add(line);
     canvas.renderAll();
@@ -290,7 +290,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
 
     switch (drawingMode) {
       case 'rectangle':
-        shape = new fabric.Rect({
+        shape = new Rect({
           left, top, width, height,
           stroke: brushColor,
           strokeWidth: brushSize,
@@ -301,7 +301,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
         break;
       case 'circle':
         const radius = Math.min(width, height) / 2;
-        shape = new fabric.Circle({
+        shape = new Circle({
           left: left + radius,
           top: top + radius,
           radius,
@@ -315,7 +315,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
         });
         break;
       case 'triangle':
-        shape = new fabric.Triangle({
+        shape = new Triangle({
           left, top, width, height,
           stroke: brushColor,
           strokeWidth: brushSize,
@@ -353,7 +353,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
     setRedoStack([]);
     setPathCount(prev => prev + 1);
 
-    if (onPathCreate && drawingStateRef.current.currentPath instanceof fabric.Path) {
+    if (onPathCreate && drawingStateRef.current.currentPath instanceof Path) {
       onPathCreate(drawingStateRef.current.currentPath);
     }
 
