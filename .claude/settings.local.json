@@ -18,7 +18,9 @@
       "Bash(git pull:*)",
       "Bash(npm install)",
       "Bash(mv:*)",
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "Bash(mkdir:*)",
+      "Bash(cp:*)"
     ],
     "deny": []
   }

@@ -108,7 +108,7 @@ serve(async (req) => {
       )
     }
 
-    const PRINTIFY_API_TOKEN = Deno.env.get('PRINTIFY_API_TOKEN')
+    const PRINTIFY_API_KEY = Deno.env.get('PRINTIFY_API_KEY')
     
     // Generate mockups for each placement
     const mockups = []
@@ -122,26 +122,66 @@ serve(async (req) => {
         let serviceUsed: 'printify' | 'fallback' = 'fallback'
         let processingCost = 0
 
-        if (PRINTIFY_API_TOKEN) {
+        if (PRINTIFY_API_KEY) {
           // Try to use real Printify mockup generation
           try {
             console.log('🔗 Attempting Printify mockup generation...')
             
-            // In a real implementation, you would:
-            // 1. First get product details to understand print areas
-            // 2. Create mockup request with proper placement mapping
-            // 3. Handle Printify's specific mockup API format
+            // Step 1: Get product details to understand print areas
+            const productResponse = await fetch(`https://api.printify.com/v1/catalog/blueprints/${product_id}.json`, {
+              headers: {
+                'Authorization': `Bearer ${PRINTIFY_API_KEY}`
+              }
+            })
             
-            // For now, we'll create a composite URL that shows the design on the product
-            // This is a simplified approach - real implementation would use Printify's mockup API
-            mockupUrl = `https://images.printify.com/mockup-generator/composite?product=${product_id}&variant=${variant_id}&design=${encodeURIComponent(asset_url)}&placement=${placement}`
-            serviceUsed = 'printify'
-            processingCost = 0.25
+            if (!productResponse.ok) {
+              throw new Error(`Failed to fetch product details: ${productResponse.status}`)
+            }
             
-            console.log('✅ Printify mockup URL generated:', mockupUrl)
+            const productData = await productResponse.json()
+            
+            // Step 2: Create mockup request with proper placement mapping
+            const mockupRequest = {
+              variant_ids: [variant_id],
+              format: 'jpg',
+              files: [{
+                placement: placement,
+                file_url: asset_url,
+                file_type: 'png'
+              }]
+            }
+            
+            // Step 3: Generate mockup via Printify API
+            const mockupResponse = await fetch(`https://api.printify.com/v1/mockup-generator.json`, {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${PRINTIFY_API_KEY}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify(mockupRequest)
+            })
+            
+            if (!mockupResponse.ok) {
+              throw new Error(`Mockup generation failed: ${mockupResponse.status}`)
+            }
+            
+            const mockupData = await mockupResponse.json()
+            
+            // Extract mockup URL from response
+            if (mockupData.mockups && mockupData.mockups.length > 0) {
+              mockupUrl = mockupData.mockups[0].mockup_url
+              serviceUsed = 'printify'
+              processingCost = 0.25
+              
+              console.log('✅ Printify mockup generated:', mockupUrl)
+            } else {
+              throw new Error('No mockups returned from Printify')
+            }
+            
           } catch (printifyError) {
             console.warn('⚠️ Printify mockup failed, using fallback:', printifyError)
-            mockupUrl = asset_url // Use original design as fallback
+            // Fallback to composite URL approach
+            mockupUrl = `https://images.printify.com/mockup-generator/composite?product=${product_id}&variant=${variant_id}&design=${encodeURIComponent(asset_url)}&placement=${placement}`
             serviceUsed = 'fallback'
             processingCost = 0
           }
@@ -153,12 +193,23 @@ serve(async (req) => {
           processingCost = 0
         }
 
-        // Default product info (in real implementation, fetch from Printify)
-        const productInfo = {
+        // Get real product info if we fetched product data
+        let productInfo = {
           title: `Product ${product_id}`,
           price: 19.99,
           color: 'Default',
           size: 'M'
+        }
+        
+        // If we have product data from Printify, use it
+        if (serviceUsed === 'printify' && typeof productData !== 'undefined') {
+          const variant = productData.variants?.find((v: any) => v.id === variant_id)
+          productInfo = {
+            title: `${productData.brand} ${productData.model}`,
+            price: variant ? (variant.price / 100) : 19.99, // Convert from cents
+            color: variant?.options?.color || 'Default',
+            size: variant?.options?.size || 'M'
+          }
         }
 
         mockups.push({

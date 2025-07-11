@@ -3,10 +3,10 @@ import { Button } from '@/components/ui/button';
 import { FabricCanvasErrorBoundary } from '@/components/error/CanvasErrorBoundary';
 import { MultiModalResponse } from '@/lib/multiModalAI';
 
-// Lazy load the NEW Printify-style canvas editor
-const VisualCanvasEditor = lazy(() => 
-  import('@/components/canvas/VisualCanvasEditorPrintifyStyle').then(module => ({
-    default: module.VisualCanvasEditorPrintifyStyle
+// Use the simple working canvas for now
+const SimpleWorkingCanvas = lazy(() => 
+  import('@/components/canvas/SimpleWorkingCanvas').then(module => ({
+    default: module.SimpleWorkingCanvas
   }))
 );
 
@@ -52,7 +52,7 @@ export const CanvasEditorSection = ({
             </div>
           }
         >
-          <VisualCanvasEditor
+          <SimpleWorkingCanvas
             initialDesignUrl={designResult?.asset_url}
             onDesignChange={onDesignChange}
             onExport={onExport}

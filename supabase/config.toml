@@ -10,26 +10,54 @@ max_rows = 1000
 [db]
 port = 54322
 
+# Core Platform Functions (11 functions)
+
+[functions.advanced-marketplace-search]
+verify_jwt = false
+
+[functions.ai-surprise-me]
+verify_jwt = false
+
+[functions.create-order]
+verify_jwt = true
+
+[functions.enhanced-background-removal]
+verify_jwt = false
+
+[functions.generate-mockups]
+verify_jwt = true
+
+[functions.get-product-catalog]
+verify_jwt = false
+
+[functions.multi-modal-generate]
+verify_jwt = false
+
+[functions.paypal-webhook]
+verify_jwt = false
+
+[functions.process-creator-payouts]
+verify_jwt = true
+
+[functions.quick-generate]
+verify_jwt = false
+
+[functions.track-order]
+verify_jwt = false
+
+[functions.platform-health-check]
+verify_jwt = false
+
+# Legacy Functions (to be removed after verification)
+
 [functions.create-asset]
 verify_jwt = true
 
 [functions.create-publication]  
 verify_jwt = true
 
-[functions.health-check]
-verify_jwt = false
-
 [functions.workflow-test]
 verify_jwt = true
 
 [functions.submit-for-review]
-verify_jwt = true
-
-[functions.printify-products-standalone]
-verify_jwt = false
-
-[functions.printify-mockups-standalone]
-verify_jwt = true
-
-[functions.printify-orders-standalone]
 verify_jwt = true

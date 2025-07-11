@@ -15,7 +15,13 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:install": "playwright install"
+    "test:install": "playwright install",
+    "test:critical": "node scripts/run-critical-tests.js",
+    "test:background-removal": "vitest run tests/services/background-removal.test.ts",
+    "test:functionality": "vitest run tests/workflows/critical-functionality.test.tsx",
+    "test:security": "vitest run tests/security/security-compliance.test.tsx",
+    "test:performance": "vitest run tests/performance/performance-production.test.tsx",
+    "type-check": "tsc --noEmit"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
@@ -70,6 +76,7 @@
     "recharts": "^2.12.7",
     "replicate": "^1.0.1",
     "sonner": "^1.5.0",
+    "supabase": "^2.30.4",
     "tailwind-merge": "^2.5.2",
     "tailwindcss-animate": "^1.0.7",
     "unsplash-js": "^7.0.19",

@@ -1,5 +1,5 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3'
+import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3'
 
 // CORS headers for frontend requests
 const corsHeaders = {
@@ -522,7 +522,6 @@ async function getFacets(supabase: SupabaseClient, filters: Record<string, unkno
     .from('published_designs')
     .select('category')
     .eq('status', 'approved')
-    .group('category')
 
   // Get popular tags
   const { data: tags } = await supabase

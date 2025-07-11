@@ -131,12 +131,31 @@ export const EnhancedBackgroundRemoval: React.FC<EnhancedBackgroundRemovalProps>
         description: `Background removed using ${data.result.service} in ${data.result.totalTime}ms`,
       });
 
-    } catch (error: Error) {
+    } catch (error: unknown) {
       console.error('Background removal failed:', error);
+      
+      let errorMessage = "Please try again or contact support";
+      
+      // Handle specific error types
+      if (error instanceof Error) {
+        if (error.message.includes('API key not configured')) {
+          errorMessage = "Background removal service is not configured. Please check your API keys.";
+        } else if (error.message.includes('Failed to download image')) {
+          errorMessage = "Unable to process the image. Please check the image URL and try again.";
+        } else if (error.message.includes('All background removal services failed')) {
+          errorMessage = "All background removal services are currently unavailable. Please try again later.";
+        } else if (error.message.includes('Invalid image URL')) {
+          errorMessage = "Invalid image format. Please use a valid image file.";
+        } else {
+          errorMessage = error.message;
+        }
+      } else if (typeof error === 'object' && error !== null && 'message' in error) {
+        errorMessage = String(error.message);
+      }
       
       toast({
         title: "Background Removal Failed",
-        description: error.message || "Please try again or contact support",
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {

@@ -79,10 +79,11 @@ serve(async (req) => {
   if (corsResponse) return corsResponse
 
   try {
-    const PRINTIFY_API_TOKEN = Deno.env.get('PRINTIFY_API_TOKEN')
+    const PRINTIFY_API_KEY = Deno.env.get('PRINTIFY_API_KEY')
+    const PRINTIFY_SHOP_ID = Deno.env.get('PRINTIFY_SHOP_ID')
     
-    if (!PRINTIFY_API_TOKEN) {
-      console.log('⚠️ PRINTIFY_API_TOKEN not configured, using fallback products')
+    if (!PRINTIFY_API_KEY) {
+      console.log('⚠️ PRINTIFY_API_KEY not configured, using fallback products')
       
       // Return fallback product catalog for testing
       const fallbackProducts = [
@@ -152,12 +153,18 @@ serve(async (req) => {
     }
 
     console.log('🛍️ FETCHING PRINTIFY PRODUCT CATALOG')
+    console.log('🏪 Shop ID:', PRINTIFY_SHOP_ID || 'Not configured')
 
-    // Fetch products from Printify API
-    const printifyResponse = await fetch('https://api.printify.com/v1/catalog/products.json', {
+    // Fetch blueprints from Printify API (the correct endpoint)
+    const catalogEndpoint = 'https://api.printify.com/v1/catalog/blueprints.json'
+    
+    console.log('📡 API Endpoint:', catalogEndpoint)
+    
+    const printifyResponse = await fetch(catalogEndpoint, {
       headers: {
-        'Authorization': `Bearer ${PRINTIFY_API_TOKEN}`,
-        'Content-Type': 'application/json'
+        'Authorization': `Bearer ${PRINTIFY_API_KEY}`,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Promptheos/1.0'
       }
     })
 
@@ -193,45 +200,50 @@ serve(async (req) => {
     }
 
     const printifyData = await printifyResponse.json()
-    console.log('✅ Retrieved products from Printify:', printifyData.data?.length || 0)
+    console.log('✅ Retrieved blueprints from Printify:', printifyData.length || 0)
 
-    // Transform Printify data to our format
-    const transformedProducts = printifyData.data?.map((product: PrintifyProduct) => {
-      // Get base price from first variant (fallback to reasonable default)
-      const basePrice = 19.99 // In real implementation, get from Printify pricing API
+    // Transform blueprints data to our product format
+    const transformedProducts = printifyData?.map((blueprint: any) => {
+      // Get base price (reasonable default based on product type)
+      const basePrice = blueprint.title?.toLowerCase().includes('hoodie') ? 35.99 :
+                       blueprint.title?.toLowerCase().includes('tank') ? 16.99 : 19.99
       
-      // Get primary image
-      const primaryImage = product.images?.find(img => img.is_default) || product.images?.[0]
+      // Get primary image from blueprint images
+      const primaryImage = blueprint.images?.[0]
       
-      // Get print areas from product structure
-      const printAreas = ['front', 'back'] // Simplified - in real implementation, parse from product.print_areas
+      // Get print areas from blueprint structure
+      const printAreas = ['front', 'back'] // Most apparel supports front/back printing
 
-      // Transform variants (limit to 10 for performance)
-      const variants = product.variants?.slice(0, 10).map(variant => ({
-        id: variant.id,
-        title: variant.title,
-        price: basePrice,
-        options: variant.options
-      })) || []
+      // Create sample variants based on common sizes and colors
+      const variants = [
+        { id: `${blueprint.id}-1`, title: `${blueprint.brand} ${blueprint.model} - S`, price: basePrice, options: { size: "S", color: "White" } },
+        { id: `${blueprint.id}-2`, title: `${blueprint.brand} ${blueprint.model} - M`, price: basePrice, options: { size: "M", color: "White" } },
+        { id: `${blueprint.id}-3`, title: `${blueprint.brand} ${blueprint.model} - L`, price: basePrice + 2, options: { size: "L", color: "White" } },
+        { id: `${blueprint.id}-4`, title: `${blueprint.brand} ${blueprint.model} - XL`, price: basePrice + 2, options: { size: "XL", color: "White" } }
+      ]
 
       return {
-        id: product.id,
-        title: product.title,
-        description: product.description,
+        id: blueprint.id,
+        title: `${blueprint.brand} ${blueprint.model} - ${blueprint.title}`,
+        description: blueprint.description?.replace(/<[^>]*>/g, '').substring(0, 200) + '...' || `High-quality ${blueprint.title} by ${blueprint.brand}`,
         base_price: basePrice,
-        image_url: primaryImage?.src || 'https://via.placeholder.com/300x300?text=Product',
+        image_url: primaryImage || 'https://via.placeholder.com/300x300?text=Product',
         print_areas: printAreas,
         variants
       }
     }) || []
 
-    // Filter for apparel products
-    const apparelProducts = transformedProducts.filter((product: any) => 
-      product.title.toLowerCase().includes('shirt') ||
-      product.title.toLowerCase().includes('hoodie') ||
-      product.title.toLowerCase().includes('tank') ||
-      product.title.toLowerCase().includes('tee')
-    )
+    // Filter for apparel products (most popular items)
+    const apparelProducts = transformedProducts.filter((product: any) => {
+      const title = product.title.toLowerCase()
+      return title.includes('tee') ||
+             title.includes('shirt') ||
+             title.includes('hoodie') ||
+             title.includes('tank') ||
+             title.includes('crew') ||
+             title.includes('polo') ||
+             title.includes('sweatshirt')
+    })
 
     const response: ProductCatalogResponse = {
       products: apparelProducts.slice(0, 20), // Limit to 20 products
@@ -240,7 +252,8 @@ serve(async (req) => {
     }
 
     console.log('📦 Sending product catalog:', {
-      total_products: response.products.length,
+      total_blueprints_available: printifyData?.length || 0,
+      filtered_apparel_products: response.products.length,
       sample_product: response.products[0]?.title
     })
 

@@ -3,6 +3,8 @@ import { User } from '@supabase/supabase-js'
 import { supabase } from '@/integrations/supabase/client'
 import { Header } from '@/components/layout/Header'
 import { WorkflowTester } from '@/components/testing/WorkflowTester'
+import { BackgroundRemovalDiagnostic } from '@/components/testing/BackgroundRemovalDiagnostic'
+import { PrintifyAPIDiagnostic } from '@/components/testing/PrintifyAPIDiagnostic'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -119,9 +121,11 @@ const DevTesting = () => {
           </div>
 
           <Tabs defaultValue="overview" className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-6">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="workflow">Workflow Tests</TabsTrigger>
+              <TabsTrigger value="background-removal">BG Removal</TabsTrigger>
+              <TabsTrigger value="printify-api">Printify API</TabsTrigger>
               <TabsTrigger value="services">Services</TabsTrigger>
               <TabsTrigger value="tools">Dev Tools</TabsTrigger>
             </TabsList>
@@ -279,6 +283,16 @@ const DevTesting = () => {
             {/* Workflow Tests Tab */}
             <TabsContent value="workflow" className="space-y-6">
               <WorkflowTester />
+            </TabsContent>
+
+            {/* Background Removal Diagnostic Tab */}
+            <TabsContent value="background-removal" className="space-y-6">
+              <BackgroundRemovalDiagnostic />
+            </TabsContent>
+
+            {/* Printify API Diagnostic Tab */}
+            <TabsContent value="printify-api" className="space-y-6">
+              <PrintifyAPIDiagnostic />
             </TabsContent>
 
             {/* Services Tab */}

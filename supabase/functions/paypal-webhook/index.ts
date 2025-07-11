@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders, handleCors } from '../_shared/cors.ts'
 import { createSupabaseClient } from '../_shared/supabase.ts'
 
@@ -45,6 +45,90 @@ interface PayPalWebhookEvent {
   }>
 }
 
+// PayPal webhook signature verification
+async function verifyPayPalSignature(params: {
+  webhookSignature: string | null
+  webhookId: string | null
+  webhookTimestamp: string | null
+  webhookEvent: string
+}): Promise<boolean> {
+  const { webhookSignature, webhookId, webhookTimestamp, webhookEvent } = params
+  
+  // Check if required headers are present
+  if (!webhookSignature || !webhookId || !webhookTimestamp) {
+    console.error('Missing required PayPal webhook headers')
+    return false
+  }
+  
+  // In development, allow skipping signature verification
+  if (Deno.env.get('DENO_ENV') === 'development') {
+    console.log('Development mode: skipping PayPal signature verification')
+    return true
+  }
+  
+  // Get PayPal webhook verification credentials
+  const paypalWebhookId = Deno.env.get('PAYPAL_WEBHOOK_ID')
+  const paypalClientId = Deno.env.get('PAYPAL_CLIENT_ID')
+  const paypalClientSecret = Deno.env.get('PAYPAL_CLIENT_SECRET')
+  
+  if (!paypalWebhookId || !paypalClientId || !paypalClientSecret) {
+    console.error('PayPal webhook verification credentials not configured')
+    return false
+  }
+  
+  try {
+    // Get PayPal access token
+    const authResponse = await fetch('https://api.sandbox.paypal.com/v1/oauth2/token', {
+      method: 'POST',
+      headers: {
+        'Accept': 'application/json',
+        'Accept-Language': 'en_US',
+        'Authorization': `Basic ${btoa(`${paypalClientId}:${paypalClientSecret}`)}`,
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: 'grant_type=client_credentials'
+    })
+    
+    if (!authResponse.ok) {
+      console.error('Failed to get PayPal access token')
+      return false
+    }
+    
+    const authData = await authResponse.json()
+    const accessToken = authData.access_token
+    
+    // Verify webhook signature
+    const verifyResponse = await fetch('https://api.sandbox.paypal.com/v1/notifications/verify-webhook-signature', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${accessToken}`
+      },
+      body: JSON.stringify({
+        transmission_id: webhookId,
+        transmission_time_stamp: webhookTimestamp,
+        cert_id: webhookSignature.split('=')[1]?.split(',')[0], // Extract cert ID from signature
+        auth_algo: 'SHA256withRSA',
+        transmission_sig: webhookSignature,
+        webhook_id: paypalWebhookId,
+        webhook_event: JSON.parse(webhookEvent)
+      })
+    })
+    
+    if (!verifyResponse.ok) {
+      console.error('PayPal webhook signature verification failed')
+      return false
+    }
+    
+    const verifyData = await verifyResponse.json()
+    return verifyData.verification_status === 'SUCCESS'
+    
+  } catch (error) {
+    console.error('Error verifying PayPal webhook signature:', error)
+    return false
+  }
+}
+
 serve(async (req) => {
   // Handle CORS preflight requests
   const corsResponse = handleCors(req)
@@ -73,12 +157,20 @@ serve(async (req) => {
       webhookTimestamp
     })
 
-    // Verify webhook signature (in production, implement proper verification)
-    // For development, we'll skip signature verification
-    if (Deno.env.get('DENO_ENV') === 'production') {
-      // TODO: Implement PayPal webhook signature verification
-      // https://developer.paypal.com/docs/api/webhooks/v1/#verify-webhook-signature
-      console.log('Production webhook signature verification needed')
+    // Verify webhook signature (critical for security)
+    const isSignatureValid = await verifyPayPalSignature({
+      webhookSignature,
+      webhookId,
+      webhookTimestamp,
+      webhookEvent: JSON.stringify(webhookEvent)
+    })
+    
+    if (!isSignatureValid) {
+      console.error('PayPal webhook signature verification failed')
+      return new Response('Unauthorized', { 
+        status: 401, 
+        headers: corsHeaders 
+      })
     }
 
     // Create Supabase client
