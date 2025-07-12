@@ -16,15 +16,15 @@ export const Hero = ({ onGetStarted }: HeroProps) => {
         </div>
         
         <h1 className="text-5xl md:text-7xl font-bold text-slate-800 mb-6 leading-tight">
-          Create Stunning
+          Custom Designs,
           <span className="bg-gradient-to-r from-yellow-600 to-yellow-500 bg-clip-text text-transparent">
-            {" "}Apparel Designs
+            {" "}Instantly Ready
           </span>
         </h1>
         
         <p className="text-xl text-slate-600 mb-8 max-w-2xl mx-auto leading-relaxed">
-          Transform your ideas into professional print-ready designs in seconds. 
-          Our AI handles everything from concept to product mockup.
+          From idea to wearable design in 30 seconds. Professional quality, 
+          instant mockups, immediate purchase. No design skills needed.
         </p>
         
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
@@ -33,7 +33,7 @@ export const Hero = ({ onGetStarted }: HeroProps) => {
             size="lg"
             className="gold-gradient text-slate-800 hover:gold-glow px-8 py-3 text-lg font-semibold transition-all duration-300"
           >
-            Start Creating
+            Create Now
             <ArrowRight className="ml-2 h-5 w-5" />
           </Button>
           
@@ -42,7 +42,7 @@ export const Hero = ({ onGetStarted }: HeroProps) => {
             size="lg"
             className="border-yellow-600 text-yellow-600 hover:bg-yellow-50 hover:text-yellow-700 px-8 py-3 text-lg"
           >
-            View Examples
+            See Examples
           </Button>
         </div>
         

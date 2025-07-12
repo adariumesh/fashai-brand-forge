@@ -1,171 +1,260 @@
-# 🔒 Security Guide - API Key Management
+# 🔒 PROMPTHEOS SECURITY STANDARDS
 
-## ⚠️ CRITICAL: Never Put API Keys in Code!
-
-### ❌ WRONG - Dangerous Approaches:
-```typescript
-// NEVER DO THIS - Keys exposed in frontend
-const OPENAI_API_KEY = "sk-1234567890abcdef"
-
-// NEVER DO THIS - Keys in git repository  
-const config = {
-  openaiKey: "sk-1234567890abcdef"
-}
-
-// NEVER DO THIS - Keys in React components
-export const API_KEY = process.env.REACT_APP_OPENAI_KEY
-```
-
-### ✅ CORRECT - Secure Approach:
-
-API keys should ONLY exist in **Supabase Edge Functions secrets**:
-
-```bash
-# Set secrets in Supabase (these stay on server-side only)
-supabase secrets set OPENAI_API_KEY=sk-your-actual-key
-supabase secrets set REPLICATE_API_TOKEN=r8_your-actual-token
-supabase secrets set STABILITY_API_KEY=sk-your-actual-key
-supabase secrets set BANNERBEAR_API_KEY=bb_your-actual-key
-```
-
-## 🛡️ Security Architecture
-
-### How Our System Works Securely:
-
-1. **Frontend (React)** - No API keys, only calls Supabase functions
-   ```typescript
-   // ✅ Safe - No API keys in frontend
-   const { data } = await supabase.functions.invoke('create-asset', {
-     body: { prompt: 'cat design' }
-   })
-   ```
-
-2. **Edge Functions** - Access secrets via environment variables
-   ```typescript
-   // ✅ Safe - Keys only in server environment
-   const apiKey = Deno.env.get('OPENAI_API_KEY')
-   ```
-
-3. **Database** - User authentication with RLS policies
-   ```sql
-   -- ✅ Users can only access their own data
-   CREATE POLICY "Users can only access own designs" 
-   ON designs FOR ALL USING (auth.uid() = user_id);
-   ```
-
-## 🔧 Secure Setup Steps
-
-### 1. Install Supabase CLI
-```bash
-npm install -g supabase
-supabase login
-```
-
-### 2. Link Your Project
-```bash
-supabase link --project-ref your-project-id
-```
-
-### 3. Set Secrets (Server-Side Only)
-```bash
-# Required: Choose at least ONE AI service
-supabase secrets set OPENAI_API_KEY=sk-your-openai-key
-
-# Optional: Additional AI services  
-supabase secrets set REPLICATE_API_TOKEN=r8_your-replicate-token
-supabase secrets set STABILITY_API_KEY=sk-your-stability-key
-
-# Optional: Mockup service
-supabase secrets set BANNERBEAR_API_KEY=bb_your-bannerbear-key
-
-# Debug mode (optional)
-supabase secrets set DEBUG=true
-```
-
-### 4. Deploy Functions
-```bash
-supabase functions deploy
-```
-
-### 5. Verify Security
-```bash
-# Check what secrets are set (values hidden for security)
-supabase secrets list
-```
-
-## 🕵️ Security Features Built-In
-
-### ✅ Authentication & Authorization
-- **User authentication** required for API access
-- **Row Level Security (RLS)** - users only access their data
-- **API rate limiting** to prevent abuse
-- **Request validation** on all endpoints
-
-### ✅ API Key Protection
-- **Server-side only** - API keys never leave Supabase Edge Functions
-- **Environment isolation** - keys not accessible from frontend
-- **Secret rotation** - easy to update keys without code changes
-- **Audit logging** - track API usage and costs
-
-### ✅ Data Protection
-- **User data isolation** via RLS policies
-- **Input sanitization** for all user prompts
-- **Error message sanitization** - no sensitive data in errors
-- **CORS protection** for API endpoints
-
-## 🚨 Security Checklist
-
-Before going live, ensure:
-
-- [ ] API keys set via `supabase secrets set` (not in code)
-- [ ] Edge Functions deployed and tested
-- [ ] RLS policies enabled on all tables
-- [ ] User authentication working
-- [ ] Rate limiting configured
-- [ ] Error handling doesn't expose sensitive data
-- [ ] CORS properly configured
-- [ ] Regular API key rotation planned
-
-## 🔍 Testing Security
-
-### Test API Key Security:
-```bash
-# Should show secrets exist but hide values
-supabase secrets list
-
-# Should work without exposing keys
-curl -X POST "https://your-project.supabase.co/functions/v1/create-asset" \
-  -H "Authorization: Bearer YOUR_SUPABASE_ANON_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"prompt": "test design"}'
-```
-
-### Test Authentication:
-```bash
-# Should fail without auth token
-curl -X POST "https://your-project.supabase.co/functions/v1/create-asset" \
-  -H "Content-Type: application/json" \
-  -d '{"prompt": "test design"}'
-```
-
-## 💡 Security Best Practices
-
-1. **Never commit secrets to git**
-2. **Use different API keys for dev/prod**
-3. **Monitor API usage and costs regularly**
-4. **Rotate API keys quarterly**
-5. **Use least-privilege access principles**
-6. **Enable Supabase audit logging**
-7. **Set up billing alerts on AI services**
-
-## 🆘 If You Accidentally Expose Keys
-
-1. **Immediately revoke** the exposed API key
-2. **Generate new** API key from provider
-3. **Update** Supabase secrets with new key
-4. **Redeploy** Edge Functions
-5. **Review** git history and remove any committed keys
+**Security Priority**: Production-grade security for customer trust and revenue protection  
+**Compliance**: PCI DSS Level 1 for payment processing, GDPR for data protection
 
 ---
 
-**✅ SAFE TO USE:** The system architecture keeps your API keys secure on the server-side only!
+## 🎯 **SECURITY OBJECTIVES**
+
+### **Customer Trust Requirements**
+- Secure payment processing for revenue protection
+- Personal data protection for GDPR compliance
+- Order information security for customer confidence
+- Design intellectual property protection
+
+### **Business Protection**
+- Revenue stream security (payment fraud prevention)
+- Customer data breach prevention (reputation protection)
+- System availability protection (uptime guarantee)
+- Legal compliance assurance (regulatory requirements)
+
+---
+
+## 💳 **PAYMENT SECURITY (CRITICAL)**
+
+### **PCI DSS Compliance Requirements**
+- **Never store card data** - Use Stripe/PayPal tokenization only
+- **Secure transmission** - HTTPS/TLS 1.3 minimum for all payment flows
+- **Input validation** - Sanitize all payment form inputs
+- **Session security** - Secure payment session management
+
+### **Implementation Standards**
+```typescript
+// ✅ CORRECT - Secure payment handling
+const paymentIntent = await stripe.paymentIntents.create({
+  amount: orderTotal,
+  currency: 'usd',
+  payment_method: paymentMethodId,
+  confirmation_method: 'manual',
+  confirm: true
+})
+
+// ❌ WRONG - Never store card details
+const cardData = {
+  number: '4242424242424242', // NEVER DO THIS
+  expiry: '12/25',           // NEVER DO THIS
+  cvv: '123'                 // NEVER DO THIS
+}
+```
+
+### **Fraud Prevention**
+- Real-time transaction monitoring
+- Velocity checking for unusual purchase patterns
+- IP geolocation verification
+- Device fingerprinting for repeated fraud attempts
+
+---
+
+## 🔐 **API KEY SECURITY**
+
+### **❌ NEVER Do This (Client-Side Exposure)**
+```typescript
+// SECURITY BREACH - Keys exposed to users
+const OPENAI_API_KEY = "sk-1234567890abcdef"
+const config = { openaiKey: process.env.REACT_APP_OPENAI_KEY }
+```
+
+### **✅ CORRECT Approach (Server-Side Only)**
+```bash
+# Supabase Edge Functions - Server-side secrets only
+supabase secrets set OPENAI_API_KEY=sk-your-actual-key
+supabase secrets set STRIPE_SECRET_KEY=sk_live_your-key
+supabase secrets set PRINTIFY_API_TOKEN=your-printify-token
+```
+
+### **API Security Standards**
+- **All API keys server-side only** - Never in frontend code
+- **Environment-specific keys** - Different keys for dev/staging/production
+- **Key rotation schedule** - Monthly rotation for high-value APIs
+- **Access monitoring** - Log all API key usage and failures
+
+---
+
+## 🛡️ **DATA PROTECTION (GDPR)**
+
+### **Customer Data Classification**
+- **Personal Identifiable Information (PII)**
+  - Email addresses, names, shipping addresses
+  - Payment information (tokenized only)
+  - Order history and preferences
+  - Design creation timestamps and metadata
+
+### **Data Handling Requirements**
+```typescript
+// ✅ Data minimization - collect only what's needed
+interface CustomerOrder {
+  email: string           // Required for order confirmation
+  shippingAddress: Address // Required for fulfillment
+  // ❌ Don't collect: birthdates, phone numbers, social profiles
+}
+
+// ✅ Data retention - automatic cleanup
+const retentionPolicy = {
+  orderData: '7 years',      // Legal requirement
+  designData: '2 years',     // Business need
+  analyticsData: '1 year'    // Optimization need
+}
+```
+
+### **User Rights Implementation**
+- **Right to Access**: Download all user data
+- **Right to Rectification**: Update personal information
+- **Right to Erasure**: Delete account and associated data
+- **Data Portability**: Export designs and order history
+
+---
+
+## 🔒 **INPUT VALIDATION & SANITIZATION**
+
+### **Frontend Validation (First Line)**
+```typescript
+// ✅ Input sanitization for design prompts
+const sanitizePrompt = (input: string): string => {
+  return input
+    .trim()
+    .substring(0, 500)  // Length limit
+    .replace(/<script.*?>.*?<\/script>/gi, '') // Remove scripts
+    .replace(/[<>]/g, '') // Remove HTML tags
+}
+
+// ✅ Email validation
+const validateEmail = (email: string): boolean => {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  return emailRegex.test(email) && email.length <= 254
+}
+```
+
+### **Backend Validation (Critical)**
+```typescript
+// ✅ SQL injection prevention with parameterized queries
+const getUserOrders = async (userId: string) => {
+  return await supabase
+    .from('orders')
+    .select('*')
+    .eq('user_id', userId) // Parameterized - safe
+    .order('created_at', { ascending: false })
+}
+
+// ❌ NEVER - Direct string concatenation
+const unsafeQuery = `SELECT * FROM orders WHERE user_id = '${userId}'`
+```
+
+---
+
+## 🌐 **NETWORK SECURITY**
+
+### **HTTPS/TLS Requirements**
+- **TLS 1.3 minimum** for all connections
+- **HSTS headers** to prevent downgrade attacks
+- **Certificate pinning** for critical API connections
+- **Content Security Policy** headers to prevent XSS
+
+### **API Security Headers**
+```typescript
+// ✅ Security headers for all responses
+const securityHeaders = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data: https:",
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin'
+}
+```
+
+### **Rate Limiting**
+- **Payment endpoints**: 5 requests per minute per IP
+- **AI generation**: 10 requests per minute per user
+- **General API**: 100 requests per minute per IP
+- **Progressive penalties**: Temporary blocks for violations
+
+---
+
+## 🔍 **MONITORING & INCIDENT RESPONSE**
+
+### **Security Monitoring**
+- **Real-time alerts** for payment failures and fraud attempts
+- **Access logging** for all administrative functions
+- **Error tracking** for security-related failures
+- **Performance monitoring** for DDoS detection
+
+### **Incident Response Plan**
+1. **Detection**: Automated monitoring and manual reporting
+2. **Assessment**: Severity classification and impact analysis
+3. **Containment**: Immediate threat isolation
+4. **Recovery**: System restoration and data integrity verification
+5. **Communication**: Customer notification and regulatory reporting
+
+### **Backup & Recovery**
+- **Daily encrypted backups** of all customer data
+- **Point-in-time recovery** capability for database
+- **Geographic redundancy** for critical business data
+- **Recovery testing** monthly to ensure backup integrity
+
+---
+
+## 📱 **MOBILE SECURITY**
+
+### **App Security (Future Mobile Apps)**
+- **Certificate pinning** for API connections
+- **Local data encryption** for offline storage
+- **Biometric authentication** for payment confirmation
+- **Jailbreak/root detection** for security enforcement
+
+### **Mobile Web Security**
+- **Responsive CSP headers** for mobile browsers
+- **Touch ID/Face ID integration** for checkout
+- **Secure cookie settings** for mobile sessions
+- **Mobile-specific rate limiting**
+
+---
+
+## 🎯 **SECURITY TESTING REQUIREMENTS**
+
+### **Regular Security Audits**
+- **Monthly**: Vulnerability scanning of web application
+- **Quarterly**: Penetration testing by third-party security firm
+- **Annually**: Full security audit and compliance review
+- **Continuous**: Automated security testing in CI/CD pipeline
+
+### **Testing Checklist**
+- [ ] **Payment flow security** - Test all payment scenarios
+- [ ] **Input validation** - Test XSS, SQL injection, CSRF
+- [ ] **Authentication** - Test session management and authorization
+- [ ] **Data protection** - Test encryption and access controls
+- [ ] **API security** - Test rate limiting and authentication
+- [ ] **Mobile security** - Test responsive security features
+
+---
+
+## 📊 **COMPLIANCE TRACKING**
+
+### **Regulatory Requirements**
+- **PCI DSS**: Payment card industry compliance
+- **GDPR**: European data protection regulation
+- **CCPA**: California consumer privacy act
+- **SOX**: Financial reporting compliance (if applicable)
+
+### **Compliance Monitoring**
+- **Quarterly compliance audits**
+- **Annual third-party assessments**
+- **Continuous security training for development team**
+- **Regular policy updates based on regulatory changes**
+
+---
+
+**SECURITY PRINCIPLE**: Every feature must be secure by design, not as an afterthought. Customer trust is the foundation of our revenue model.
+
+---
+
+*This security document must be reviewed monthly and updated based on new threats, regulatory changes, and business requirements. Security is never complete - it's an ongoing process.*

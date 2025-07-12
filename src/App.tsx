@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerComponent } from "@/components/ui/sonner";
 import { PayPalScriptProvider } from "@paypal/react-paypal-js";
+import { environmentValidator } from "@/lib/environmentValidation";
 // import { Elements as StripeElements } from "@stripe/react-stripe-js";
 // import { loadStripe } from "@stripe/stripe-js";
 
@@ -33,9 +34,15 @@ const queryClient = new QueryClient();
 // Determine active payment gateway
 const activePaymentGateway = import.meta.env.VITE_ACTIVE_PAYMENT_GATEWAY || "paypal"; // Default to PayPal
 
-// PayPal configuration
+// PayPal configuration with validation
+const paypalClientId = import.meta.env.VITE_PAYPAL_CLIENT_ID;
+
+if (!paypalClientId) {
+  console.warn('⚠️ PayPal Client ID not configured. Payment functionality will be limited.');
+}
+
 const paypalOptions = {
-  clientId: import.meta.env.VITE_PAYPAL_CLIENT_ID || "test",
+  clientId: paypalClientId || "test",
   currency: "USD",
   intent: "capture",
   components: "buttons",
@@ -48,6 +55,11 @@ const paypalOptions = {
 // const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || "");
 
 function App() {
+  // Validate environment configuration on startup
+  React.useEffect(() => {
+    environmentValidator.logConfigurationStatus();
+  }, []);
+
   const CommonProviders = ({ children }) => (
     <TooltipProvider>
       <Toaster />

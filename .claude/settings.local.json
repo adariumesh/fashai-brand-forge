@@ -20,7 +20,8 @@
       "Bash(mv:*)",
       "Bash(npm install:*)",
       "Bash(mkdir:*)",
-      "Bash(cp:*)"
+      "Bash(cp:*)",
+      "Bash(node:*)"
     ],
     "deny": []
   }

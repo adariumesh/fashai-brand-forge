@@ -1,9 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { Sparkles, Zap, Shuffle } from 'lucide-react';
+import { Sparkles, Zap, Shuffle, AlertCircle, Clock } from 'lucide-react';
 import { InstantPreview } from './InstantPreview';
+import { openaiService } from '@/lib/openaiService';
+import { advancedPromptEnhancer, type CommercialStyle, type TargetAudience } from '@/lib/advancedPromptEnhancer';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
 
 interface StyleOption {
   id: string;
@@ -13,27 +17,33 @@ interface StyleOption {
 }
 
 const STYLE_OPTIONS: StyleOption[] = [
-  { id: 'bold', name: 'Bold', emoji: '🔥', prompt: 'bold colors, vibrant, high contrast' },
-  { id: 'minimal', name: 'Minimal', emoji: '✨', prompt: 'minimalist, clean lines, simple design' },
-  { id: 'vintage', name: 'Vintage', emoji: '📻', prompt: 'retro style, vintage aesthetic, classic' },
-  { id: 'neon', name: 'Neon', emoji: '💎', prompt: 'neon colors, glowing effects, cyberpunk' },
-  { id: 'artistic', name: 'Artistic', emoji: '🎨', prompt: 'artistic style, creative, painterly' },
-  { id: 'street', name: 'Street', emoji: '🌆', prompt: 'urban style, graffiti, street art' }
+  { id: 'photorealistic', name: 'Photo', emoji: '📸', prompt: 'photorealistic, hyperdetailed' },
+  { id: 'anime-pop', name: 'Anime', emoji: '🎌', prompt: 'anime style, vibrant pop art' },
+  { id: 'street-art', name: 'Street', emoji: '🎨', prompt: 'urban street art, graffiti style' },
+  { id: 'minimalist-luxury', name: 'Luxury', emoji: '✨', prompt: 'minimalist luxury design' },
+  { id: 'vintage-retro', name: 'Retro', emoji: '📻', prompt: 'vintage retro style' },
+  { id: 'cyberpunk-neon', name: 'Cyber', emoji: '💎', prompt: 'cyberpunk neon aesthetic' },
+  { id: 'watercolor-artistic', name: 'Paint', emoji: '🖌️', prompt: 'watercolor artistic style' },
+  { id: 'vector-clean', name: 'Vector', emoji: '📐', prompt: 'vector art, clean geometric' }
 ];
 
 const SAMPLE_PROMPTS = [
-  'Cool dragon breathing fire',
-  'Cute cat wearing sunglasses', 
-  'Abstract geometric pattern',
-  'Vintage sunset landscape',
-  'Minimalist mountain silhouette',
-  'Neon skull with roses',
-  'Street art lion',
-  'Galaxy wolf howling'
+  'Majestic dragon with fiery breath',
+  'Cool cat with designer sunglasses', 
+  'Sacred geometry mandala',
+  'Mystical forest guardian',
+  'Minimalist zen mountain',
+  'Neon skull and roses',
+  'Fierce lion street art',
+  'Cosmic wolf howling at moon',
+  'Vintage anchor nautical',
+  'Japanese cherry blossom',
+  'Electric guitar on fire',
+  'Motivational quote typography'
 ];
 
 interface SimplePromptFormProps {
-  onSubmit: (prompt: string) => void;
+  onSubmit: (prompt: string, imageUrl?: string) => void;
   initialPrompt?: string;
 }
 
@@ -41,6 +51,25 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '' }: SimplePromptF
   const [prompt, setPrompt] = useState(initialPrompt);
   const [selectedStyle, setSelectedStyle] = useState<string>('');
   const [previewUrl, setPreviewUrl] = useState<string>('');
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [usageStatus, setUsageStatus] = useState<any>(null);
+  const { user } = useAuth();
+
+  // Load usage status on mount
+  useEffect(() => {
+    const loadUsageStatus = async () => {
+      if (user?.id && openaiService.isConfigured()) {
+        try {
+          const status = await openaiService.getUserUsageStatus(user.id);
+          setUsageStatus(status);
+        } catch (error) {
+          console.error('Failed to load usage status:', error);
+        }
+      }
+    };
+
+    loadUsageStatus();
+  }, [user?.id]);
 
   const handleSurpriseMe = () => {
     const randomPrompt = SAMPLE_PROMPTS[Math.floor(Math.random() * SAMPLE_PROMPTS.length)];
@@ -49,7 +78,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '' }: SimplePromptF
     setSelectedStyle(randomStyle.id);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!prompt.trim()) {
@@ -57,16 +86,57 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '' }: SimplePromptF
       return;
     }
 
-    // Build final prompt with style
-    let finalPrompt = prompt.trim();
-    if (selectedStyle) {
-      const style = STYLE_OPTIONS.find(s => s.id === selectedStyle);
-      if (style) {
-        finalPrompt += `, ${style.prompt}`;
-      }
+    if (!openaiService.isConfigured()) {
+      toast.error('AI service not configured. Please contact support.');
+      return;
     }
 
-    onSubmit(finalPrompt);
+    setIsGenerating(true);
+
+    try {
+      console.log('🎨 Enhancing prompt with advanced system...');
+      
+      // Use advanced prompt enhancer for beautiful results
+      const enhancementResult = advancedPromptEnhancer.enhancePrompt({
+        userPrompt: prompt.trim(),
+        style: selectedStyle as CommercialStyle || 'digital-art',
+        target: 'millennials', // Could be made configurable
+        viralBoost: true,
+        qualityLevel: 'premium'
+      });
+
+      console.log('✨ Enhanced prompt:', enhancementResult.enhancedPrompt);
+      console.log('🎯 Confidence score:', enhancementResult.confidenceScore);
+      console.log('🏷️ Marketing tags:', enhancementResult.marketingTags);
+      
+      const result = await openaiService.generateImage({
+        prompt: enhancementResult.enhancedPrompt,
+        userId: user?.id || 'anonymous',
+        size: enhancementResult.suggestedParams.size,
+        quality: enhancementResult.suggestedParams.quality,
+        style: enhancementResult.suggestedParams.style
+      });
+
+      // Update usage status
+      if (user?.id) {
+        const status = await openaiService.getUserUsageStatus(user.id);
+        setUsageStatus(status);
+      }
+
+      if (result.success && result.imageUrl) {
+        toast.success(`✨ Beautiful design created! ${result.remainingRequests} generations remaining today. Confidence: ${Math.round(enhancementResult.confidenceScore * 100)}%`);
+        onSubmit(enhancementResult.enhancedPrompt, result.imageUrl);
+      } else {
+        toast.error(result.errorMessage || 'Generation failed. Please try again.');
+        console.error('Generation failed:', result);
+      }
+
+    } catch (error) {
+      console.error('Generation error:', error);
+      toast.error('Something went wrong. Please try again.');
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
@@ -111,9 +181,9 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '' }: SimplePromptF
           {/* Style selection */}
           <div className="space-y-3">
             <label className="text-sm font-medium text-promptheos-charcoal block text-left">
-              Pick a style (optional)
+              Choose AI Style (recommended for better results)
             </label>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 style-grid">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 style-grid">
               {STYLE_OPTIONS.map((style) => (
                 <Button
                   key={style.id}
@@ -121,33 +191,38 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '' }: SimplePromptF
                   variant={selectedStyle === style.id ? "default" : "outline"}
                   size="sm"
                   onClick={() => setSelectedStyle(selectedStyle === style.id ? '' : style.id)}
-                  className={`h-auto py-3 px-3 flex flex-col items-center gap-1 transition-all ${
+                  className={`h-auto py-2 px-2 flex flex-col items-center gap-1 transition-all ${
                     selectedStyle === style.id 
                       ? 'bg-promptheos-gold/20 border-promptheos-gold text-promptheos-charcoal ring-2 ring-promptheos-gold/50' 
                       : 'border-promptheos-gold/20 hover:border-promptheos-gold/40 hover:bg-promptheos-gold/5'
                   }`}
                 >
-                  <span className="text-xl">{style.emoji}</span>
+                  <span className="text-lg">{style.emoji}</span>
                   <span className="text-xs font-medium">{style.name}</span>
                 </Button>
               ))}
             </div>
+            {selectedStyle && (
+              <div className="text-xs text-promptheos-muted-blue bg-blue-50 border border-blue-200 rounded p-2">
+                <span className="font-medium">✨ Enhancement Active:</span> Your prompt will be optimized for {STYLE_OPTIONS.find(s => s.id === selectedStyle)?.name.toLowerCase()} style with professional-grade quality modifiers.
+              </div>
+            )}
           </div>
 
           {/* Sample prompts */}
           <div className="space-y-2">
             <label className="text-sm font-medium text-promptheos-charcoal block text-left">
-              Or try these popular ideas:
+              Try these viral-worthy prompts:
             </label>
-            <div className="flex flex-wrap gap-2">
-              {SAMPLE_PROMPTS.slice(0, 4).map((samplePrompt, index) => (
+            <div className="grid grid-cols-2 gap-2">
+              {SAMPLE_PROMPTS.slice(0, 6).map((samplePrompt, index) => (
                 <Button
                   key={index}
                   type="button"
                   variant="ghost"
                   size="sm"
                   onClick={() => setPrompt(samplePrompt)}
-                  className="text-xs text-promptheos-muted-blue hover:text-promptheos-gold hover:bg-promptheos-gold/10 px-3 py-1 h-auto"
+                  className="text-xs text-promptheos-muted-blue hover:text-promptheos-gold hover:bg-promptheos-gold/10 px-2 py-1 h-auto text-left justify-start"
                 >
                   "{samplePrompt}"
                 </Button>
@@ -155,16 +230,45 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '' }: SimplePromptF
             </div>
           </div>
 
+          {/* Usage Status */}
+          {usageStatus && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-blue-700">
+                  Today: {usageStatus.requestsUsed}/{usageStatus.requestsUsed + usageStatus.requestsRemaining} generations
+                </span>
+                <span className="text-blue-600">
+                  {usageStatus.percentage}% used
+                </span>
+              </div>
+              <div className="w-full bg-blue-200 rounded-full h-2 mt-2">
+                <div 
+                  className="bg-blue-600 h-2 rounded-full transition-all" 
+                  style={{ width: `${usageStatus.percentage}%` }}
+                ></div>
+              </div>
+            </div>
+          )}
+
           {/* Action buttons */}
           <div className="space-y-3">
             <Button
               type="submit"
-              disabled={!prompt.trim()}
+              disabled={!prompt.trim() || isGenerating}
               size="lg"
               className="w-full gold-gradient text-promptheos-charcoal font-semibold py-4 text-lg generate-button"
             >
-              <Zap className="w-5 h-5 mr-2" />
-              Generate My Design
+              {isGenerating ? (
+                <>
+                  <Clock className="w-5 h-5 mr-2 animate-spin" />
+                  Generating... (~30s)
+                </>
+              ) : (
+                <>
+                  <Zap className="w-5 h-5 mr-2" />
+                  Generate My Design
+                </>
+              )}
             </Button>
 
             <Button
@@ -181,8 +285,16 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '' }: SimplePromptF
 
           {/* Quick tips */}
           <div className="text-center text-xs text-promptheos-muted-blue space-y-1">
-            <p>💡 <strong>Tip:</strong> Be specific! "Fierce dragon with blue flames" works better than just "dragon"</p>
-            <p>⚡ Generation takes about 30 seconds</p>
+            <p>💡 <strong>Tip:</strong> Simple prompts work great! Our AI enhances them into beautiful, commercial-quality designs</p>
+            <p>⚡ Advanced enhancement system transforms your ideas into viral-worthy art</p>
+            {openaiService.isConfigured() ? (
+              <p>🎯 10 premium AI generations per day with professional enhancement</p>
+            ) : (
+              <div className="flex items-center justify-center gap-1 text-amber-600">
+                <AlertCircle className="w-3 h-3" />
+                <span>AI service not configured - using stock images</span>
+              </div>
+            )}
           </div>
         </form>
         </Card>

@@ -1,212 +1,213 @@
-# 🎨 Promptheos - AI-Powered T-Shirt Design Platform
+# Promptheos - Custom Design Platform
 
-**Transform your ideas into wearable art in 60 seconds** - From prompt to purchase, powered by AI.
+**Instant custom designs. Professional quality. Immediate purchase.**
 
-## 🚀 **Project Status: PRODUCTION READY**
-
-Promptheos is a complete AI-powered t-shirt design and ordering platform that transforms text prompts into professional designs and handles the entire purchase workflow.
-
-### **🌟 What's Live**
-- ✅ **AI Design Generation** - OpenAI DALL-E, Replicate, Stability AI
-- ✅ **Professional Mockups** - Printify integration with real products
-- ✅ **Complete Order Processing** - From design to fulfillment
-- ✅ **Mobile-Optimized** - 60-second purchase flow
-- ✅ **Admin Dashboard** - Design review and publication management
-- ✅ **Guest Checkout** - No account required to purchase
-
-### **📊 Current Metrics**
-- **Build Status**: ✅ Clean (67 linting issues, all critical resolved)
-- **Test Status**: ✅ All workflows functional
-- **Deployment**: ✅ Ready for production
-- **Revenue Ready**: ✅ Complete e-commerce flow
+Transform any idea into wearable custom products through AI-powered design generation and streamlined purchase experience.
 
 ---
 
-## 🎯 **Core Mission: "AI Streetwear in 60 Seconds"**
+## 🎯 **Current Development Status**
 
-**Target User Journey**: Landing Page → Pick Style → AI Generates → Buy Now (60 seconds total)
+**Platform Maturity: IN DEVELOPMENT**
 
-### **Key Features**
-- **Instant AI Generation**: Text-to-design in under 30 seconds
-- **Mobile-First Design**: Optimized for thumb navigation
-- **Guest-Friendly**: No signup required for first purchase
-- **Real Products**: Printify integration with 100+ products
-- **Professional Quality**: Background removal, mockup generation
-- **Complete Fulfillment**: Order processing through to delivery
+This platform is undergoing comprehensive development to meet production-ready standards. Current focus is on building reliable, revenue-generating core functionality.
+
+### **Working Components**
+- ✅ Frontend build system and UI components
+- ✅ Supabase backend infrastructure
+- ✅ Fabric.js canvas integration (partial)
+
+### **Under Development**
+- 🔄 Payment processing integration (Stripe/PayPal)
+- 🔄 AI design generation (OpenAI/Replicate APIs)
+- 🔄 Product catalog and fulfillment (Printify)
+- 🔄 Mobile-optimized checkout flow
+- 🔄 Order tracking and management
+
+### **Not Yet Functional**
+- ❌ End-to-end purchase workflow
+- ❌ Real payment processing
+- ❌ AI image generation
+- ❌ Product fulfillment integration
 
 ---
 
-## 🏗️ **Technical Architecture**
+## 🚀 **Business Mission**
 
-### **Frontend**
+**Target User Journey**: See design → Customize → Purchase → Receive (Under 60 seconds to purchase)
+
+Promptheos focuses on impulse-buying psychology to convert visitors into customers through:
+- Instant visual appeal and design generation
+- Minimal friction checkout process
+- Mobile-first responsive design
+- Professional quality assurance
+
+---
+
+## 🛠️ **Technical Architecture**
+
+### **Frontend Stack**
 - **React 18** + **TypeScript** + **Vite**
-- **shadcn/ui** components with **Tailwind CSS**
+- **Tailwind CSS** + **shadcn/ui** components
+- **Fabric.js** for canvas design editing
 - **Mobile-first responsive design**
-- **Promptheos branding** (marble textures, gold accents)
 
-### **Backend**
-- **Supabase** (PostgreSQL, Auth, Storage, Edge Functions)
-- **OpenAI/Replicate/Stability AI** for design generation
-- **Printify API** for product catalog and order fulfillment
-- **Comprehensive error handling** and fallback systems
+### **Backend Infrastructure**
+- **Supabase** (PostgreSQL, Authentication, Storage, Edge Functions)
+- **AI Services**: OpenAI DALL-E, Replicate, Stability AI
+- **Payment Processing**: Stripe, PayPal integration
+- **Fulfillment**: Printify API for product catalog and orders
 
-### **Database Schema**
-- `designs` - AI-generated designs with user association
-- `publications` - Design review and approval workflow
-- `orders` - Complete order management with Printify integration
-- **Row Level Security** (RLS) for all user data
-
----
-
-## 🚀 **Quick Start**
-
-### **Development**
+### **Development Environment**
 ```bash
-# Install dependencies
-npm install
+# Development
+npm run dev              # Start development server
+npm run build            # Production build
+npm run preview          # Preview production build
 
-# Start development server
-npm run dev
+# Quality Assurance
+npm run lint             # Run ESLint
+npm run type-check       # TypeScript validation
+npm run test             # Run tests
 
-# Build for production
-npm run build
-```
-
-### **Required Environment Variables**
-```bash
-# Supabase Configuration
-VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-
-# AI Services (at least one required)
-OPENAI_API_KEY=your_openai_api_key
-REPLICATE_API_TOKEN=your_replicate_token
-STABILITY_API_KEY=your_stability_api_key
-
-# Printify Integration (for real orders)
-PRINTIFY_API_TOKEN=your_printify_api_token
-PRINTIFY_SHOP_ID=your_printify_shop_id
-```
-
-### **Deployment**
-```bash
-# Deploy Edge Functions
-supabase functions deploy
-
-# Deploy Database Migrations
-supabase db push
-
-# Deploy Frontend (choose one)
-npm run build && vercel --prod
-npm run build && netlify deploy --prod
+# Database
+npm run db:generate      # Generate Supabase types
 ```
 
 ---
 
-## 🛠️ **Development & Deployment**
+## 📊 **Performance Requirements**
 
-### **Local Development**
-- **Port**: 8080 (configured in vite.config.ts)
-- **Hot Reload**: Enabled with instant preview
-- **Mock Mode**: Works without API keys for testing
+### **Core Metrics**
+- **Load Time**: Under 3 seconds (mobile & desktop)
+- **Time to Purchase**: Under 60 seconds from landing
+- **Mobile Optimization**: Touch-first design, thumb-friendly navigation
+- **Conversion Rate**: Optimize for impulse-buying behavior
 
-### **Production Deployment**
-- **Frontend**: Vercel, Netlify, or static hosting
-- **Backend**: Supabase Edge Functions
-- **Database**: Supabase PostgreSQL
-- **Domain**: Custom domain supported
-
-### **Testing**
-```bash
-# Run tests
-npm test
-
-# Lint code
-npm run lint
-
-# Test complete workflow
-# Visit /design → /refine → /place → /checkout
-```
+### **Business Targets**
+- **Revenue Ready**: Real payment processing with order fulfillment
+- **Customer Trust**: Professional design, secure checkout, order tracking
+- **Quality Assurance**: Error handling, reliability, customer support integration
 
 ---
 
-## 📈 **Business Model**
+## 🔧 **Development Workflow**
 
-### **Revenue Streams**
-1. **Direct Sales**: Custom AI-generated designs ($20-50 per item)
-2. **Marketplace**: Commission on user-submitted designs (15-30%)
-3. **Premium Features**: Subscription tiers ($19-49/month)
-4. **Bulk Orders**: Corporate and team orders
+### **Setup Instructions**
+1. **Clone Repository**
+   ```bash
+   git clone [repository-url]
+   cd fashai-brand-forge
+   ```
 
-### **Target Markets**
-- **Individual Creators**: Artists, designers, hobbyists
-- **Content Creators**: YouTubers, streamers, influencers
-- **Small Businesses**: Custom merchandise needs
-- **Fashion Enthusiasts**: Unique, personalized apparel
+2. **Install Dependencies**
+   ```bash
+   npm install
+   ```
 
----
+3. **Environment Configuration**
+   ```bash
+   cp .env.example .env
+   # Configure Supabase, payment, and AI service credentials
+   ```
 
-## 🔧 **Key Configuration Files**
+4. **Database Setup**
+   ```bash
+   npm run db:generate
+   npm run db:push
+   ```
 
-- **`CLAUDE.md`** - AI assistant instructions and architecture
-- **`package.json`** - Dependencies and build scripts
-- **`vite.config.ts`** - Build configuration
-- **`supabase/config.toml`** - Database and Edge Function config
-- **`src/lib/supabase.ts`** - Supabase client configuration
+5. **Start Development**
+   ```bash
+   npm run dev
+   ```
 
----
-
-## 📚 **Documentation**
-
-### **Architecture & Setup**
-- **`CLAUDE.md`** - Complete development guide
-- **`SETUP.md`** - API keys and environment setup
-- **`SECURITY.md`** - Security best practices
-
-### **Deployment Guides**
-- **`DEPLOYMENT_GUIDE.md`** - General deployment instructions
-- **`ONLINE_DEPLOYMENT.md`** - No-CLI deployment via dashboard
-- **`PRINTIFY_DEPLOYMENT_FIXED.md`** - Revenue-enabling integration
-
-### **Project Planning**
-- **`FUTURE_ROADMAP.md`** - Feature roadmap and business strategy
-- **`DEPLOYMENT_STATUS.md`** - Current implementation status
+### **Code Quality Standards**
+- **TypeScript Strict Mode**: No `any` types allowed
+- **ESLint Configuration**: Enforce consistent code style
+- **Mobile-First Design**: Test on mobile devices primarily
+- **Business Value Focus**: Every feature must support conversion goals
 
 ---
 
-## 🎨 **Brand Identity**
+## 📱 **Mobile Optimization Priority**
 
-### **Visual System**
-- **Colors**: Marble white (#F8F7F2), Charcoal (#222222), Gold (#D4AF37)
-- **Typography**: Modern sans-serif with gold accents
-- **Textures**: Marble patterns, cloud textures, divine gradients
-- **Mobile-First**: Touch-optimized with 44px minimum tap targets
+**70% of impulse purchases happen on mobile devices**
 
-### **User Experience**
-- **Instant Gratification**: Real-time feedback and previews
-- **Minimal Friction**: Guest checkout, one-click purchases
-- **Professional Quality**: Premium mockups and presentations
-- **Social Ready**: Shareable designs and social integration
+### **Mobile Requirements**
+- **Touch-First Interface**: Large buttons, easy navigation
+- **Fast Loading**: Optimized images, minimal JavaScript bundles
+- **One-Hand Usability**: Critical actions within thumb reach
+- **Payment Integration**: Apple Pay, Google Pay, autofill support
 
 ---
 
-## 🚀 **Ready to Launch**
+## 🎯 **Impulse-Buying Features**
 
-Promptheos is **production-ready** with:
-- ✅ Complete user workflow from design to delivery
-- ✅ Mobile-optimized for maximum conversions
-- ✅ Revenue-generating e-commerce platform
-- ✅ Scalable architecture for growth
-- ✅ Professional branding and user experience
+### **Conversion Psychology Elements**
+- **Instant Gratification**: Design generation in under 30 seconds
+- **Visual Appeal**: Immediate product mockups and previews
+- **Social Proof**: Customer testimonials, purchase indicators
+- **Scarcity Messaging**: Limited time offers, urgency elements
+- **Low Friction**: Guest checkout, minimal required information
 
-**Start generating revenue today!** 🎨💰
+### **Trust Signals**
+- Professional design aesthetic
+- Secure payment processing
+- Clear pricing and shipping information
+- Customer support accessibility
+- Order tracking and communication
 
 ---
 
-## 📞 **Support & Contributing**
+## 🔐 **Security & Reliability**
 
-- **Issues**: GitHub Issues for bug reports and feature requests
-- **Documentation**: See `CLAUDE.md` for comprehensive development guide
-- **Architecture**: Mobile-first, AI-powered, revenue-focused design
+### **Production Standards**
+- **Input Validation**: All user inputs sanitized and validated
+- **Payment Security**: PCI-compliant payment processing
+- **Error Handling**: Graceful degradation for all failure scenarios
+- **Performance Monitoring**: Real-time tracking of load times and errors
+- **Data Protection**: GDPR compliance and user privacy protection
 
-**Transform creativity into commerce with Promptheos!** ✨
+---
+
+## 📈 **Success Metrics**
+
+### **Phase 1: Foundation**
+- [ ] Real payment processing integration
+- [ ] Working end-to-end purchase flow
+- [ ] Mobile-optimized responsive design
+- [ ] Sub-3-second page load times
+
+### **Phase 2: Optimization**
+- [ ] A/B test checkout flow variations
+- [ ] Implement impulse-buying psychology triggers
+- [ ] Add social proof and urgency elements
+- [ ] Optimize mobile conversion rates
+
+### **Phase 3: Scale**
+- [ ] Customer support integration
+- [ ] Order tracking functionality
+- [ ] Inventory management system
+- [ ] Analytics and business intelligence
+
+---
+
+## 🤝 **Contributing**
+
+This project follows strict business-value development principles:
+
+1. **Question Business Impact**: "Does this help customers buy faster?"
+2. **Prove Functionality**: Test with real APIs and actual payments
+3. **Optimize for Conversion**: Mobile-first, impulse-buying focused
+4. **Maintain Quality**: TypeScript strict mode, comprehensive testing
+
+---
+
+## 📄 **License**
+
+This project is proprietary software for Promptheos platform development.
+
+---
+
+**Promptheos** - Building a profitable, conversion-optimized platform for instant custom design purchases.
