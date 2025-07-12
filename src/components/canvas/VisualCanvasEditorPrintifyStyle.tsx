@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import * as fabric from 'fabric';
 import { Canvas, FabricText, FabricImage, Rect, Circle, Triangle, Object as FabricObject } from 'fabric';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Move, Smartphone, Save, RotateCcw, RotateCw, AlertCircle, Zap, Users } from 'lucide-react';
+import { Move, Smartphone, Save, RotateCcw, RotateCw, AlertCircle, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
@@ -21,17 +21,13 @@ import { MobileCanvasOptimizer } from './MobileCanvasOptimizer';
 import { StockPhotoSearch } from './StockPhotoSearch';
 import { AssetLibrary } from './AssetLibrary';
 
-// Import collaboration components
-import { CollaborationPanel } from '../collaboration/CollaborationPanel';
-import { CollaborationCursors } from '../collaboration/CollaborationCursors';
-import { CollaborationService, CollaborationUser } from '@/utils/collaborationService';
+// Collaboration components removed - focusing on core functionality
 
 interface CanvasEditorProps {
   initialDesignUrl?: string;
   onDesignChange?: (designData: string) => void;
   onExport?: (exportUrl: string) => void;
   designId?: string;
-  enableCollaboration?: boolean;
 }
 
 type ViewMode = 'front' | 'back' | 'sleeve-left' | 'sleeve-right';
@@ -45,8 +41,7 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
   initialDesignUrl,
   onDesignChange,
   onExport,
-  designId,
-  enableCollaboration = false
+  designId
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [fabricCanvas, setFabricCanvas] = useState<Canvas | null>(null);
@@ -62,10 +57,7 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
   
-  // Collaboration state
-  const [collaborationUsers, setCollaborationUsers] = useState<CollaborationUser[]>([]);
-  const [isCollaborationVisible, setIsCollaborationVisible] = useState(false);
-  const [showCollaborationCursors, setShowCollaborationCursors] = useState(true);
+  // Collaboration features removed for core focus
 
   const { toast } = useToast();
   const { user } = useAuth();
@@ -694,20 +686,6 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
                     <Zap className="h-4 w-4" />
                   </Button>
                 )}
-                {enableCollaboration && designId && (
-                  <Button
-                    onClick={() => setIsCollaborationVisible(!isCollaborationVisible)}
-                    variant={isCollaborationVisible ? "default" : "outline"}
-                    size="sm"
-                    className="ml-2"
-                    title="Toggle collaboration panel"
-                  >
-                    <Users className="h-4 w-4" />
-                    {collaborationUsers.length > 0 && (
-                      <span className="ml-1 text-xs">{collaborationUsers.length}</span>
-                    )}
-                  </Button>
-                )}
                 <Button
                   onClick={exportDesign}
                   variant="default"
@@ -734,18 +712,6 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
               <div className="absolute bottom-2 right-2 text-xs text-[var(--color-text-muted)] bg-[var(--color-background)]/90 px-2 py-1 rounded-[var(--radius-md)] backdrop-blur-sm">
                 Print Area Guide (Blue Dashed)
               </div>
-              
-              {/* Collaboration Cursors Overlay */}
-              {enableCollaboration && designId && user && (
-                <CollaborationCursors
-                  canvas={fabricCanvas}
-                  users={collaborationUsers}
-                  currentUserId={user.id}
-                  showCursors={showCollaborationCursors}
-                  showPresence={true}
-                  showUsernames={true}
-                />
-              )}
             </div>
           </CardContent>
         </Card>
@@ -796,23 +762,7 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
           </div>
         )}
 
-        {/* Collaboration Panel */}
-        {enableCollaboration && designId && isCollaborationVisible && (
-          <div className="mt-4">
-            <CollaborationPanel
-              canvas={fabricCanvas}
-              designId={designId}
-              onCanvasUpdate={(objects) => {
-                // Handle collaborative canvas updates
-                if (onDesignChange) {
-                  onDesignChange(JSON.stringify({ objects }));
-                }
-              }}
-              isVisible={isCollaborationVisible}
-              onVisibilityChange={setIsCollaborationVisible}
-            />
-          </div>
-        )}
+        {/* Collaboration Panel removed - focusing on core functionality */}
       </div>
 
       {/* Hidden Right Panel for Desktop - Tools go in sidebar instead */}

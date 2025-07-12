@@ -82,10 +82,65 @@ serve(async (req) => {
     const PRINTIFY_API_KEY = Deno.env.get('PRINTIFY_API_KEY')
     const PRINTIFY_SHOP_ID = Deno.env.get('PRINTIFY_SHOP_ID')
     
-    if (!PRINTIFY_API_KEY) {
-      console.log('⚠️ PRINTIFY_API_KEY not configured, using fallback products')
+    if (!PRINTIFY_API_KEY || !PRINTIFY_SHOP_ID) {
+      throw new Error('Printify API credentials not configured. Please add PRINTIFY_API_KEY and PRINTIFY_SHOP_ID environment variables.')
+    }
+
+    console.log('📦 Fetching products from Printify API...')
+    
+    // Fetch real products from Printify API
+    const printifyResponse = await fetch('https://api.printify.com/v1/catalog/blueprints.json', {
+      headers: {
+        'Authorization': `Bearer ${PRINTIFY_API_KEY}`,
+        'Content-Type': 'application/json'
+      }
+    })
+
+    if (!printifyResponse.ok) {
+      throw new Error(`Printify API failed: ${printifyResponse.status}`)
+    }
+
+    const blueprintsData = await printifyResponse.json()
+    
+    // Filter for t-shirt blueprints only
+    const tshirtBlueprints = blueprintsData.data.filter((blueprint: any) => 
+      blueprint.title.toLowerCase().includes('shirt') && 
+      !blueprint.title.toLowerCase().includes('long') // Exclude long sleeves for simplicity
+    ).slice(0, 3) // Limit to 3 t-shirt types
+
+    const products = []
+    
+    for (const blueprint of tshirtBlueprints) {
+      // Get detailed blueprint info
+      const detailResponse = await fetch(`https://api.printify.com/v1/catalog/blueprints/${blueprint.id}.json`, {
+        headers: {
+          'Authorization': `Bearer ${PRINTIFY_API_KEY}`,
+          'Content-Type': 'application/json'
+        }
+      })
       
-      // Return fallback product catalog for testing
+      if (detailResponse.ok) {
+        const detailData = await detailResponse.json()
+        
+        products.push({
+          id: blueprint.id,
+          title: blueprint.title,
+          description: blueprint.description || "High-quality custom t-shirt",
+          base_price: 19.99, // Standard base price
+          image_url: detailData.images?.[0]?.src || "https://via.placeholder.com/300x300?text=T-Shirt",
+          print_areas: ["front", "back"],
+          variants: detailData.variants?.slice(0, 10).map((variant: any, index: number) => ({
+            id: variant.id || (blueprint.id * 100 + index),
+            title: variant.title || `Variant ${index + 1}`,
+            price: 19.99,
+            options: variant.options || {}
+          })) || []
+        })
+      }
+    }
+
+    if (products.length === 0) {
+      // Fallback to basic t-shirt if API fails
       const fallbackProducts = [
         {
           id: 1,
@@ -102,160 +157,30 @@ serve(async (req) => {
             { id: 105, title: "Black - M", price: 19.99, options: { color: "Black", size: "M" } },
             { id: 106, title: "Black - L", price: 21.99, options: { color: "Black", size: "L" } }
           ]
-        },
-        {
-          id: 2,
-          title: "Premium Hoodie",
-          description: "Soft fleece, kangaroo pocket, ideal for cool weather",
-          base_price: 39.99,
-          image_url: "https://images.printify.com/api/catalog/615fdbefd5b2a60012e8dc56.jpg",
-          print_areas: ["front", "back"],
-          variants: [
-            { id: 201, title: "Gray - M", price: 39.99, options: { color: "Gray", size: "M" } },
-            { id: 202, title: "Gray - L", price: 42.99, options: { color: "Gray", size: "L" } },
-            { id: 203, title: "Navy - M", price: 39.99, options: { color: "Navy", size: "M" } },
-            { id: 204, title: "Navy - L", price: 42.99, options: { color: "Navy", size: "L" } }
-          ]
-        },
-        {
-          id: 3,
-          title: "Tank Top",
-          description: "Lightweight, breathable, perfect for summer",
-          base_price: 16.99,
-          image_url: "https://images.printify.com/api/catalog/615fdbefd5b2a60012e8dc57.jpg",
-          print_areas: ["front"],
-          variants: [
-            { id: 301, title: "White - S", price: 16.99, options: { color: "White", size: "S" } },
-            { id: 302, title: "White - M", price: 16.99, options: { color: "White", size: "M" } },
-            { id: 303, title: "Black - S", price: 16.99, options: { color: "Black", size: "S" } },
-            { id: 304, title: "Black - M", price: 16.99, options: { color: "Black", size: "M" } }
-          ]
         }
       ]
-
-      const response: ProductCatalogResponse = {
+      console.log('⚠️ Using fallback products (Printify API returned no t-shirts)')
+      return new Response(JSON.stringify({
+        success: true,
         products: fallbackProducts,
         cached_at: new Date().toISOString(),
-        cache_duration: 'fallback'
-      }
-
-      return new Response(
-        JSON.stringify(response),
-        { 
-          status: 200, 
-          headers: { 
-            ...corsHeaders, 
-            'Content-Type': 'application/json',
-            'Cache-Control': 'public, max-age=300' // Cache for 5 minutes
-          }
-        }
-      )
+        cache_duration: '15 minutes',
+        source: 'fallback'
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
     }
 
-    console.log('🛍️ FETCHING PRINTIFY PRODUCT CATALOG')
-    console.log('🏪 Shop ID:', PRINTIFY_SHOP_ID || 'Not configured')
-
-    // Fetch blueprints from Printify API (the correct endpoint)
-    const catalogEndpoint = 'https://api.printify.com/v1/catalog/blueprints.json'
+    // Return real Printify products
+    console.log(`✅ Fetched ${products.length} t-shirt products from Printify`)
     
-    console.log('📡 API Endpoint:', catalogEndpoint)
-    
-    const printifyResponse = await fetch(catalogEndpoint, {
-      headers: {
-        'Authorization': `Bearer ${PRINTIFY_API_KEY}`,
-        'Content-Type': 'application/json',
-        'User-Agent': 'Promptheos/1.0'
-      }
-    })
-
-    if (!printifyResponse.ok) {
-      console.error('❌ Printify API error:', printifyResponse.status, await printifyResponse.text())
-      
-      // Return fallback on API error
-      const fallbackResponse: ProductCatalogResponse = {
-        products: [
-          {
-            id: 999,
-            title: "API Error - Fallback Product",
-            description: "Printify API unavailable, using fallback",
-            base_price: 19.99,
-            image_url: "https://via.placeholder.com/300x300?text=Product",
-            print_areas: ["front"],
-            variants: [
-              { id: 9999, title: "Default - M", price: 19.99, options: { color: "Default", size: "M" } }
-            ]
-          }
-        ],
-        cached_at: new Date().toISOString(),
-        cache_duration: 'error_fallback'
-      }
-
-      return new Response(
-        JSON.stringify(fallbackResponse),
-        { 
-          status: 200, 
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
-      )
-    }
-
-    const printifyData = await printifyResponse.json()
-    console.log('✅ Retrieved blueprints from Printify:', printifyData.length || 0)
-
-    // Transform blueprints data to our product format
-    const transformedProducts = printifyData?.map((blueprint: any) => {
-      // Get base price (reasonable default based on product type)
-      const basePrice = blueprint.title?.toLowerCase().includes('hoodie') ? 35.99 :
-                       blueprint.title?.toLowerCase().includes('tank') ? 16.99 : 19.99
-      
-      // Get primary image from blueprint images
-      const primaryImage = blueprint.images?.[0]
-      
-      // Get print areas from blueprint structure
-      const printAreas = ['front', 'back'] // Most apparel supports front/back printing
-
-      // Create sample variants based on common sizes and colors
-      const variants = [
-        { id: `${blueprint.id}-1`, title: `${blueprint.brand} ${blueprint.model} - S`, price: basePrice, options: { size: "S", color: "White" } },
-        { id: `${blueprint.id}-2`, title: `${blueprint.brand} ${blueprint.model} - M`, price: basePrice, options: { size: "M", color: "White" } },
-        { id: `${blueprint.id}-3`, title: `${blueprint.brand} ${blueprint.model} - L`, price: basePrice + 2, options: { size: "L", color: "White" } },
-        { id: `${blueprint.id}-4`, title: `${blueprint.brand} ${blueprint.model} - XL`, price: basePrice + 2, options: { size: "XL", color: "White" } }
-      ]
-
-      return {
-        id: blueprint.id,
-        title: `${blueprint.brand} ${blueprint.model} - ${blueprint.title}`,
-        description: blueprint.description?.replace(/<[^>]*>/g, '').substring(0, 200) + '...' || `High-quality ${blueprint.title} by ${blueprint.brand}`,
-        base_price: basePrice,
-        image_url: primaryImage || 'https://via.placeholder.com/300x300?text=Product',
-        print_areas: printAreas,
-        variants
-      }
-    }) || []
-
-    // Filter for apparel products (most popular items)
-    const apparelProducts = transformedProducts.filter((product: any) => {
-      const title = product.title.toLowerCase()
-      return title.includes('tee') ||
-             title.includes('shirt') ||
-             title.includes('hoodie') ||
-             title.includes('tank') ||
-             title.includes('crew') ||
-             title.includes('polo') ||
-             title.includes('sweatshirt')
-    })
-
     const response: ProductCatalogResponse = {
-      products: apparelProducts.slice(0, 20), // Limit to 20 products
+      success: true,
+      products: products,
       cached_at: new Date().toISOString(),
-      cache_duration: '1 hour'
+      cache_duration: '15 minutes',
+      source: 'printify-api'
     }
-
-    console.log('📦 Sending product catalog:', {
-      total_blueprints_available: printifyData?.length || 0,
-      filtered_apparel_products: response.products.length,
-      sample_product: response.products[0]?.title
-    })
 
     return new Response(
       JSON.stringify(response),
@@ -264,7 +189,7 @@ serve(async (req) => {
         headers: { 
           ...corsHeaders, 
           'Content-Type': 'application/json',
-          'Cache-Control': 'public, max-age=3600'
+          'Cache-Control': 'public, max-age=900' // Cache for 15 minutes
         }
       }
     )

@@ -96,67 +96,50 @@ serve(async (req) => {
     
     console.log('📝 Enhanced prompt:', enhancedPrompt)
 
-    // Step 3: Generate design using Stability AI
-    const STABILITY_API_KEY = Deno.env.get('STABILITY_API_KEY')
+    // Step 3: Generate design using OpenAI DALL-E
+    const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY')
     
-    if (!STABILITY_API_KEY) {
-      // Fallback to mock for testing
-      const mockResponse: MultiModalResponse = {
-        success: true,
-        design_id: `multi-modal-${Date.now()}`,
-        asset_url: `https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=512&h=512&fit=crop&q=80&txt=${encodeURIComponent(enhancedPrompt)}`,
-        original_prompt: requestBody.text_prompt,
-        enhanced_prompt: enhancedPrompt,
-        analysis: {
-          detected_elements: extractDetectedElements(imageAnalysisResults),
-          applied_styles: requestBody.style_modifiers || [],
-          color_palette: extractColorPalette(requestBody.color_mood),
-          composition_notes: generateCompositionNotes(requestBody)
-        },
-        processing_info: {
-          ai_service: 'mock-multi-modal',
-          processing_time_ms: Date.now() - startTime,
-          image_analysis_results: imageAnalysisResults
-        }
-      }
-
-      return new Response(JSON.stringify(mockResponse), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      })
+    if (!OPENAI_API_KEY) {
+      throw new Error('OpenAI API key not configured. Please add OPENAI_API_KEY environment variable.')
     }
 
-    // Real AI generation with Stability AI
-    const stabilityResponse = await fetch('https://api.stability.ai/v1/generation/stable-diffusion-xl-1024-v1-0/text-to-image', {
+    // Real AI generation with OpenAI DALL-E 3
+    const openaiResponse = await fetch('https://api.openai.com/v1/images/generations', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${STABILITY_API_KEY}`,
+        'Authorization': `Bearer ${OPENAI_API_KEY}`,
         'Content-Type': 'application/json',
-        'Accept': 'application/json',
       },
       body: JSON.stringify({
-        text_prompts: [
-          { text: enhancedPrompt, weight: 1 },
-          { text: 'blurry, low quality, background, distorted, watermark', weight: -0.5 }
-        ],
-        cfg_scale: 7,
-        height: 1024,
-        width: 1024,
-        samples: 1,
-        steps: 30
+        model: 'dall-e-3',
+        prompt: enhancedPrompt,
+        n: 1,
+        size: '1024x1024',
+        quality: 'standard',
+        response_format: 'url'
       })
     })
 
-    if (!stabilityResponse.ok) {
-      throw new Error(`Stability AI failed: ${stabilityResponse.status}`)
+    if (!openaiResponse.ok) {
+      const errorData = await openaiResponse.json()
+      throw new Error(`OpenAI DALL-E failed: ${openaiResponse.status} - ${errorData.error?.message || 'Unknown error'}`)
     }
 
-    const stabilityData = await stabilityResponse.json()
-    const imageBase64 = stabilityData.artifacts[0]?.base64
+    const openaiData = await openaiResponse.json()
+    const imageUrl = openaiData.data[0]?.url
 
-    if (!imageBase64) {
-      throw new Error('No image data returned from Stability AI')
+    if (!imageUrl) {
+      throw new Error('No image URL returned from OpenAI DALL-E')
     }
 
+    // Download the image and convert to base64 for storage
+    const imageResponse = await fetch(imageUrl)
+    if (!imageResponse.ok) {
+      throw new Error('Failed to download generated image')
+    }
+    
+    const imageBuffer = await imageResponse.arrayBuffer()
+    const imageBase64 = btoa(String.fromCharCode(...new Uint8Array(imageBuffer)))
     const assetUrl = `data:image/png;base64,${imageBase64}`
 
     // Step 4: Save to database if user provided
@@ -171,7 +154,7 @@ serve(async (req) => {
             prompt: requestBody.text_prompt,
             asset_url: assetUrl,
             enhanced_prompt: enhancedPrompt,
-            ai_service: 'stability-ai-multi-modal',
+            ai_service: 'openai-dalle-3',
             status: 'completed',
             design_metadata: {
               multi_modal: true,
@@ -206,7 +189,7 @@ serve(async (req) => {
         composition_notes: generateCompositionNotes(requestBody)
       },
       processing_info: {
-        ai_service: 'stability-ai-multi-modal',
+        ai_service: 'openai-dalle-3',
         processing_time_ms: Date.now() - startTime,
         image_analysis_results: imageAnalysisResults
       }

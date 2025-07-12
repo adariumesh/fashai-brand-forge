@@ -86,55 +86,125 @@ serve(async (req) => {
     // Step 1: Generate AI Design
     console.log('🎨 Step 1: Generating AI design...')
     
-    const STABILITY_API_KEY = Deno.env.get('STABILITY_API_KEY')
+    const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY')
     
-    if (!STABILITY_API_KEY) {
-      // Return mock design for testing
-      const mockAssetUrl = `https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=512&h=512&fit=crop&q=80&txt=${encodeURIComponent(prompt)}`
-      
-      const mockDesign = {
-        asset_url: mockAssetUrl,
-        original_prompt: prompt,
-        enhanced_prompt: `${prompt}, high quality, professional design`,
-        design_analysis: {
-          detected_style: 'modern',
-          detected_category: 'graphic',
-          detected_mood: 'creative',
-          detected_colors: ['black', 'white'],
-          suggestions: ['Try adding more details', 'Consider color variations']
-        },
-        ai_service: 'mock',
-        status: 'success'
-      }
+    if (!OPENAI_API_KEY) {
+      throw new Error('OpenAI API key not configured. Please add OPENAI_API_KEY environment variable.')
+    }
 
-      console.log('⚠️ Using mock AI generation (no Stability AI key)')
-      
-      // Step 2: Get default product for instant checkout
-      const { data: defaultProduct } = await supabase
-        .from('printify_product_cache')
-        .select('*')
-        .eq('is_available', true)
-        .order('popularity_score', { ascending: false })
-        .limit(1)
-        .single()
+    // Enhanced prompt for t-shirt design
+    const enhancedPrompt = `Create a t-shirt design: ${prompt}, vector-style illustration, high quality, print-ready, transparent background, centered composition, suitable for apparel printing`
+    
+    console.log('📝 Enhanced prompt:', enhancedPrompt)
 
-      const response: QuickGenerateResponse = {
-        success: true,
-        design_id: `mock-${Date.now()}`,
-        asset_url: mockDesign.asset_url,
-        original_prompt: mockDesign.original_prompt,
-        enhanced_prompt: mockDesign.enhanced_prompt,
-        design_analysis: mockDesign.design_analysis,
-        product_info: defaultProduct ? {
-          product_id: defaultProduct.id,
-          blueprint_id: defaultProduct.blueprint_id,
-          title: defaultProduct.title,
-          base_price: defaultProduct.base_price
-        } : undefined,
-        ai_service: 'mock',
-        processing_time_ms: Date.now() - startTime,
-        message: 'Mock design generated successfully'
+    // Generate design with OpenAI DALL-E 3
+    const openaiResponse = await fetch('https://api.openai.com/v1/images/generations', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${OPENAI_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'dall-e-3',
+        prompt: enhancedPrompt,
+        n: 1,
+        size: '1024x1024',
+        quality: 'standard',
+        response_format: 'url'
+      })
+    })
+
+    if (!openaiResponse.ok) {
+      const errorData = await openaiResponse.json()
+      throw new Error(`OpenAI DALL-E failed: ${openaiResponse.status} - ${errorData.error?.message || 'Unknown error'}`)
+    }
+
+    const openaiData = await openaiResponse.json()
+    const imageUrl = openaiData.data[0]?.url
+
+    if (!imageUrl) {
+      throw new Error('No image URL returned from OpenAI DALL-E')
+    }
+
+    // Download and convert to base64
+    const imageResponse = await fetch(imageUrl)
+    if (!imageResponse.ok) {
+      throw new Error('Failed to download generated image')
+    }
+    
+    const imageBuffer = await imageResponse.arrayBuffer()
+    const imageBase64 = btoa(String.fromCharCode(...new Uint8Array(imageBuffer)))
+    const assetUrl = `data:image/png;base64,${imageBase64}`
+    
+    const aiDesign = {
+      asset_url: assetUrl,
+      original_prompt: prompt,
+      enhanced_prompt: enhancedPrompt,
+      design_analysis: {
+        detected_style: 'ai-generated',
+        detected_category: 'graphic',
+        detected_mood: 'creative',
+        detected_colors: ['multi-color'],
+        suggestions: ['Design ready for printing', 'High quality AI generated']
+      },
+      ai_service: 'openai-dalle-3',
+      status: 'success'
+    }
+
+    console.log('✅ AI design generated successfully')
+      
+    // Step 2: Save design to database if user provided
+    let designId = `guest-quick-${Date.now()}`
+    
+    if (user_id) {
+      try {
+        const { data: savedDesign } = await supabase
+          .from('designs')
+          .insert({
+            user_id: user_id,
+            prompt: prompt,
+            asset_url: aiDesign.asset_url,
+            enhanced_prompt: aiDesign.enhanced_prompt,
+            ai_service: 'openai-dalle-3',
+            status: 'completed'
+          })
+          .select('id')
+          .single()
+
+        if (savedDesign) {
+          designId = savedDesign.id
+        }
+      } catch (dbError) {
+        console.warn('Failed to save design:', dbError)
       }
+    }
+
+    // Step 3: Get default product for instant checkout
+    const { data: defaultProduct } = await supabase
+      .from('printify_product_cache')
+      .select('*')
+      .eq('is_available', true)
+      .order('popularity_score', { ascending: false })
+      .limit(1)
+      .single()
+
+    const response: QuickGenerateResponse = {
+      success: true,
+      design_id: designId,
+      asset_url: aiDesign.asset_url,
+      original_prompt: aiDesign.original_prompt,
+      enhanced_prompt: aiDesign.enhanced_prompt,
+      design_analysis: aiDesign.design_analysis,
+      product_info: defaultProduct ? {
+        product_id: defaultProduct.id,
+        blueprint_id: defaultProduct.blueprint_id,
+        title: defaultProduct.title,
+        base_price: defaultProduct.base_price
+      } : undefined,
+      ai_service: 'openai-dalle-3',
+      processing_time_ms: Date.now() - startTime,
+      message: 'AI design generated successfully with OpenAI DALL-E'
+    }
 
       return new Response(
         JSON.stringify(response),
