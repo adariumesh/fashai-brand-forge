@@ -110,14 +110,14 @@ export const CanvasLeftSidebar: React.FC<CanvasLeftSidebarProps> = ({
   return (
     <div className={`flex h-full ${collapsed ? 'w-12' : 'w-64'} transition-all duration-300 ease-in-out`}>
       {/* Main Tool Categories */}
-      <div className="w-12 bg-[var(--color-surface)] border-r border-[var(--color-accent-200)] flex flex-col">
+      <div className="w-12 bg-[var(--color-surface)] border-r border-[var(--color-accent-200)] flex flex-col touch-manipulation">
         {/* Collapse Toggle */}
         <div className="p-2 border-b border-[var(--color-accent-200)]">
           <Button
             variant="ghost"
             size="sm"
             onClick={onToggleCollapse}
-            className="w-8 h-8 p-0 hover:bg-[var(--color-accent-100)]"
+            className="w-8 h-8 p-0 hover:bg-[var(--color-accent-100)] touch-manipulation min-h-[44px] min-w-[44px]"
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </Button>
@@ -133,7 +133,7 @@ export const CanvasLeftSidebar: React.FC<CanvasLeftSidebarProps> = ({
                 key={section.id}
                 variant={isActive ? "default" : "ghost"}
                 size="sm"
-                className={`w-8 h-8 p-0 ${isActive ? 'bg-[var(--color-accent-500)] text-white' : 'hover:bg-[var(--color-accent-100)]'}`}
+                className={`w-8 h-8 p-0 touch-manipulation min-h-[44px] min-w-[44px] ${isActive ? 'bg-[var(--color-accent-500)] text-white' : 'hover:bg-[var(--color-accent-100)]'}`}
                 onClick={() => handleSectionToggle(section.id)}
                 title={section.title}
               >
@@ -163,7 +163,7 @@ export const CanvasLeftSidebar: React.FC<CanvasLeftSidebarProps> = ({
                         <Button
                           key={tool.id}
                           variant="ghost"
-                          className="w-full justify-start h-8 px-3 text-sm hover:bg-[var(--color-accent-100)]"
+                          className="w-full justify-start h-8 px-3 text-sm hover:bg-[var(--color-accent-100)] touch-manipulation min-h-[44px]"
                           onClick={tool.action}
                         >
                           <Icon className="h-4 w-4 mr-2" />

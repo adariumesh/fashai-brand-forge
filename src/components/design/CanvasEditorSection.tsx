@@ -4,9 +4,9 @@ import { FabricCanvasErrorBoundary } from '@/components/error/CanvasErrorBoundar
 import { MultiModalResponse } from '@/lib/multiModalAI';
 
 // Use the simple working canvas for now
-const SimpleWorkingCanvas = lazy(() => 
-  import('@/components/canvas/SimpleWorkingCanvas').then(module => ({
-    default: module.SimpleWorkingCanvas
+const VisualCanvasEditor = lazy(() => 
+  import('@/components/canvas/VisualCanvasEditorPrintifyStyle').then(module => ({
+    default: module.VisualCanvasEditorPrintifyStyle
   }))
 );
 
@@ -52,7 +52,7 @@ export const CanvasEditorSection = ({
             </div>
           }
         >
-          <SimpleWorkingCanvas
+          <VisualCanvasEditor
             initialDesignUrl={designResult?.asset_url}
             onDesignChange={onDesignChange}
             onExport={onExport}

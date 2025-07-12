@@ -17,6 +17,8 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { designService } from '@/lib/designService';
 
 interface DesignShowcaseProps {
   design: {
@@ -26,6 +28,7 @@ interface DesignShowcaseProps {
     style: string;
     confidence: number;
     marketingTags: string[];
+    id?: string; // Optional design ID if already saved
   };
   onRegenerate?: () => void;
   onSaveToLibrary?: () => void;
@@ -43,6 +46,8 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({
   const [isLiked, setIsLiked] = useState(false);
   const [showShareOptions, setShowShareOptions] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const { user } = useAuth();
 
   const handleShare = async (platform?: string) => {
     const shareData = {
@@ -50,6 +55,15 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({
       text: `Created with Promptheos AI - Transform your ideas into beautiful designs!`,
       url: window.location.href
     };
+
+    // Increment share count if design is saved
+    if (design.id) {
+      try {
+        await designService.incrementShareCount(design.id);
+      } catch (error) {
+        console.warn('Failed to increment share count:', error);
+      }
+    }
 
     if (platform) {
       const urls = {
@@ -143,9 +157,20 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({
                 className={`absolute top-4 left-4 backdrop-blur-sm ${
                   isLiked ? 'bg-red-500/90 text-white' : 'bg-white/90'
                 }`}
-                onClick={() => {
-                  setIsLiked(!isLiked);
-                  toast.success(isLiked ? 'Removed from favorites' : 'Added to favorites');
+                onClick={async () => {
+                  if (design.id) {
+                    try {
+                      const newFavoriteState = !isLiked;
+                      await designService.toggleFavorite(design.id, newFavoriteState);
+                      setIsLiked(newFavoriteState);
+                      toast.success(newFavoriteState ? 'Added to favorites' : 'Removed from favorites');
+                    } catch (error) {
+                      toast.error('Failed to update favorites');
+                    }
+                  } else {
+                    setIsLiked(!isLiked);
+                    toast.success(isLiked ? 'Removed from favorites' : 'Added to favorites');
+                  }
                 }}
               >
                 <Heart className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} />
@@ -178,11 +203,48 @@ export const DesignShowcase: React.FC<DesignShowcaseProps> = ({
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={onSaveToLibrary}
+                  onClick={async () => {
+                    if (!user) {
+                      toast.error('Please sign in to save designs');
+                      return;
+                    }
+                    
+                    if (design.id) {
+                      toast.success('Design already saved!');
+                      return;
+                    }
+                    
+                    setIsSaving(true);
+                    try {
+                      const savedDesign = await designService.saveDesign(user, {
+                        prompt: design.prompt,
+                        enhancedPrompt: design.enhancedPrompt,
+                        imageUrl: design.imageUrl,
+                        style: design.style,
+                        confidence: design.confidence,
+                        marketingTags: design.marketingTags
+                      });
+                      
+                      if (savedDesign) {
+                        // Update design ID
+                        design.id = savedDesign.id;
+                        toast.success('Design saved to your library!');
+                        onSaveToLibrary?.();
+                      } else {
+                        toast.error('Failed to save design');
+                      }
+                    } catch (error) {
+                      console.error('Save error:', error);
+                      toast.error('Failed to save design');
+                    } finally {
+                      setIsSaving(false);
+                    }
+                  }}
+                  disabled={isSaving}
                   className="bg-white/90 hover:bg-white text-gray-800"
                 >
                   <Palette className="w-4 h-4 mr-2" />
-                  Save
+                  {isSaving ? 'Saving...' : design.id ? 'Saved' : 'Save'}
                 </Button>
                 
                 <Button

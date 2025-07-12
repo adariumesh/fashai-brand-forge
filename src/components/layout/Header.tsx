@@ -3,7 +3,7 @@ import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Palette, User as UserIcon, LogOut, Library, Menu, X, MessageCircle, BarChart3, Crown } from 'lucide-react';
+import { Palette, User as UserIcon, LogOut, Library, Menu, X, MessageCircle, BarChart3, Crown, Grid } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface HeaderProps {
@@ -57,11 +57,21 @@ export const Header = ({ user }: HeaderProps) => {
             <Button
               variant="ghost"
               size="sm"
+              onClick={() => navigate('/gallery')}
+              className="text-promptheos-gold hover:text-promptheos-gold-light hover:bg-promptheos-gold/10"
+            >
+              <Grid className="h-4 w-4 mr-2" />
+              Gallery
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => navigate('/famous-designs')}
               className="text-promptheos-gold hover:text-promptheos-gold-light hover:bg-promptheos-gold/10"
             >
               <Crown className="h-4 w-4 mr-2" />
-              Famous Designs
+              Masters
             </Button>
 
             {user ? (
@@ -145,13 +155,23 @@ export const Header = ({ user }: HeaderProps) => {
                 </Button>
 
                 <Button
+                  onClick={() => handleNavigation('/gallery')}
+                  variant="outline"
+                  size="lg"
+                  className="w-full border-promptheos-gold/30 text-promptheos-charcoal justify-start"
+                >
+                  <Grid className="h-5 w-5 mr-3" />
+                  Design Gallery
+                </Button>
+
+                <Button
                   onClick={() => handleNavigation('/famous-designs')}
                   variant="outline"
                   size="lg"
                   className="w-full border-promptheos-gold/30 text-promptheos-charcoal justify-start"
                 >
                   <Crown className="h-5 w-5 mr-3" />
-                  Famous Designs
+                  Art Masters
                 </Button>
 
                 {user && (

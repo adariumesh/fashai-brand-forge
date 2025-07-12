@@ -21,7 +21,8 @@
       "Bash(npm install:*)",
       "Bash(mkdir:*)",
       "Bash(cp:*)",
-      "Bash(node:*)"
+      "Bash(node:*)",
+      "Bash(sed:*)"
     ],
     "deny": []
   }

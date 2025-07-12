@@ -8,6 +8,7 @@ import { DesignSuccessFlow } from './DesignSuccessFlow';
 import { openaiService } from '@/lib/openaiService';
 import { advancedPromptEnhancer, type CommercialStyle, type TargetAudience } from '@/lib/advancedPromptEnhancer';
 import { useAuth } from '@/hooks/useAuth';
+import { designService } from '@/lib/designService';
 import { toast } from 'sonner';
 
 interface StyleOption {
@@ -139,6 +140,28 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
           confidence: enhancementResult.confidenceScore,
           marketingTags: enhancementResult.marketingTags
         };
+        
+        // Auto-save design for authenticated users
+        if (user && designData.imageUrl) {
+          try {
+            const savedDesign = await designService.saveDesign(user, {
+              prompt: designData.prompt,
+              enhancedPrompt: designData.enhancedPrompt,
+              imageUrl: designData.imageUrl,
+              style: designData.style,
+              confidence: designData.confidence,
+              marketingTags: designData.marketingTags
+            });
+            
+            if (savedDesign) {
+              designData.id = savedDesign.id;
+              console.log('✅ Design auto-saved to library:', savedDesign.id);
+            }
+          } catch (error) {
+            console.warn('Failed to auto-save design:', error);
+            // Don't show error to user - auto-save is optional
+          }
+        }
         
         setGeneratedDesign(designData);
         

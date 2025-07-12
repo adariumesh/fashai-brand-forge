@@ -27,6 +27,7 @@ interface DesignSuccessFlowProps {
     style: string;
     confidence: number;
     marketingTags: string[];
+    id?: string; // Optional design ID if already saved
   };
   onNext?: () => void;
   onRetry?: () => void;
@@ -78,8 +79,11 @@ export const DesignSuccessFlow: React.FC<DesignSuccessFlowProps> = ({
   }, [currentStep, steps.length]);
 
   const handleSaveToLibrary = () => {
-    // TODO: Implement actual save functionality
-    toast.success('Design saved to your library!');
+    if (design.id) {
+      toast.success('Design already saved to your library!');
+    } else {
+      toast.info('Design will be auto-saved when created');
+    }
   };
 
   const handleShopProducts = () => {

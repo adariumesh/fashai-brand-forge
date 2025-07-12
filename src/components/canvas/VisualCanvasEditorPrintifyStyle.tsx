@@ -59,6 +59,8 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
   const [fontSize, setFontSize] = useState([24]);
   const [fontFamily, setFontFamily] = useState('Arial');
   const [textColor, setTextColor] = useState('#000000');
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState('');
   
   // Collaboration state
   const [collaborationUsers, setCollaborationUsers] = useState<CollaborationUser[]>([]);
@@ -233,13 +235,19 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
-    input.onchange = (e) => {
+    input.onchange = async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (file && fabricCanvas) {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          const imgUrl = event.target?.result as string;
-          FabricImage.fromURL(imgUrl).then((img) => {
+        setIsLoading(true);
+        setLoadingMessage('Uploading image...');
+        
+        try {
+          const reader = new FileReader();
+          reader.onload = async (event) => {
+            const imgUrl = event.target?.result as string;
+            setLoadingMessage('Processing image...');
+            
+            const img = await FabricImage.fromURL(imgUrl);
             img.scaleToWidth(150);
             img.set({
               left: 200,
@@ -249,9 +257,23 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
             });
             fabricCanvas.add(img);
             fabricCanvas.renderAll();
+            
+            toast({
+              title: "Image Uploaded",
+              description: "Image successfully added to canvas"
+            });
+          };
+          reader.readAsDataURL(file);
+        } catch (error) {
+          toast({
+            title: "Upload Failed",
+            description: "Failed to upload image. Please try again.",
+            variant: "destructive"
           });
-        };
-        reader.readAsDataURL(file);
+        } finally {
+          setIsLoading(false);
+          setLoadingMessage('');
+        }
       }
     };
     input.click();
@@ -260,72 +282,110 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
   const addText = () => {
     if (!fabricCanvas || !textValue.trim()) return;
 
-    const text = new FabricText(textValue, {
-      left: 200,
-      top: 240,
-      fontSize: fontSize[0],
-      fontFamily: fontFamily,
-      fill: textColor,
-      originX: 'center',
-      originY: 'center'
-    });
+    setIsLoading(true);
+    setLoadingMessage('Adding text...');
+    
+    try {
+      const text = new FabricText(textValue, {
+        left: 200,
+        top: 240,
+        fontSize: fontSize[0],
+        fontFamily: fontFamily,
+        fill: textColor,
+        originX: 'center',
+        originY: 'center'
+      });
 
-    fabricCanvas.add(text);
-    fabricCanvas.setActiveObject(text);
-    fabricCanvas.renderAll();
+      fabricCanvas.add(text);
+      fabricCanvas.setActiveObject(text);
+      fabricCanvas.renderAll();
+      
+      toast({
+        title: "Text Added",
+        description: "Text successfully added to canvas"
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to add text. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+      setLoadingMessage('');
+    }
   };
 
   const addShape = (shape: string) => {
     if (!fabricCanvas) return;
 
-    let shapeObj;
+    setIsLoading(true);
+    setLoadingMessage(`Adding ${shape}...`);
     
-    switch (shape) {
-      case 'rectangle':
-        shapeObj = new Rect({
-          left: 200,
-          top: 240,
-          width: 100,
-          height: 60,
-          fill: '#3b82f6',
-          stroke: '#1e40af',
-          strokeWidth: 2,
-          originX: 'center',
-          originY: 'center'
-        });
-        break;
-      case 'circle':
-        shapeObj = new Circle({
-          left: 200,
-          top: 240,
-          radius: 50,
-          fill: '#3b82f6',
-          stroke: '#1e40af',
-          strokeWidth: 2,
-          originX: 'center',
-          originY: 'center'
-        });
-        break;
-      case 'triangle':
-        shapeObj = new Triangle({
-          left: 200,
-          top: 240,
-          width: 100,
-          height: 100,
-          fill: '#3b82f6',
-          stroke: '#1e40af',
-          strokeWidth: 2,
-          originX: 'center',
-          originY: 'center'
-        });
-        break;
-      default:
-        return;
-    }
+    try {
+      let shapeObj;
+      
+      switch (shape) {
+        case 'rectangle':
+          shapeObj = new Rect({
+            left: 200,
+            top: 240,
+            width: 100,
+            height: 60,
+            fill: '#3b82f6',
+            stroke: '#1e40af',
+            strokeWidth: 2,
+            originX: 'center',
+            originY: 'center'
+          });
+          break;
+        case 'circle':
+          shapeObj = new Circle({
+            left: 200,
+            top: 240,
+            radius: 50,
+            fill: '#3b82f6',
+            stroke: '#1e40af',
+            strokeWidth: 2,
+            originX: 'center',
+            originY: 'center'
+          });
+          break;
+        case 'triangle':
+          shapeObj = new Triangle({
+            left: 200,
+            top: 240,
+            width: 100,
+            height: 100,
+            fill: '#3b82f6',
+            stroke: '#1e40af',
+            strokeWidth: 2,
+            originX: 'center',
+            originY: 'center'
+          });
+          break;
+        default:
+          return;
+      }
 
-    fabricCanvas.add(shapeObj);
-    fabricCanvas.setActiveObject(shapeObj);
-    fabricCanvas.renderAll();
+      fabricCanvas.add(shapeObj);
+      fabricCanvas.setActiveObject(shapeObj);
+      fabricCanvas.renderAll();
+      
+      toast({
+        title: "Shape Added",
+        description: `${shape.charAt(0).toUpperCase() + shape.slice(1)} successfully added to canvas`
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to add shape. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+      setLoadingMessage('');
+    }
   };
 
   const exportDesign = () => {
@@ -539,7 +599,7 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Left Sidebar Tools */}
-      <div className="lg:col-span-1">
+      <div className="lg:col-span-1 md:hidden lg:block">
         <CanvasLeftSidebar
           onToolSelect={handleToolSelect}
           activeTool={activeTool}
@@ -561,6 +621,12 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
               Printify-Style Visual Canvas
               {responsiveConfig.isMobile && (
                 <Smartphone className="h-4 w-4 text-[var(--color-accent-500)]" />
+              )}
+              {isLoading && (
+                <div className="flex items-center gap-2 text-sm text-blue-600">
+                  <div className="w-3 h-3 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                  {loadingMessage}
+                </div>
               )}
             </CardTitle>
             
@@ -661,7 +727,8 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
                 className="border-2 border-[var(--color-accent-200)] rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)] transition-smooth touch-none"
                 style={{
                   maxWidth: '100%',
-                  height: 'auto'
+                  height: 'auto',
+                  touchAction: 'none'
                 }}
               />
               <div className="absolute bottom-2 right-2 text-xs text-[var(--color-text-muted)] bg-[var(--color-background)]/90 px-2 py-1 rounded-[var(--radius-md)] backdrop-blur-sm">
@@ -683,8 +750,34 @@ export const VisualCanvasEditorPrintifyStyle: React.FC<CanvasEditorProps> = ({
           </CardContent>
         </Card>
 
-        {/* Tool Properties Panel Below Canvas on Mobile */}
+        {/* Mobile Tool Sidebar */}
         <div className="mt-4 lg:hidden">
+          <div className="bg-[var(--color-surface)] border border-[var(--color-accent-200)] rounded-lg p-3">
+            <div className="flex flex-wrap gap-2 mb-3">
+              {[
+                { id: 'upload', name: 'Upload', icon: '📁', action: uploadImage },
+                { id: 'text', name: 'Text', icon: '📝', action: addText },
+                { id: 'rectangle', name: 'Rectangle', icon: '⬜', action: () => addShape('rectangle') },
+                { id: 'circle', name: 'Circle', icon: '🔵', action: () => addShape('circle') },
+                { id: 'triangle', name: 'Triangle', icon: '🔺', action: () => addShape('triangle') },
+                { id: 'photos', name: 'Photos', icon: '🖼️', action: () => setActiveTool('photos') },
+                { id: 'graphics', name: 'Graphics', icon: '🎨', action: () => setActiveTool('graphics') },
+                { id: 'layers', name: 'Layers', icon: '📚', action: () => setActiveTool('layers') },
+                { id: 'align', name: 'Align', icon: '⚡', action: () => setActiveTool('align') }
+              ].map((tool) => (
+                <Button
+                  key={tool.id}
+                  variant={activeTool === tool.id ? "default" : "outline"}
+                  size="sm"
+                  className="touch-manipulation min-h-[44px] px-3 text-xs flex flex-col items-center gap-1"
+                  onClick={tool.action}
+                >
+                  <span className="text-sm">{tool.icon}</span>
+                  <span>{tool.name}</span>
+                </Button>
+              ))}
+            </div>
+          </div>
           {renderToolPanel()}
         </div>
 

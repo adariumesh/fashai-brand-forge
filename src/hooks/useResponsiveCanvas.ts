@@ -75,10 +75,10 @@ export const useResponsiveCanvas = (canvas: Canvas | null) => {
 
     if (isMobile) {
       // Leave some padding on mobile
-      const availableWidth = Math.min(width - 32, 360);
-      canvasScale = availableWidth / 400; // Original canvas width is 400
+      const availableWidth = Math.min(width - 40, 360);
+      canvasScale = Math.max(0.6, availableWidth / 400); // Minimum scale 60%, original canvas width is 400
       containerWidth = availableWidth;
-      containerHeight = 500 * canvasScale;
+      containerHeight = Math.min(500 * canvasScale, height * 0.5); // Don't exceed 50% of screen height
       
       // Reduce max objects on mobile for better performance
       maxObjects = performanceMode === 'low' ? 15 : performanceMode === 'medium' ? 25 : 35;
@@ -130,19 +130,27 @@ export const useResponsiveCanvas = (canvas: Canvas | null) => {
       canvas.perPixelTargetFind = true;
     }
 
-    // Scale canvas for mobile
+    // Scale canvas for mobile with improved touch targets
     if (config.isMobile || config.isTablet) {
       canvas.setZoom(canvasScale);
       canvas.setDimensions({
         width: containerWidth,
         height: containerHeight
       });
+      
+      // Optimize for touch interaction
+      canvas.targetFindTolerance = 15; // Larger touch target area
+      canvas.freeDrawingBrush.width = Math.max(2, 4 * canvasScale);
     } else {
       canvas.setZoom(1);
       canvas.setDimensions({
         width: 400,
         height: 500
       });
+      
+      // Desktop optimizations
+      canvas.targetFindTolerance = 5;
+      canvas.freeDrawingBrush.width = 2;
     }
 
     // Batch render for better performance
