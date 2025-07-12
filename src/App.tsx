@@ -36,9 +36,10 @@ const activePaymentGateway = import.meta.env.VITE_ACTIVE_PAYMENT_GATEWAY || "pay
 
 // PayPal configuration with validation
 const paypalClientId = import.meta.env.VITE_PAYPAL_CLIENT_ID;
+const isPayPalConfigured = paypalClientId && paypalClientId !== "your_paypal_client_id_here" && paypalClientId !== "test";
 
-if (!paypalClientId) {
-  console.warn('⚠️ PayPal Client ID not configured. Payment functionality will be limited.');
+if (!isPayPalConfigured) {
+  console.warn('⚠️ PayPal not configured. Running in design-only mode - users can create and explore designs without payment processing.');
 }
 
 const paypalOptions = {
@@ -70,84 +71,42 @@ function App() {
     </TooltipProvider>
   );
 
+  const AppRoutes = () => (
+    <Routes>
+      <Route path="/" element={<Index />} />
+      <Route path="/auth" element={<Auth />} />
+      <Route path="/design" element={<Design />} />
+      <Route path="/catalog" element={<Catalog />} />
+      <Route path="/refine" element={<Refine />} />
+      <Route path="/place" element={<Place />} />
+      <Route path="/library" element={<Library />} />
+      <Route path="/storefront" element={<Storefront />} />
+      <Route path="/checkout" element={<Checkout />} />
+      <Route path="/guest-checkout" element={<GuestCheckout />} />
+      <Route path="/order-confirmation" element={<OrderConfirmation />} />
+      <Route path="/admin" element={<AdminDashboard />} />
+      <Route path="/creator" element={<CreatorDashboard />} />
+      <Route path="/famous-designs" element={<FamousDesigns />} />
+      <Route path="/profile/:username" element={<UserProfile />} />
+      <Route path="/profile/edit" element={<EditProfile />} />
+      <Route path="/dev-testing" element={<DevTesting />} />
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+
   return (
     <QueryClientProvider client={queryClient}>
-      {activePaymentGateway === "paypal" && (
+      {/* Only use PayPal if properly configured, otherwise run in design-only mode */}
+      {activePaymentGateway === "paypal" && isPayPalConfigured ? (
         <PayPalScriptProvider options={paypalOptions}>
           <CommonProviders>
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/auth" element={<Auth />} />
-              <Route path="/design" element={<Design />} />
-              <Route path="/catalog" element={<Catalog />} />
-              <Route path="/refine" element={<Refine />} />
-              <Route path="/place" element={<Place />} />
-              <Route path="/library" element={<Library />} />
-              <Route path="/storefront" element={<Storefront />} />
-              <Route path="/checkout" element={<Checkout />} />
-              <Route path="/guest-checkout" element={<GuestCheckout />} />
-              <Route path="/order-confirmation" element={<OrderConfirmation />} />
-              <Route path="/admin" element={<AdminDashboard />} />
-              <Route path="/creator" element={<CreatorDashboard />} />
-              <Route path="/famous-designs" element={<FamousDesigns />} />
-              <Route path="/profile/:username" element={<UserProfile />} />
-              <Route path="/profile/edit" element={<EditProfile />} />
-              <Route path="/dev-testing" element={<DevTesting />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+            <AppRoutes />
           </CommonProviders>
         </PayPalScriptProvider>
-      )}
-
-      {activePaymentGateway === "stripe" && (
-        // StripeElementsProvider would wrap CommonProviders here
+      ) : (
+        /* Design-only mode - full functionality without payment processing */
         <CommonProviders>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/design" element={<Design />} />
-            <Route path="/catalog" element={<Catalog />} />
-            <Route path="/refine" element={<Refine />} />
-            <Route path="/place" element={<Place />} />
-            <Route path="/library" element={<Library />} />
-            <Route path="/storefront" element={<Storefront />} />
-            <Route path="/checkout" element={<Checkout />} />
-            <Route path="/guest-checkout" element={<GuestCheckout />} />
-            <Route path="/order-confirmation" element={<OrderConfirmation />} />
-            <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/creator" element={<CreatorDashboard />} />
-            <Route path="/famous-designs" element={<FamousDesigns />} />
-            <Route path="/profile/:username" element={<UserProfile />} />
-            <Route path="/profile/edit" element={<EditProfile />} />
-            <Route path="/dev-testing" element={<DevTesting />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </CommonProviders>
-      )}
-
-      {/* Fallback if no payment gateway is active or configured */}
-      {activePaymentGateway !== "paypal" && activePaymentGateway !== "stripe" && (
-        <CommonProviders>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/design" element={<Design />} />
-            <Route path="/catalog" element={<Catalog />} />
-            <Route path="/refine" element={<Refine />} />
-            <Route path="/place" element={<Place />} />
-            <Route path="/library" element={<Library />} />
-            <Route path="/storefront" element={<Storefront />} />
-            <Route path="/checkout" element={<Checkout />} />
-            <Route path="/guest-checkout" element={<GuestCheckout />} />
-            <Route path="/order-confirmation" element={<OrderConfirmation />} />
-            <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/creator" element={<CreatorDashboard />} />
-            <Route path="/famous-designs" element={<FamousDesigns />} />
-            <Route path="/profile/:username" element={<UserProfile />} />
-            <Route path="/profile/edit" element={<EditProfile />} />
-            <Route path="/dev-testing" element={<DevTesting />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <AppRoutes />
         </CommonProviders>
       )}
     </QueryClientProvider>

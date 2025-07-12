@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 
 // Import modular sections
+import { SimplePromptForm } from '@/components/design/SimplePromptForm';
 import { CreativeBriefSection } from '@/components/design/CreativeBriefSection';
 import { CanvasEditorSection } from '@/components/design/CanvasEditorSection';
 import { ProductSelectionSection } from '@/components/design/ProductSelectionSection';

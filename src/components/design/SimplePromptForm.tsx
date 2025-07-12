@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Sparkles, Zap, Shuffle, AlertCircle, Clock } from 'lucide-react';
 import { InstantPreview } from './InstantPreview';
+import { DesignSuccessFlow } from './DesignSuccessFlow';
 import { openaiService } from '@/lib/openaiService';
 import { advancedPromptEnhancer, type CommercialStyle, type TargetAudience } from '@/lib/advancedPromptEnhancer';
 import { useAuth } from '@/hooks/useAuth';
@@ -45,14 +46,17 @@ const SAMPLE_PROMPTS = [
 interface SimplePromptFormProps {
   onSubmit: (prompt: string, imageUrl?: string) => void;
   initialPrompt?: string;
+  showSuccessFlow?: boolean;
 }
 
-export const SimplePromptForm = ({ onSubmit, initialPrompt = '' }: SimplePromptFormProps) => {
+export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow = false }: SimplePromptFormProps) => {
   const [prompt, setPrompt] = useState(initialPrompt);
   const [selectedStyle, setSelectedStyle] = useState<string>('');
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [usageStatus, setUsageStatus] = useState<any>(null);
+  const [generatedDesign, setGeneratedDesign] = useState<any>(null);
+  const [showSuccess, setShowSuccess] = useState(false);
   const { user } = useAuth();
 
   // Load usage status on mount
@@ -125,7 +129,24 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '' }: SimplePromptF
 
       if (result.success && result.imageUrl) {
         toast.success(`✨ Beautiful design created! ${result.remainingRequests} generations remaining today. Confidence: ${Math.round(enhancementResult.confidenceScore * 100)}%`);
-        onSubmit(enhancementResult.enhancedPrompt, result.imageUrl);
+        
+        // Create design object for success flow
+        const designData = {
+          prompt: prompt.trim(),
+          enhancedPrompt: enhancementResult.enhancedPrompt,
+          imageUrl: result.imageUrl,
+          style: selectedStyle as CommercialStyle || 'digital-art',
+          confidence: enhancementResult.confidenceScore,
+          marketingTags: enhancementResult.marketingTags
+        };
+        
+        setGeneratedDesign(designData);
+        
+        if (showSuccessFlow) {
+          setShowSuccess(true);
+        } else {
+          onSubmit(enhancementResult.enhancedPrompt, result.imageUrl);
+        }
       } else {
         toast.error(result.errorMessage || 'Generation failed. Please try again.');
         console.error('Generation failed:', result);
@@ -138,6 +159,25 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '' }: SimplePromptF
       setIsGenerating(false);
     }
   };
+
+  const handleRetryGeneration = () => {
+    setShowSuccess(false);
+    setGeneratedDesign(null);
+    setIsGenerating(false);
+  };
+
+  // Show success flow if enabled and design is generated
+  if (showSuccessFlow && showSuccess && generatedDesign) {
+    return (
+      <div className="max-w-4xl mx-auto">
+        <DesignSuccessFlow
+          design={generatedDesign}
+          onRetry={handleRetryGeneration}
+          showProductRecommendations={true}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-6xl mx-auto">
