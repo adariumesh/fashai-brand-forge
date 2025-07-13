@@ -3,10 +3,10 @@ import { Button } from '@/components/ui/button';
 import { FabricCanvasErrorBoundary } from '@/components/error/CanvasErrorBoundary';
 import { MultiModalResponse } from '@/lib/multiModalAI';
 
-// Use the simple working canvas for now
-const VisualCanvasEditor = lazy(() => 
-  import('@/components/canvas/VisualCanvasEditorPrintifyStyle').then(module => ({
-    default: module.VisualCanvasEditorPrintifyStyle
+// Use the new professional canvas editor
+const ProfessionalCanvasEditor = lazy(() => 
+  import('@/components/canvas/professional/ProfessionalCanvasEditor').then(module => ({
+    default: module.ProfessionalCanvasEditor
   }))
 );
 
@@ -31,10 +31,10 @@ export const CanvasEditorSection = ({
     <div className="max-w-7xl mx-auto">
       <div className="text-center mb-8">
         <h2 className="text-4xl font-bold text-promptheos-charcoal mb-4">
-          Visual Design Canvas 🎨
+          Professional Design Studio 🎨
         </h2>
         <p className="text-xl text-promptheos-muted-blue">
-          Create your design with professional drag-and-drop tools
+          Create stunning designs with professional-grade tools and real-time product integration
         </p>
       </div>
 
@@ -52,10 +52,12 @@ export const CanvasEditorSection = ({
             </div>
           }
         >
-          <VisualCanvasEditor
+          <ProfessionalCanvasEditor
             initialDesignUrl={designResult?.asset_url}
             onDesignChange={onDesignChange}
             onExport={onExport}
+            designId={designResult?.design_id}
+            productId="1"
           />
         </Suspense>
       </FabricCanvasErrorBoundary>
