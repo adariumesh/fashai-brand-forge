@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders, handleCors } from '../_shared/cors.ts'
 import { createSupabaseClient } from '../_shared/supabase.ts'
 import { PrintifyOrderService, PrintifyOrderRequest } from '../_shared/printify-order-service.ts'
+import { PrintifyImageUploadService } from '../_shared/printify-image-upload.ts'
 import Stripe from 'https://esm.sh/stripe@14.12.0?target=deno'
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'), {
@@ -110,7 +111,45 @@ serve(async (req) => {
       )
     }
 
-    // Create product in Printify store
+    // Step 1: Upload design image to Printify first
+    console.log('📤 Uploading design to Printify...')
+    let printifyImageId: string
+    
+    try {
+      // Validate that asset_url is base64 image data
+      if (!PrintifyImageUploadService.validateBase64Image(design.asset_url)) {
+        throw new Error('Design asset is not a valid base64 image')
+      }
+
+      // Estimate file size for validation
+      const estimatedSize = PrintifyImageUploadService.estimateFileSize(design.asset_url)
+      if (estimatedSize > 20 * 1024 * 1024) { // 20MB limit
+        throw new Error('Design image is too large for Printify (max 20MB)')
+      }
+
+      // Upload to Printify
+      const uploadResult = await PrintifyImageUploadService.uploadDesignImage({
+        base64Image: design.asset_url,
+        fileName: `design-${designId}-${Date.now()}.png`
+      })
+      
+      printifyImageId = uploadResult.id
+      console.log(`✅ Design uploaded to Printify: ${printifyImageId}`)
+      
+    } catch (uploadError) {
+      console.error('❌ Design upload to Printify failed:', uploadError.message)
+      return new Response(
+        JSON.stringify({ 
+          error: 'Failed to upload design to print provider',
+          details: uploadError.message,
+          solution: 'Please try generating the design again or contact support'
+        }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Step 2: Create product in Printify store
+    console.log('🏭 Creating Printify product...')
     const productTitle = `${design.prompt?.slice(0, 50) || 'Custom Design'} - ${Date.now()}`
     const productDescription = `Custom t-shirt design created with AI. Original prompt: "${design.prompt}"`
 
@@ -121,7 +160,7 @@ serve(async (req) => {
         description: productDescription,
         blueprintId: 5, // Gildan 18000 Unisex Heavy Cotton Tee
         printProviderId: 1, // STACKED Commerce
-        designImageId: design.asset_url, // This should be uploaded to Printify first
+        designImageId: printifyImageId, // Now using real Printify image ID
         placements: design.placements?.map((placement: string) => ({
           placement,
           printifyPlacementId: placement.includes('back') ? 'back' : 'front'

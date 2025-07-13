@@ -1,15 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { corsHeaders, handleCors } from '../_shared/cors.ts'
-import { BackgroundRemovalService, BackgroundRemovalRequest, BackgroundRemovalResponse } from '../_shared/background-removal.ts'
+import { BackgroundRemovalService } from '../_shared/background-removal.ts'
 
-interface EnhancedBackgroundRemovalRequest {
+interface SmartBackgroundRemovalRequest {
   imageUrl: string
-  optimizeForPrint?: boolean
-  enhanceEdges?: boolean
-  cropToContent?: boolean
-  minDPI?: number
-  size?: 'preview' | 'full' | 'auto'
-  validateFirst?: boolean
+  forceRemoval?: boolean // Override smart detection
 }
 
 serve(async (req) => {
@@ -25,7 +20,7 @@ serve(async (req) => {
       })
     }
 
-    const requestBody: EnhancedBackgroundRemovalRequest = await req.json()
+    const requestBody: SmartBackgroundRemovalRequest = await req.json()
     
     // Validate required fields
     if (!requestBody.imageUrl) {
@@ -37,76 +32,76 @@ serve(async (req) => {
       )
     }
 
-    console.log('Processing enhanced background removal for:', requestBody.imageUrl)
+    console.log('🔍 Smart background removal check for:', requestBody.imageUrl)
 
-    // Validate image for print quality if requested
-    let validationResult = null
-    if (requestBody.validateFirst) {
-      validationResult = await BackgroundRemovalService.validateForPrint(requestBody.imageUrl)
-      
-      if (!validationResult.isValid) {
-        console.warn('Image validation failed:', validationResult.issues)
-        // Continue processing but include validation warnings
-      }
+    // Smart fallback: Check if background removal is actually needed
+    let needsBackgroundRemoval = false
+    
+    if (requestBody.forceRemoval) {
+      console.log('⚡ Force removal requested, skipping detection')
+      needsBackgroundRemoval = true
+    } else {
+      needsBackgroundRemoval = await BackgroundRemovalService.hasBackground(requestBody.imageUrl)
+      console.log(`📊 Background detected: ${needsBackgroundRemoval}`)
     }
 
-    // Check available services
-    const availableServices = BackgroundRemovalService.getAvailableServices()
-    if (availableServices.length === 0) {
+    // If no background detected, return original image
+    if (!needsBackgroundRemoval) {
+      console.log('✅ No background removal needed - DALL-E 3 transparency worked correctly')
+      return new Response(
+        JSON.stringify({
+          success: true,
+          result: {
+            processedImageUrl: requestBody.imageUrl,
+            service: 'none-needed',
+            processingTime: 0,
+            cost: 0,
+            message: 'Image already has transparent background'
+          },
+          backgroundDetected: false,
+          costSaved: 0.20
+        }),
+        { 
+          status: 200, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      )
+    }
+
+    // Check if background removal service is available
+    if (!BackgroundRemovalService.isAvailable()) {
       return new Response(
         JSON.stringify({ 
-          error: 'No background removal services configured. Please set up API keys for Remove.bg, ClipDrop, or Adobe Photoshop.' 
+          error: 'Background removal service not configured. Please set REMOVEBG_API_KEY environment variable.' 
         }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
-    // Prepare background removal request
-    const bgRemovalRequest: BackgroundRemovalRequest = {
-      imageUrl: requestBody.imageUrl,
-      format: 'png',
-      size: requestBody.size || 'auto',
-      optimizeForPrint: requestBody.optimizeForPrint ?? true,
-      enhanceEdges: requestBody.enhanceEdges ?? true,
-      cropToContent: requestBody.cropToContent ?? false,
-      minDPI: requestBody.minDPI || 300
-    }
-
-    // Estimate cost
-    const estimatedCost = BackgroundRemovalService.estimateCost()
-    console.log(`Estimated cost: $${estimatedCost}`)
-
-    // Process background removal
+    // Process background removal (rare case)
+    console.log('🔧 Processing background removal with Remove.bg...')
     const startTime = Date.now()
-    const result = await BackgroundRemovalService.removeBackground(bgRemovalRequest)
+    const result = await BackgroundRemovalService.removeBackground({
+      imageUrl: requestBody.imageUrl
+    })
     const totalTime = Date.now() - startTime
 
-    console.log(`✅ Background removal completed in ${totalTime}ms using ${result.service}`)
-
-    // Prepare response
-    const response = {
-      success: true,
-      result: {
-        processedImageUrl: result.processedImageUrl,
-        service: result.service,
-        processingTime: result.processingTime,
-        totalTime,
-        cost: result.cost,
-        printQuality: result.printQuality,
-        metadata: result.metadata
-      },
-      validation: validationResult,
-      availableServices,
-      estimatedCost
-    }
-
-    // Log quality metrics
-    if (result.printQuality) {
-      console.log(`Print quality: DPI=${result.printQuality.dpi}, Ready=${result.printQuality.printReady}`)
-    }
+    console.log(`✅ Background removal completed in ${totalTime}ms`)
 
     return new Response(
-      JSON.stringify(response),
+      JSON.stringify({
+        success: true,
+        result: {
+          processedImageUrl: result.processedImageUrl,
+          service: result.service,
+          processingTime: result.processingTime,
+          totalTime,
+          cost: result.cost,
+          message: 'Background successfully removed'
+        },
+        backgroundDetected: true,
+        note: 'This was a rare case where DALL-E 3 did not follow transparency instructions'
+      }),
       { 
         status: 200, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -114,11 +109,10 @@ serve(async (req) => {
     )
 
   } catch (error) {
-    console.error('Enhanced background removal failed:', error)
+    console.error('💥 Smart background removal failed:', error)
     
-    // Determine error type and status
     let status = 500
-    let errorMessage = 'Internal server error'
+    let errorMessage = 'Background removal service error'
     
     if (error.message.includes('API key not configured')) {
       status = 500
@@ -126,9 +120,6 @@ serve(async (req) => {
     } else if (error.message.includes('Failed to download image')) {
       status = 400
       errorMessage = 'Invalid image URL or image not accessible'
-    } else if (error.message.includes('All background removal services failed')) {
-      status = 503
-      errorMessage = 'All background removal services are currently unavailable'
     }
     
     return new Response(
@@ -145,6 +136,3 @@ serve(async (req) => {
     )
   }
 })
-
-// Export for testing
-export { BackgroundRemovalService }

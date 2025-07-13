@@ -197,29 +197,32 @@ serve(async (req) => {
   } catch (error) {
     console.error('💥 Error in printify-products function:', error)
     
-    // Return fallback on any error
-    const errorFallback: ProductCatalogResponse = {
-      products: [
-        {
-          id: 500,
-          title: "Error Fallback - Classic T-Shirt",
-          description: "System error occurred, using fallback product",
-          base_price: 19.99,
-          image_url: "https://via.placeholder.com/300x300?text=Fallback+Product",
-          print_areas: ["front"],
-          variants: [
-            { id: 5000, title: "Fallback - M", price: 19.99, options: { color: "Default", size: "M" } }
-          ]
-        }
-      ],
-      cached_at: new Date().toISOString(),
-      cache_duration: 'error_fallback'
+    // Fail fast instead of fake success - return proper error response
+    let errorMessage = 'Product catalog service is temporarily unavailable'
+    let statusCode = 500
+    
+    if (error.message?.includes('PRINTIFY_API_TOKEN')) {
+      errorMessage = 'Print service not configured. Please contact support.'
+      statusCode = 503
+    } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
+      errorMessage = 'Unable to connect to print service. Please try again later.'
+      statusCode = 503
+    } else if (error.message?.includes('rate limit')) {
+      errorMessage = 'Print service is busy. Please try again in a few minutes.'
+      statusCode = 429
     }
     
     return new Response(
-      JSON.stringify(errorFallback),
+      JSON.stringify({
+        success: false,
+        error: errorMessage,
+        details: error.message,
+        timestamp: new Date().toISOString(),
+        products: [], // Empty array instead of fake products
+        fallback_used: false // Explicitly state no fallback was used
+      }),
       { 
-        status: 200, 
+        status: statusCode, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       }
     )

@@ -1,4 +1,145 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+
+// Import advanced prompt engineering
+interface DesignPromptConfig {
+  userPrompt: string
+  style?: 'minimalist' | 'vintage' | 'modern' | 'artistic' | 'bold'
+  category?: 'text' | 'graphic' | 'illustration' | 'logo' | 'pattern'
+  colors?: string[]
+  mood?: 'professional' | 'casual' | 'edgy' | 'playful' | 'elegant'
+}
+
+class PromptEngineer {
+  static enhanceForTShirtDesign(config: DesignPromptConfig): string {
+    const { userPrompt, style = 'modern', category = 'graphic', colors, mood = 'casual' } = config
+
+    // Base requirements for t-shirt designs
+    const baseRequirements = [
+      "transparent background",
+      "no background",
+      "isolated on transparent",
+      "cutout style",
+      "high contrast",
+      "print-ready",
+      "300 DPI resolution",
+      "centered composition",
+      "scalable vector-style design"
+    ]
+
+    // Style-specific enhancements
+    const styleEnhancements = {
+      minimalist: "clean lines, simple shapes, lots of white space, minimal color palette",
+      vintage: "retro typography, aged textures, classic color schemes, worn effect",
+      modern: "contemporary design, sharp edges, current trends, sleek appearance",
+      artistic: "creative expression, painterly effects, artistic flair, unique composition",
+      bold: "strong visual impact, thick lines, high contrast, attention-grabbing"
+    }
+
+    // Category-specific guidance
+    const categoryGuidance = {
+      text: "focus on typography hierarchy, readable fonts, balanced letter spacing",
+      graphic: "clear iconic imagery, strong visual metaphors, symbolic representation",
+      illustration: "detailed artwork, cohesive style, narrative elements",
+      logo: "brand-appropriate, memorable, works at small sizes, professional",
+      pattern: "repeating elements, seamless tiling, rhythmic composition"
+    }
+
+    // Color guidance
+    const colorGuidance = colors && colors.length > 0 
+      ? `using primarily ${colors.join(', ')} colors`
+      : "optimized color palette for screen printing (maximum 4 colors)"
+
+    // Mood-based tone
+    const moodTones = {
+      professional: "corporate appropriate, refined, sophisticated",
+      casual: "approachable, everyday wear, comfortable",
+      edgy: "rebellious, alternative, street-style",
+      playful: "fun, energetic, youthful, engaging",
+      elegant: "refined, upscale, premium, tasteful"
+    }
+
+    const enhancedPrompt = `
+Create a ${style} t-shirt design: ${userPrompt}
+
+CRITICAL: This design is for print-on-demand t-shirts. The design MUST be isolated on a completely transparent background with NO visible background elements.
+
+Design Requirements:
+- ${baseRequirements.join(', ')}
+- ${styleEnhancements[style]}
+- ${categoryGuidance[category]}
+- ${colorGuidance}
+- ${moodTones[mood]} aesthetic
+
+Technical Specifications:
+- Format: PNG with transparent/no background (crucial for POD)
+- Dimensions: 4000x4000 pixels minimum
+- Color mode: RGB
+- Style: Vector-like clarity, suitable for screen printing
+- Composition: Centered, isolated design element only
+- Background: Completely transparent (alpha channel)
+
+POD Requirements:
+- Design element only, no background scenery
+- Clean cutout style for professional printing
+- High contrast against any fabric color
+- Ready for commercial t-shirt printing
+- Scalable from small to large shirt sizes
+    `.trim()
+
+    return enhancedPrompt
+  }
+
+  static analyzePrompt(userPrompt: string): Partial<DesignPromptConfig> {
+    const lowerPrompt = userPrompt.toLowerCase()
+    
+    // Detect style preferences
+    let style: DesignPromptConfig['style'] = 'modern'
+    if (lowerPrompt.includes('minimal') || lowerPrompt.includes('simple') || lowerPrompt.includes('clean')) {
+      style = 'minimalist'
+    } else if (lowerPrompt.includes('vintage') || lowerPrompt.includes('retro') || lowerPrompt.includes('classic')) {
+      style = 'vintage'
+    } else if (lowerPrompt.includes('artistic') || lowerPrompt.includes('creative') || lowerPrompt.includes('art')) {
+      style = 'artistic'
+    } else if (lowerPrompt.includes('bold') || lowerPrompt.includes('strong') || lowerPrompt.includes('impact')) {
+      style = 'bold'
+    }
+
+    // Detect category
+    let category: DesignPromptConfig['category'] = 'graphic'
+    if (lowerPrompt.includes('text') || lowerPrompt.includes('quote') || lowerPrompt.includes('saying') || lowerPrompt.includes('typography')) {
+      category = 'text'
+    } else if (lowerPrompt.includes('logo') || lowerPrompt.includes('brand')) {
+      category = 'logo'
+    } else if (lowerPrompt.includes('pattern') || lowerPrompt.includes('repeat')) {
+      category = 'pattern'
+    } else if (lowerPrompt.includes('illustration') || lowerPrompt.includes('drawing') || lowerPrompt.includes('artwork')) {
+      category = 'illustration'
+    }
+
+    // Detect mood
+    let mood: DesignPromptConfig['mood'] = 'casual'
+    if (lowerPrompt.includes('professional') || lowerPrompt.includes('business') || lowerPrompt.includes('corporate')) {
+      mood = 'professional'
+    } else if (lowerPrompt.includes('edgy') || lowerPrompt.includes('rebel') || lowerPrompt.includes('punk')) {
+      mood = 'edgy'
+    } else if (lowerPrompt.includes('fun') || lowerPrompt.includes('playful') || lowerPrompt.includes('cute')) {
+      mood = 'playful'
+    } else if (lowerPrompt.includes('elegant') || lowerPrompt.includes('luxury') || lowerPrompt.includes('premium')) {
+      mood = 'elegant'
+    }
+
+    // Extract color mentions
+    const colorWords = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'black', 'white', 'gray', 'brown']
+    const mentionedColors = colorWords.filter(color => lowerPrompt.includes(color))
+
+    return {
+      style,
+      category,
+      mood,
+      colors: mentionedColors.length > 0 ? mentionedColors : undefined
+    }
+  }
+}
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 // Inlined CORS utilities
@@ -92,8 +233,18 @@ serve(async (req) => {
       throw new Error('OpenAI API key not configured. Please add OPENAI_API_KEY environment variable.')
     }
 
-    // Enhanced prompt for t-shirt design
-    const enhancedPrompt = `Create a t-shirt design: ${prompt}, vector-style illustration, high quality, print-ready, transparent background, centered composition, suitable for apparel printing`
+    // Use advanced prompt engineering for industry-standard results
+    const promptAnalysis = PromptEngineer.analyzePrompt(prompt)
+    
+    const promptConfig: DesignPromptConfig = {
+      userPrompt: prompt,
+      style: promptAnalysis.style,
+      category: promptAnalysis.category,
+      mood: promptAnalysis.mood,
+      colors: promptAnalysis.colors
+    }
+    
+    const enhancedPrompt = PromptEngineer.enhanceForTShirtDesign(promptConfig)
     
     console.log('📝 Enhanced prompt:', enhancedPrompt)
 
@@ -109,7 +260,8 @@ serve(async (req) => {
         prompt: enhancedPrompt,
         n: 1,
         size: '1024x1024',
-        quality: 'standard',
+        quality: 'hd', // Use HD quality for print-ready assets
+        style: 'natural', // Natural style for commercial designs
         response_format: 'url'
       })
     })
@@ -141,11 +293,11 @@ serve(async (req) => {
       original_prompt: prompt,
       enhanced_prompt: enhancedPrompt,
       design_analysis: {
-        detected_style: 'ai-generated',
-        detected_category: 'graphic',
-        detected_mood: 'creative',
-        detected_colors: ['multi-color'],
-        suggestions: ['Design ready for printing', 'High quality AI generated']
+        detected_style: promptAnalysis.style || 'modern',
+        detected_category: promptAnalysis.category || 'graphic',
+        detected_mood: promptAnalysis.mood || 'casual',
+        detected_colors: promptAnalysis.colors || ['multi-color'],
+        suggestions: ['Print-ready design with industry standards', 'Professional POD quality', 'Optimized for t-shirt printing']
       },
       ai_service: 'openai-dalle-3',
       status: 'success'
@@ -207,144 +359,6 @@ serve(async (req) => {
     }
 
       return new Response(
-        JSON.stringify(response),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    // Real Stability AI generation
-    const enhancedPrompt = `${prompt}, t-shirt design, high quality, clean background, vector style, suitable for printing`
-    
-    console.log('🤖 Generating with Stability AI...')
-    console.log('Enhanced prompt:', enhancedPrompt)
-    
-    const stabilityResponse = await fetch('https://api.stability.ai/v1/generation/stable-diffusion-xl-1024-v1-0/text-to-image', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${STABILITY_API_KEY}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: JSON.stringify({
-        text_prompts: [
-          { text: enhancedPrompt, weight: 1 },
-          { text: 'blurry, low quality, distorted, watermark, signature', weight: -0.5 }
-        ],
-        cfg_scale: 7,
-        height: 1024,
-        width: 1024,
-        samples: 1,
-        steps: 30
-      })
-    })
-
-    if (!stabilityResponse.ok) {
-      const error = await stabilityResponse.text()
-      console.error('❌ Stability AI API error:', error)
-      throw new Error(`Stability AI failed: ${stabilityResponse.status}`)
-    }
-
-    const stabilityData = await stabilityResponse.json()
-    const imageBase64 = stabilityData.artifacts[0]?.base64
-
-    if (!imageBase64) {
-      throw new Error('No image data returned from Stability AI')
-    }
-
-    // Convert base64 to data URL
-    const assetUrl = `data:image/png;base64,${imageBase64}`
-
-    console.log('✅ AI design generated successfully')
-
-    // Step 2: Save design to database (if user provided)
-    let designId = `guest-${Date.now()}`
-    
-    if (user_id) {
-      try {
-        const { data: savedDesign, error: saveError } = await supabase
-          .from('designs')
-          .insert({
-            user_id,
-            prompt,
-            asset_url: assetUrl,
-            enhanced_prompt: enhancedPrompt,
-            ai_service: 'stability-ai',
-            status: 'completed'
-          })
-          .select('id')
-          .single()
-
-        if (!saveError && savedDesign) {
-          designId = savedDesign.id
-          console.log('💾 Design saved to database:', designId)
-        }
-      } catch (dbError) {
-        console.warn('⚠️ Failed to save design to database:', dbError)
-        // Continue with guest flow
-      }
-    }
-
-    // Step 3: Get default product for instant checkout
-    console.log('📦 Step 3: Getting default product...')
-    
-    const { data: defaultProduct } = await supabase
-      .from('printify_product_cache')
-      .select('*')
-      .eq('is_available', true)
-      .order('popularity_score', { ascending: false })
-      .limit(1)
-      .single()
-
-    // Step 4: Generate basic mockup (optional)
-    let mockupUrl = assetUrl // Use original as fallback
-    
-    if (auto_product_creation && defaultProduct) {
-      console.log('🖼️ Step 4: Creating product mockup...')
-      
-      try {
-        // This would integrate with Printify mockup API
-        // For now, using the original asset as mockup
-        mockupUrl = assetUrl
-        console.log('✅ Mockup created (using original asset)')
-      } catch (mockupError) {
-        console.warn('⚠️ Mockup generation failed:', mockupError)
-        // Continue without mockup
-      }
-    }
-
-    // Build response
-    const response: QuickGenerateResponse = {
-      success: true,
-      design_id: designId,
-      asset_url: assetUrl,
-      original_prompt: prompt,
-      enhanced_prompt: enhancedPrompt,
-      design_analysis: {
-        detected_style: 'ai-generated',
-        detected_category: 'custom',
-        detected_mood: 'creative',
-        detected_colors: ['various'],
-        suggestions: ['Design ready for printing']
-      },
-      product_info: defaultProduct ? {
-        product_id: defaultProduct.id,
-        blueprint_id: defaultProduct.blueprint_id,
-        title: defaultProduct.title,
-        base_price: defaultProduct.base_price
-      } : undefined,
-      mockup_url: mockupUrl,
-      ai_service: 'stability-ai',
-      processing_time_ms: Date.now() - startTime,
-      message: 'Design generated successfully and ready for purchase'
-    }
-
-    console.log('🎉 Quick generation completed:', {
-      design_id: designId,
-      processing_time: response.processing_time_ms + 'ms',
-      has_product: !!defaultProduct
-    })
-
-    return new Response(
       JSON.stringify(response),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )

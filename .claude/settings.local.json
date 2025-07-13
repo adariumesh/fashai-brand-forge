@@ -22,7 +22,9 @@
       "Bash(mkdir:*)",
       "Bash(cp:*)",
       "Bash(node:*)",
-      "Bash(sed:*)"
+      "Bash(sed:*)",
+      "Bash(npm test:*)",
+      "Bash(grep:*)"
     ],
     "deny": []
   }

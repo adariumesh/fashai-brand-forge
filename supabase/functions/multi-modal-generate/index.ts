@@ -1,6 +1,147 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
+// Import advanced prompt engineering
+interface DesignPromptConfig {
+  userPrompt: string
+  style?: 'minimalist' | 'vintage' | 'modern' | 'artistic' | 'bold'
+  category?: 'text' | 'graphic' | 'illustration' | 'logo' | 'pattern'
+  colors?: string[]
+  mood?: 'professional' | 'casual' | 'edgy' | 'playful' | 'elegant'
+}
+
+class PromptEngineer {
+  static enhanceForTShirtDesign(config: DesignPromptConfig): string {
+    const { userPrompt, style = 'modern', category = 'graphic', colors, mood = 'casual' } = config
+
+    // Base requirements for t-shirt designs
+    const baseRequirements = [
+      "transparent background",
+      "no background",
+      "isolated on transparent",
+      "cutout style",
+      "high contrast",
+      "print-ready",
+      "300 DPI resolution",
+      "centered composition",
+      "scalable vector-style design"
+    ]
+
+    // Style-specific enhancements
+    const styleEnhancements = {
+      minimalist: "clean lines, simple shapes, lots of white space, minimal color palette",
+      vintage: "retro typography, aged textures, classic color schemes, worn effect",
+      modern: "contemporary design, sharp edges, current trends, sleek appearance",
+      artistic: "creative expression, painterly effects, artistic flair, unique composition",
+      bold: "strong visual impact, thick lines, high contrast, attention-grabbing"
+    }
+
+    // Category-specific guidance
+    const categoryGuidance = {
+      text: "focus on typography hierarchy, readable fonts, balanced letter spacing",
+      graphic: "clear iconic imagery, strong visual metaphors, symbolic representation",
+      illustration: "detailed artwork, cohesive style, narrative elements",
+      logo: "brand-appropriate, memorable, works at small sizes, professional",
+      pattern: "repeating elements, seamless tiling, rhythmic composition"
+    }
+
+    // Color guidance
+    const colorGuidance = colors && colors.length > 0 
+      ? `using primarily ${colors.join(', ')} colors`
+      : "optimized color palette for screen printing (maximum 4 colors)"
+
+    // Mood-based tone
+    const moodTones = {
+      professional: "corporate appropriate, refined, sophisticated",
+      casual: "approachable, everyday wear, comfortable",
+      edgy: "rebellious, alternative, street-style",
+      playful: "fun, energetic, youthful, engaging",
+      elegant: "refined, upscale, premium, tasteful"
+    }
+
+    const enhancedPrompt = `
+Create a ${style} t-shirt design: ${userPrompt}
+
+CRITICAL: This design is for print-on-demand t-shirts. The design MUST be isolated on a completely transparent background with NO visible background elements.
+
+Design Requirements:
+- ${baseRequirements.join(', ')}
+- ${styleEnhancements[style]}
+- ${categoryGuidance[category]}
+- ${colorGuidance}
+- ${moodTones[mood]} aesthetic
+
+Technical Specifications:
+- Format: PNG with transparent/no background (crucial for POD)
+- Dimensions: 4000x4000 pixels minimum
+- Color mode: RGB
+- Style: Vector-like clarity, suitable for screen printing
+- Composition: Centered, isolated design element only
+- Background: Completely transparent (alpha channel)
+
+POD Requirements:
+- Design element only, no background scenery
+- Clean cutout style for professional printing
+- High contrast against any fabric color
+- Ready for commercial t-shirt printing
+- Scalable from small to large shirt sizes
+    `.trim()
+
+    return enhancedPrompt
+  }
+
+  static analyzePrompt(userPrompt: string): Partial<DesignPromptConfig> {
+    const lowerPrompt = userPrompt.toLowerCase()
+    
+    // Detect style preferences
+    let style: DesignPromptConfig['style'] = 'modern'
+    if (lowerPrompt.includes('minimal') || lowerPrompt.includes('simple') || lowerPrompt.includes('clean')) {
+      style = 'minimalist'
+    } else if (lowerPrompt.includes('vintage') || lowerPrompt.includes('retro') || lowerPrompt.includes('classic')) {
+      style = 'vintage'
+    } else if (lowerPrompt.includes('artistic') || lowerPrompt.includes('creative') || lowerPrompt.includes('art')) {
+      style = 'artistic'
+    } else if (lowerPrompt.includes('bold') || lowerPrompt.includes('strong') || lowerPrompt.includes('impact')) {
+      style = 'bold'
+    }
+
+    // Detect category
+    let category: DesignPromptConfig['category'] = 'graphic'
+    if (lowerPrompt.includes('text') || lowerPrompt.includes('quote') || lowerPrompt.includes('saying') || lowerPrompt.includes('typography')) {
+      category = 'text'
+    } else if (lowerPrompt.includes('logo') || lowerPrompt.includes('brand')) {
+      category = 'logo'
+    } else if (lowerPrompt.includes('pattern') || lowerPrompt.includes('repeat')) {
+      category = 'pattern'
+    } else if (lowerPrompt.includes('illustration') || lowerPrompt.includes('drawing') || lowerPrompt.includes('artwork')) {
+      category = 'illustration'
+    }
+
+    // Detect mood
+    let mood: DesignPromptConfig['mood'] = 'casual'
+    if (lowerPrompt.includes('professional') || lowerPrompt.includes('business') || lowerPrompt.includes('corporate')) {
+      mood = 'professional'
+    } else if (lowerPrompt.includes('edgy') || lowerPrompt.includes('rebel') || lowerPrompt.includes('punk')) {
+      mood = 'edgy'
+    } else if (lowerPrompt.includes('fun') || lowerPrompt.includes('playful') || lowerPrompt.includes('cute')) {
+      mood = 'playful'
+    } else if (lowerPrompt.includes('elegant') || lowerPrompt.includes('luxury') || lowerPrompt.includes('premium')) {
+      mood = 'elegant'
+    }
+
+    // Extract color mentions
+    const colorWords = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'black', 'white', 'gray', 'brown']
+    const mentionedColors = colorWords.filter(color => lowerPrompt.includes(color))
+
+    return {
+      style,
+      category,
+      mood,
+      colors: mentionedColors.length > 0 ? mentionedColors : undefined
+    }
+  }
+}
+
 // Inlined CORS utilities
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -85,14 +226,37 @@ serve(async (req) => {
       imageAnalysisResults = await analyzeImages(requestBody.images)
     }
 
-    // Step 2: Build enhanced prompt
-    const enhancedPrompt = buildEnhancedPrompt(
-      requestBody.text_prompt,
-      imageAnalysisResults,
-      requestBody.style_modifiers,
-      requestBody.color_mood,
-      requestBody.creative_combination
-    )
+    // Step 2: Build enhanced prompt using advanced prompt engineering
+    const promptAnalysis = PromptEngineer.analyzePrompt(requestBody.text_prompt)
+    
+    // Extract colors from color_mood parameter
+    const colorMoodColors = requestBody.color_mood ? [requestBody.color_mood] : undefined
+    
+    // Build professional prompt configuration
+    const promptConfig: DesignPromptConfig = {
+      userPrompt: requestBody.text_prompt,
+      style: promptAnalysis.style,
+      category: promptAnalysis.category,
+      mood: promptAnalysis.mood,
+      colors: promptAnalysis.colors || colorMoodColors
+    }
+    
+    // Add style modifiers if provided
+    if (requestBody.style_modifiers && requestBody.style_modifiers.length > 0) {
+      promptConfig.userPrompt += `, ${requestBody.style_modifiers.join(', ')} style`
+    }
+    
+    // Add creative combination if provided
+    if (requestBody.creative_combination) {
+      promptConfig.userPrompt += `, ${requestBody.creative_combination}`
+    }
+    
+    // Add image analysis context if available
+    if (imageAnalysisResults.length > 0) {
+      promptConfig.userPrompt += `, incorporating elements from ${imageAnalysisResults.length} reference image(s)`
+    }
+    
+    const enhancedPrompt = PromptEngineer.enhanceForTShirtDesign(promptConfig)
     
     console.log('📝 Enhanced prompt:', enhancedPrompt)
 
@@ -114,8 +278,9 @@ serve(async (req) => {
         model: 'dall-e-3',
         prompt: enhancedPrompt,
         n: 1,
-        size: '1024x1024',
-        quality: 'standard',
+        size: '1024x1024', // DALL-E 3 max for square format
+        quality: 'hd', // Use HD quality for print-ready assets
+        style: 'natural', // Natural style for commercial designs
         response_format: 'url'
       })
     })
@@ -232,43 +397,7 @@ function analyzeImages(images: Array<{data: string, filename: string}>): Promise
   })))
 }
 
-function buildEnhancedPrompt(
-  textPrompt: string,
-  imageAnalysis: Record<string, unknown>[],
-  styleModifiers?: string[],
-  colorMood?: string,
-  creativeCombination?: string
-): string {
-  let enhanced = `Create a t-shirt design: ${textPrompt}`
-  
-  if (styleModifiers && styleModifiers.length > 0) {
-    enhanced += `, in ${styleModifiers.join(' and ')} style`
-  }
-  
-  if (colorMood) {
-    const colorMap: Record<string, string> = {
-      neon: 'bright neon colors, glowing effects',
-      pastel: 'soft pastel colors, dreamy tones',
-      monochrome: 'black and white, grayscale',
-      vibrant: 'bold vibrant colors, high saturation',
-      earth: 'natural earth tones, organic colors'
-    }
-    enhanced += `, using ${colorMap[colorMood] || colorMood} color palette`
-  }
-  
-  if (imageAnalysis.length > 0) {
-    enhanced += `, incorporating elements from ${imageAnalysis.length} reference image(s)`
-  }
-  
-  if (creativeCombination) {
-    enhanced += `, ${creativeCombination}`
-  }
-  
-  enhanced += `, transparent background, high quality, print-ready, vector-style illustration`
-  
-  return enhanced
-}
-
+// Helper functions
 function extractDetectedElements(imageAnalysis: Record<string, unknown>[]): string[] {
   const elements = imageAnalysis.flatMap(analysis => analysis.detected_elements || [])
   return [...new Set(elements)]
@@ -301,5 +430,5 @@ function generateCompositionNotes(request: MultiModalRequest): string {
     notes.push(`${request.color_mood} color mood`)
   }
   
-  return notes.join('. ') || 'Multi-modal design composition'
+  return notes.join('. ') || 'Professional multi-modal t-shirt design composition'
 }
