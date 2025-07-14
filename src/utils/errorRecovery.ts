@@ -165,3 +165,75 @@ export class CircuitBreaker {
 export const aiGenerationBreaker = new CircuitBreaker(3, 30000);
 export const printifyBreaker = new CircuitBreaker(5, 60000);
 export const paymentBreaker = new CircuitBreaker(2, 120000);
+export const supabaseBreaker = new CircuitBreaker(5, 45000);
+
+// Supabase-specific error recovery utilities
+export class SupabaseErrorHandler {
+  static isSupabaseError(error: any): boolean {
+    return error?.message?.includes?.('supabase') || 
+           error?.code?.includes?.('PGRST') ||
+           error?.hint !== undefined ||
+           error?.details !== undefined;
+  }
+
+  static isRetryableSupabaseError(error: any): boolean {
+    if (!this.isSupabaseError(error)) {
+      return ErrorRecovery.isRetryableError(error);
+    }
+
+    // Supabase specific retryable errors
+    const retryableCodes = [
+      'PGRST301', // Connection could not be made
+      'PGRST302', // Connection timeout
+      '08003',    // Connection does not exist
+      '08006',    // Connection failure
+      '53300',    // Too many connections
+      '40001',    // Serialization failure
+      '40P01'     // Deadlock detected
+    ];
+
+    return retryableCodes.includes(error.code) || 
+           error.message?.includes('timeout') ||
+           error.message?.includes('network') ||
+           error.message?.includes('connection');
+  }
+
+  static async withSupabaseRetry<T>(
+    operation: () => Promise<T>,
+    context: string,
+    fallback?: T
+  ): Promise<T> {
+    return supabaseBreaker.execute(async () => {
+      return ErrorRecovery.withRetry(
+        operation,
+        { maxAttempts: 3, baseDelay: 1000, maxDelay: 5000 },
+        {
+          fallbackValue: fallback,
+          shouldRetry: this.isRetryableSupabaseError,
+          onError: (error, attempt) => {
+            console.warn(`Supabase ${context} failed (attempt ${attempt}):`, {
+              message: error.message,
+              code: (error as any).code,
+              hint: (error as any).hint,
+              details: (error as any).details
+            });
+          }
+        }
+      );
+    }, fallback);
+  }
+
+  static logSupabaseError(error: any, context: string): void {
+    if (this.isSupabaseError(error)) {
+      console.error(`Supabase Error in ${context}:`, {
+        message: error.message,
+        code: error.code,
+        hint: error.hint,
+        details: error.details,
+        timestamp: new Date().toISOString()
+      });
+    } else {
+      console.error(`General Error in ${context}:`, error);
+    }
+  }
+}

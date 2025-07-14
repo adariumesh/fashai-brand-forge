@@ -40,24 +40,7 @@ export default defineConfig(({ mode }) => ({
           'vendor-query': ['@tanstack/react-query'],
           
           // Heavy libraries - load separately
-          'fabric': ['fabric'],
-          
-          // Application chunks
-          'canvas-editor': [
-            './src/components/canvas/VisualCanvasEditorPrintifyStyle',
-            './src/hooks/useCanvasOperations',
-            './src/hooks/useCanvasPersistence',
-            './src/hooks/useMobileCanvas',
-            './src/utils/printifyExport'
-          ],
-          'design-tools': [
-            './src/components/creative/CreativeBriefBuilder',
-            './src/lib/multiModalAI'
-          ],
-          'product-catalog': [
-            './src/components/catalog/ProductCatalog',
-            './src/components/mockup/MockupGenerator'
-          ]
+          'fabric': ['fabric']
         }
       }
     },

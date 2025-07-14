@@ -1,6 +1,6 @@
 
 import { useState, useCallback } from 'react';
-import { Canvas, FabricText, FabricImage, Rect, Object as FabricObject } from 'fabric';
+import { Canvas, FabricText, FabricImage, Rect, FabricObject } from 'fabric';
 
 interface FabricObjectWithId extends FabricObject {
   id?: string;

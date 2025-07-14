@@ -3,10 +3,10 @@ import { Button } from '@/components/ui/button';
 import { FabricCanvasErrorBoundary } from '@/components/error/CanvasErrorBoundary';
 import { MultiModalResponse } from '@/lib/multiModalAI';
 
-// Use the new professional canvas editor
-const ProfessionalCanvasEditor = lazy(() => 
-  import('@/components/canvas/professional/ProfessionalCanvasEditor').then(module => ({
-    default: module.ProfessionalCanvasEditor
+// Use the new unified canvas editor
+const UnifiedCanvasEditor = lazy(() => 
+  import('@/components/canvas/professional/UnifiedCanvasEditor').then(module => ({
+    default: module.UnifiedCanvasEditor
   }))
 );
 
@@ -52,7 +52,7 @@ export const CanvasEditorSection = ({
             </div>
           }
         >
-          <ProfessionalCanvasEditor
+          <UnifiedCanvasEditor
             initialDesignUrl={designResult?.asset_url}
             onDesignChange={onDesignChange}
             onExport={onExport}

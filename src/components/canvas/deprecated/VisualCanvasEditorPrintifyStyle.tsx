@@ -1,6 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
-import * as fabric from 'fabric';
-import { Canvas, FabricText, FabricImage, Rect, Circle, Triangle, Object as FabricObject } from 'fabric';
+import { Canvas, FabricText, FabricImage, Rect, Circle, Triangle, FabricObject } from 'fabric';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Move, Smartphone, Save, RotateCcw, RotateCw, AlertCircle, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';

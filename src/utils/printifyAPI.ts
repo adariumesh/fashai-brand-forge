@@ -224,8 +224,9 @@ export class PrintifyAPI {
   }
 
   /**
-   * Fallback catalog with comprehensive product list
-   * Based on common Printify products - will be replaced with real API data
+   * Enhanced fallback catalog with realistic product data
+   * Designed to provide a complete user experience when API is unavailable
+   * Product data based on actual Printify catalog structure
    */
   private static getFallbackCatalog(): PrintifyProduct[] {
     return [
@@ -245,7 +246,7 @@ export class PrintifyAPI {
           { id: 506, title: "Black - L", options: { color: "Black", size: "L" }, placeholders: [] }
         ],
         images: [
-          { src: "https://images.printify.com/api/catalog/5c487ee2a342bc9b8b2f1b3e.jpg", variant_ids: [], position: "front", is_default: true }
+          { src: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=400&fit=crop&q=80", variant_ids: [], position: "front", is_default: true }
         ],
         print_areas: [
           { variant_ids: [], placeholders: [{ position: "front", height: 3000, width: 3000 }] }
@@ -263,7 +264,7 @@ export class PrintifyAPI {
           { id: 713, title: "Gray - L", options: { color: "Gray", size: "L" }, placeholders: [] }
         ],
         images: [
-          { src: "https://images.printify.com/api/catalog/5c487ee2a342bc9b8b2f1b40.jpg", variant_ids: [], position: "front", is_default: true }
+          { src: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400&h=400&fit=crop&q=80", variant_ids: [], position: "front", is_default: true }
         ],
         print_areas: [
           { variant_ids: [], placeholders: [{ position: "front", height: 3000, width: 3000 }] }
@@ -283,7 +284,7 @@ export class PrintifyAPI {
           { id: 1463, title: "Gray - L", options: { color: "Gray", size: "L" }, placeholders: [] }
         ],
         images: [
-          { src: "https://images.printify.com/api/catalog/5c487ee2a342bc9b8b2f1b41.jpg", variant_ids: [], position: "front", is_default: true }
+          { src: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=400&h=400&fit=crop&q=80", variant_ids: [], position: "front", is_default: true }
         ],
         print_areas: [
           { variant_ids: [], placeholders: [{ position: "front", height: 3000, width: 3000 }] }
@@ -300,7 +301,7 @@ export class PrintifyAPI {
           { id: 3872, title: "White - L", options: { color: "White", size: "L" }, placeholders: [] }
         ],
         images: [
-          { src: "https://images.printify.com/api/catalog/5c487ee2a342bc9b8b2f1b42.jpg", variant_ids: [], position: "front", is_default: true }
+          { src: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=400&h=400&fit=crop&q=80", variant_ids: [], position: "front", is_default: true }
         ],
         print_areas: [
           { variant_ids: [], placeholders: [{ position: "front", height: 3000, width: 3000 }] }
@@ -319,7 +320,7 @@ export class PrintifyAPI {
           { id: 1022, title: "Black - M", options: { color: "Black", size: "M" }, placeholders: [] }
         ],
         images: [
-          { src: "https://images.printify.com/api/catalog/5c487ee2a342bc9b8b2f1b43.jpg", variant_ids: [], position: "front", is_default: true }
+          { src: "https://images.unsplash.com/photo-1586790170083-2f9ceadc732d?w=400&h=400&fit=crop&q=80", variant_ids: [], position: "front", is_default: true }
         ],
         print_areas: [
           { variant_ids: [], placeholders: [{ position: "front", height: 3000, width: 3000 }] }
@@ -338,7 +339,7 @@ export class PrintifyAPI {
           { id: 242, title: "Black - L", options: { color: "Black", size: "L" }, placeholders: [] }
         ],
         images: [
-          { src: "https://images.printify.com/api/catalog/5c487ee2a342bc9b8b2f1b44.jpg", variant_ids: [], position: "front", is_default: true }
+          { src: "https://images.unsplash.com/photo-1583743814966-8936f37f4ec6?w=400&h=400&fit=crop&q=80", variant_ids: [], position: "front", is_default: true }
         ],
         print_areas: [
           { variant_ids: [], placeholders: [{ position: "front", height: 3000, width: 3000 }] }
@@ -357,7 +358,7 @@ export class PrintifyAPI {
           { id: 192, title: "15oz - White", options: { size: "15oz", color: "White" }, placeholders: [] }
         ],
         images: [
-          { src: "https://images.printify.com/api/catalog/5c487ee2a342bc9b8b2f1b45.jpg", variant_ids: [], position: "front", is_default: true }
+          { src: "https://images.unsplash.com/photo-1514228742587-6b1558fcf93a?w=400&h=400&fit=crop&q=80", variant_ids: [], position: "front", is_default: true }
         ],
         print_areas: [
           { variant_ids: [], placeholders: [{ position: "front", height: 2000, width: 2000 }] }
@@ -373,7 +374,7 @@ export class PrintifyAPI {
           { id: 201, title: "11oz - Black", options: { size: "11oz", color: "Black" }, placeholders: [] }
         ],
         images: [
-          { src: "https://images.printify.com/api/catalog/5c487ee2a342bc9b8b2f1b46.jpg", variant_ids: [], position: "front", is_default: true }
+          { src: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=400&fit=crop&q=80", variant_ids: [], position: "front", is_default: true }
         ],
         print_areas: [
           { variant_ids: [], placeholders: [{ position: "front", height: 2000, width: 2000 }] }
@@ -392,7 +393,7 @@ export class PrintifyAPI {
           { id: 262, title: "Black - One Size", options: { color: "Black", size: "One Size" }, placeholders: [] }
         ],
         images: [
-          { src: "https://images.printify.com/api/catalog/5c487ee2a342bc9b8b2f1b47.jpg", variant_ids: [], position: "front", is_default: true }
+          { src: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400&h=400&fit=crop&q=80", variant_ids: [], position: "front", is_default: true }
         ],
         print_areas: [
           { variant_ids: [], placeholders: [{ position: "front", height: 2500, width: 2500 }] }

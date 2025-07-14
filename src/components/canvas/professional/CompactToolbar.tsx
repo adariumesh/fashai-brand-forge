@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Canvas, FabricText, FabricImage, Rect, Circle, Triangle, Object as FabricObject } from 'fabric';
+import { Canvas, FabricText, FabricImage, Rect, Circle, Triangle, FabricObject } from 'fabric';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';

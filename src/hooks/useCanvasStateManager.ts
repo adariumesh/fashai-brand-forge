@@ -60,19 +60,33 @@ export const useCanvasStateManager = (canvas: Canvas | null, autoSaveInterval = 
     console.log('Canvas state saved to history');
   }, [canvas]);
 
-  // Auto-save to localStorage
+  // Auto-save to localStorage with storage quota handling
   const autoSave = useCallback(() => {
     if (!canvas || !stateManager.hasUnsavedChanges) return;
 
     try {
       const canvasData = JSON.stringify(canvas.toJSON());
+      
+      // Check storage quota before saving
+      if (canvasData.length > 1024 * 1024) { // 1MB limit
+        console.warn('Canvas data too large for localStorage, skipping auto-save');
+        return;
+      }
+      
       localStorage.setItem('canvas_autosave', canvasData);
       localStorage.setItem('canvas_autosave_timestamp', Date.now().toString());
       
       setStateManager(prev => ({ ...prev, hasUnsavedChanges: false }));
       console.log('Canvas auto-saved');
     } catch (error) {
-      console.error('Auto-save failed:', error);
+      if (error instanceof DOMException && error.code === 22) {
+        console.warn('LocalStorage quota exceeded, clearing old auto-saves');
+        // Clear old saves to make space
+        localStorage.removeItem('canvas_autosave');
+        localStorage.removeItem('canvas_autosave_timestamp');
+      } else {
+        console.error('Auto-save failed:', error);
+      }
     }
   }, [canvas, stateManager.hasUnsavedChanges]);
 
@@ -88,7 +102,7 @@ export const useCanvasStateManager = (canvas: Canvas | null, autoSaveInterval = 
     console.log('Canvas manually saved');
   }, [canvas]);
 
-  // Load from localStorage
+  // Load from localStorage with enhanced error handling
   const loadSaved = useCallback((type: 'auto' | 'manual' = 'manual') => {
     if (!canvas) return false;
 
@@ -97,20 +111,35 @@ export const useCanvasStateManager = (canvas: Canvas | null, autoSaveInterval = 
       const savedData = localStorage.getItem(key);
       
       if (savedData) {
+        // Validate JSON before loading
+        const parsedData = JSON.parse(savedData);
+        if (!parsedData || typeof parsedData !== 'object') {
+          throw new Error('Invalid canvas data format');
+        }
+
         canvas.loadFromJSON(savedData).then(() => {
           canvas.renderAll();
           setStateManager(prev => ({ ...prev, hasUnsavedChanges: false }));
           console.log(`Canvas loaded from ${type} save`);
+        }).catch((error) => {
+          console.error('Canvas JSON load failed:', error);
+          // Clear corrupted data
+          localStorage.removeItem(key);
+          localStorage.removeItem(`${key}_timestamp`);
         });
         return true;
       }
     } catch (error) {
       console.error('Load failed:', error);
+      // Clear corrupted data on error
+      const key = type === 'auto' ? 'canvas_autosave' : 'canvas_manual_save';
+      localStorage.removeItem(key);
+      localStorage.removeItem(`${key}_timestamp`);
     }
     return false;
   }, [canvas]);
 
-  // Undo
+  // Undo with error handling
   const undo = useCallback(() => {
     if (!canvas || stateManager.currentIndex <= 0) return false;
 
@@ -118,17 +147,29 @@ export const useCanvasStateManager = (canvas: Canvas | null, autoSaveInterval = 
     const prevState = stateManager.history[prevIndex];
 
     if (prevState) {
-      canvas.loadFromJSON(prevState.data).then(() => {
-        canvas.renderAll();
-        setStateManager(prev => ({ ...prev, currentIndex: prevIndex }));
-        console.log('Undo performed');
-      });
+      try {
+        canvas.loadFromJSON(prevState.data).then(() => {
+          canvas.renderAll();
+          setStateManager(prev => ({ ...prev, currentIndex: prevIndex }));
+          console.log('Undo performed');
+        }).catch((error) => {
+          console.error('Undo operation failed:', error);
+          // Remove corrupted state from history
+          setStateManager(prev => ({
+            ...prev,
+            history: prev.history.filter((_, index) => index !== prevIndex)
+          }));
+        });
+      } catch (error) {
+        console.error('Undo JSON parse failed:', error);
+        return false;
+      }
       return true;
     }
     return false;
   }, [canvas, stateManager]);
 
-  // Redo
+  // Redo with error handling
   const redo = useCallback(() => {
     if (!canvas || stateManager.currentIndex >= stateManager.history.length - 1) return false;
 
@@ -136,11 +177,23 @@ export const useCanvasStateManager = (canvas: Canvas | null, autoSaveInterval = 
     const nextState = stateManager.history[nextIndex];
 
     if (nextState) {
-      canvas.loadFromJSON(nextState.data).then(() => {
-        canvas.renderAll();
-        setStateManager(prev => ({ ...prev, currentIndex: nextIndex }));
-        console.log('Redo performed');
-      });
+      try {
+        canvas.loadFromJSON(nextState.data).then(() => {
+          canvas.renderAll();
+          setStateManager(prev => ({ ...prev, currentIndex: nextIndex }));
+          console.log('Redo performed');
+        }).catch((error) => {
+          console.error('Redo operation failed:', error);
+          // Remove corrupted state from history
+          setStateManager(prev => ({
+            ...prev,
+            history: prev.history.filter((_, index) => index !== nextIndex)
+          }));
+        });
+      } catch (error) {
+        console.error('Redo JSON parse failed:', error);
+        return false;
+      }
       return true;
     }
     return false;
@@ -180,7 +233,22 @@ export const useCanvasStateManager = (canvas: Canvas | null, autoSaveInterval = 
     return `${diffDays} days ago`;
   };
 
-  // Setup auto-save timer
+  // Cleanup function to prevent memory leaks
+  const cleanup = useCallback(() => {
+    if (autoSaveTimerRef.current) {
+      clearInterval(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = undefined;
+    }
+    
+    // Clear any pending state updates
+    setStateManager({
+      history: [],
+      currentIndex: -1,
+      hasUnsavedChanges: false
+    });
+  }, []);
+
+  // Setup auto-save timer with proper cleanup
   useEffect(() => {
     if (autoSaveTimerRef.current) {
       clearInterval(autoSaveTimerRef.current);
@@ -191,6 +259,7 @@ export const useCanvasStateManager = (canvas: Canvas | null, autoSaveInterval = 
     return () => {
       if (autoSaveTimerRef.current) {
         clearInterval(autoSaveTimerRef.current);
+        autoSaveTimerRef.current = undefined;
       }
     };
   }, [autoSave, autoSaveInterval]);
@@ -227,6 +296,7 @@ export const useCanvasStateManager = (canvas: Canvas | null, autoSaveInterval = 
     loadSaved,
     undo,
     redo,
+    cleanup,
     
     // Auto-save info
     hasAutoSave: hasAutoSave(),

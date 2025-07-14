@@ -69,27 +69,89 @@ const Catalog = () => {
     fetchProducts();
   }, []);
 
-  // Memoize the filter function to prevent infinite re-renders
+  // Enhanced filtering with fuzzy search and better tag matching
   const filterProducts = useCallback(() => {
     let filtered = products;
 
+    // Category filtering with improved tag matching
     if (selectedCategory !== 'all') {
-      filtered = filtered.filter(product => 
-        product.tags.includes(selectedCategory) || 
-        product.title.toLowerCase().includes(selectedCategory)
-      );
+      filtered = filtered.filter(product => {
+        const categoryMatch = product.tags.some(tag => 
+          tag.toLowerCase().includes(selectedCategory.toLowerCase())
+        );
+        const titleMatch = product.title.toLowerCase().includes(selectedCategory.toLowerCase());
+        const descMatch = product.description.toLowerCase().includes(selectedCategory.toLowerCase());
+        return categoryMatch || titleMatch || descMatch;
+      });
     }
 
+    // Enhanced search with fuzzy matching
     if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(product => 
-        product.title.toLowerCase().includes(query) ||
-        product.description.toLowerCase().includes(query)
-      );
+      const query = searchQuery.toLowerCase().trim();
+      const searchTerms = query.split(' ').filter(term => term.length > 0);
+      
+      filtered = filtered.filter(product => {
+        const searchableText = [
+          product.title,
+          product.description,
+          ...product.tags,
+          ...product.variants.map(v => `${v.options.color || ''} ${v.options.size || ''}`)
+        ].join(' ').toLowerCase();
+        
+        // Check if all search terms are present (AND logic)
+        return searchTerms.every(term => 
+          searchableText.includes(term) || 
+          // Fuzzy matching for typos (simple edit distance)
+          searchableText.split(' ').some(word => 
+            word.length > 3 && term.length > 3 && 
+            calculateSimilarity(word, term) > 0.7
+          )
+        );
+      });
     }
 
     setFilteredProducts(filtered);
   }, [products, selectedCategory, searchQuery]);
+  
+  // Simple similarity calculation for fuzzy search
+  const calculateSimilarity = useCallback((str1: string, str2: string): number => {
+    const longer = str1.length > str2.length ? str1 : str2;
+    const shorter = str1.length > str2.length ? str2 : str1;
+    
+    if (longer.length === 0) return 1.0;
+    
+    const editDistance = getEditDistance(longer, shorter);
+    return (longer.length - editDistance) / longer.length;
+  }, []);
+  
+  // Levenshtein distance calculation
+  const getEditDistance = useCallback((str1: string, str2: string): number => {
+    const matrix = [];
+    
+    for (let i = 0; i <= str2.length; i++) {
+      matrix[i] = [i];
+    }
+    
+    for (let j = 0; j <= str1.length; j++) {
+      matrix[0][j] = j;
+    }
+    
+    for (let i = 1; i <= str2.length; i++) {
+      for (let j = 1; j <= str1.length; j++) {
+        if (str2.charAt(i - 1) === str1.charAt(j - 1)) {
+          matrix[i][j] = matrix[i - 1][j - 1];
+        } else {
+          matrix[i][j] = Math.min(
+            matrix[i - 1][j - 1] + 1,
+            matrix[i][j - 1] + 1,
+            matrix[i - 1][j] + 1
+          );
+        }
+      }
+    }
+    
+    return matrix[str2.length][str1.length];
+  }, []);
 
   useEffect(() => {
     filterProducts();
@@ -100,17 +162,52 @@ const Catalog = () => {
       const result = await apiClient.fetchPrintifyProducts();
       setProducts(result.products || []);
     } catch (error) {
+      console.warn('Failed to fetch products from API, using enhanced fallback catalog');
+      
+      // Enhanced fallback products with variety and realistic data
       const fallbackProducts: PrintifyProduct[] = [
         {
           id: 1,
-          title: "Classic T-Shirt",
-          description: "100% cotton, comfortable fit",
+          title: "Classic Unisex T-Shirt",
+          description: "100% cotton, comfortable fit, perfect for custom designs",
           base_price: 19.99,
-          image_url: "https://via.placeholder.com/300x300?text=T-Shirt",
+          image_url: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=400&fit=crop&q=80",
           print_areas: ["front", "back"],
-          tags: ["t-shirt", "cotton"],
+          tags: ["t-shirt", "cotton", "unisex", "basic"],
           variants: [
-            { id: 1, title: "White - M", price: 19.99, options: { color: "White", size: "M" } }
+            { id: 1, title: "White - S", price: 19.99, options: { color: "White", size: "S" } },
+            { id: 2, title: "White - M", price: 19.99, options: { color: "White", size: "M" } },
+            { id: 3, title: "White - L", price: 19.99, options: { color: "White", size: "L" } },
+            { id: 4, title: "Black - S", price: 19.99, options: { color: "Black", size: "S" } },
+            { id: 5, title: "Black - M", price: 19.99, options: { color: "Black", size: "M" } },
+            { id: 6, title: "Black - L", price: 19.99, options: { color: "Black", size: "L" } }
+          ]
+        },
+        {
+          id: 2,
+          title: "Premium Hoodie",
+          description: "50/50 cotton-polyester blend, perfect for cozy custom designs",
+          base_price: 39.99,
+          image_url: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=400&h=400&fit=crop&q=80",
+          print_areas: ["front", "back"],
+          tags: ["hoodie", "cotton", "polyester", "comfort"],
+          variants: [
+            { id: 7, title: "Black - M", price: 39.99, options: { color: "Black", size: "M" } },
+            { id: 8, title: "Navy - L", price: 39.99, options: { color: "Navy", size: "L" } },
+            { id: 9, title: "Gray - XL", price: 39.99, options: { color: "Gray", size: "XL" } }
+          ]
+        },
+        {
+          id: 3,
+          title: "Tank Top",
+          description: "Lightweight and breathable, ideal for summer designs",
+          base_price: 16.99,
+          image_url: "https://images.unsplash.com/photo-1586790170083-2f9ceadc732d?w=400&h=400&fit=crop&q=80",
+          print_areas: ["front"],
+          tags: ["tank-top", "summer", "lightweight", "cotton"],
+          variants: [
+            { id: 10, title: "White - S", price: 16.99, options: { color: "White", size: "S" } },
+            { id: 11, title: "Black - M", price: 16.99, options: { color: "Black", size: "M" } }
           ]
         }
       ];

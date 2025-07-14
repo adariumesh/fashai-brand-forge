@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client'
-import { ErrorRecovery, aiGenerationBreaker, printifyBreaker } from '@/utils/errorRecovery'
+import { ErrorRecovery, aiGenerationBreaker, printifyBreaker, SupabaseErrorHandler } from '@/utils/errorRecovery'
 
 export interface CreateAssetResponse {
   asset_url: string
@@ -311,16 +311,18 @@ export const apiClient = {
     return data
   },
 
-  // Cached Printify Products for instant loading with error recovery
+  // Cached Printify Products for instant loading with enhanced Supabase error recovery
   async getCachedProducts(): Promise<CachedProduct[]> {
-    return await ErrorRecovery.retryApiCall(
+    return await SupabaseErrorHandler.withSupabaseRetry(
       async () => {
         const { data, error } = await supabase.functions.invoke('printify-cache', {
           method: 'GET'
         })
         
         if (error) {
-          // Fallback to direct database query
+          SupabaseErrorHandler.logSupabaseError(error, 'printify-cache function');
+          
+          // Fallback to direct database query with enhanced error handling
           const { data: cachedProducts, error: dbError } = await supabase
             .from('printify_product_cache')
             .select('*')
@@ -329,6 +331,7 @@ export const apiClient = {
             .limit(10)
           
           if (dbError) {
+            SupabaseErrorHandler.logSupabaseError(dbError, 'direct database query');
             throw new Error(`Failed to get cached products: ${dbError.message}`)
           }
           

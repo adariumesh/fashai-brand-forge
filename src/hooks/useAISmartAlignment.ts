@@ -1,6 +1,6 @@
 
 import { useState, useCallback, useEffect } from 'react';
-import { Canvas, Object as FabricObject } from 'fabric';
+import { Canvas, FabricObject } from 'fabric';
 
 export interface AlignmentGuide {
   type: 'horizontal' | 'vertical' | 'center';

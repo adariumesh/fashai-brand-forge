@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Canvas, Object as FabricObject } from 'fabric';
+import { Canvas, FabricObject } from 'fabric';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';

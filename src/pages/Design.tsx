@@ -10,6 +10,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 
+// Import enhanced navigation components
+import { NavigationBreadcrumb, CurrentStepHeader } from '@/components/navigation/NavigationBreadcrumb';
+import { FlowProgressIndicator } from '@/components/navigation/FlowProgressIndicator';
+import { useDesignNavigation } from '@/hooks/useDesignNavigation';
+
 // Import modular sections
 import { SimplePromptForm } from '@/components/design/SimplePromptForm';
 import { CreativeBriefSection } from '@/components/design/CreativeBriefSection';
@@ -64,6 +69,15 @@ const Design = () => {
   const location = useLocation();
   const { toast } = useToast();
 
+  // Enhanced navigation system
+  const { state: navState, actions: navActions, progress, getSmartSuggestions } = useDesignNavigation({
+    enableAutoSave: true,
+    enableAnalytics: true,
+    onStepChange: (step) => {
+      console.log('📍 Navigation step changed:', step);
+    }
+  });
+
   // Authentication and onboarding setup
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -113,6 +127,13 @@ const Design = () => {
       setDesignResult(result);
       setCurrentStep('refine');
       setCreationMode('ai-brief');
+      
+      // Update navigation context
+      navActions.completeDesign({
+        assetUrl: result.asset_url,
+        prompt: result.original_prompt,
+        designId: result.design_id
+      });
       
       toast({
         title: "Design Created! 🎉",
@@ -311,7 +332,43 @@ const Design = () => {
     <div className="min-h-screen marble-texture divine-pattern">
       <Header user={user} />
       
+      {/* Enhanced Navigation */}
+      <div className="border-b border-promptheos-gold/20 bg-white/50 backdrop-blur-sm">
+        <div className="container mx-auto px-4 py-3">
+          <NavigationBreadcrumb showBackButton={true} showHomeButton={true} />
+        </div>
+      </div>
+      
       <div className="container mx-auto px-4 py-12">
+        {/* Progress and Step Header */}
+        <div className="max-w-6xl mx-auto mb-8">
+          <CurrentStepHeader showProgress={true} showDescription={true} />
+          
+          {/* Smart Suggestions */}
+          {getSmartSuggestions().length > 0 && (
+            <div className="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <h3 className="text-sm font-semibold text-blue-800 mb-2">💡 Suggested Next Steps:</h3>
+              <div className="flex flex-wrap gap-2">
+                {getSmartSuggestions().slice(0, 3).map((suggestion, index) => (
+                  <Button
+                    key={index}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (suggestion.action === 'startAIBrief') navActions.startAIBrief();
+                      else if (suggestion.action === 'startCanvas') navActions.startCanvas();
+                      else if (suggestion.action === 'proceedToPlacement') navActions.proceedToPlacement();
+                      else if (suggestion.action === 'proceedToCheckout') navActions.proceedToCheckout();
+                    }}
+                    className="border-blue-300 text-blue-700 hover:bg-blue-100"
+                  >
+                    {suggestion.title}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
         {isGenerating ? (
           <LoadingState />
         ) : currentStep === 'brief' ? (
@@ -428,6 +485,11 @@ const Design = () => {
           variant={designResult && selectedProduct ? 'purchase' : 'generate'}
         />
       )}
+      
+      {/* Floating Progress Indicator for Mobile */}
+      <div className="fixed bottom-20 right-4 z-40 md:hidden">
+        <FlowProgressIndicator variant="compact" className="max-w-xs" />
+      </div>
     </div>
   );
 };

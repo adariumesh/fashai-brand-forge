@@ -26,6 +26,42 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error('ErrorBoundary caught an error:', error, errorInfo);
+    
+    // Enhanced error reporting for better debugging
+    const errorReport = {
+      message: error.message,
+      stack: error.stack,
+      componentStack: errorInfo.componentStack,
+      timestamp: new Date().toISOString(),
+      userAgent: navigator.userAgent,
+      url: window.location.href,
+      pathname: window.location.pathname
+    };
+    
+    // Log detailed error for development
+    if (process.env.NODE_ENV === 'development') {
+      console.group('🚨 Error Boundary Triggered');
+      console.error('Error:', error);
+      console.error('Component Stack:', errorInfo.componentStack);
+      console.error('Full Report:', errorReport);
+      console.groupEnd();
+    }
+    
+    // Store error in localStorage for debugging
+    try {
+      const existingErrors = JSON.parse(localStorage.getItem('app_errors') || '[]');
+      existingErrors.push(errorReport);
+      
+      // Keep only last 10 errors to prevent storage bloat
+      if (existingErrors.length > 10) {
+        existingErrors.splice(0, existingErrors.length - 10);
+      }
+      
+      localStorage.setItem('app_errors', JSON.stringify(existingErrors));
+    } catch (storageError) {
+      console.warn('Failed to store error in localStorage:', storageError);
+    }
+    
     this.setState({
       error,
       errorInfo: errorInfo.componentStack

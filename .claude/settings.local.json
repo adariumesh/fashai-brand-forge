@@ -56,7 +56,10 @@
       "Bash(# Test the catalog route to see what''s happening\necho \"\"=== TESTING CATALOG ROUTE ===\"\"\ncurl -s -m 10 http://localhost:8080/catalog > /tmp/catalog_test.html\n\nif [ -s /tmp/catalog_test.html ]; then\n    echo \"\"✅ Catalog route responds\"\"\n    \n    # Check if it''s loading the React app\n    if grep -q \"\"root\"\" /tmp/catalog_test.html; then\n        echo \"\"✅ React app loading on catalog route\"\"\n    fi\nelse\n    echo \"\"❌ Catalog route not responding\"\"\nfi\n\necho \"\"\"\"\necho \"\"Checking if catalog route is defined in App.tsx...\"\"\ngrep -n \"\"catalog\"\" src/App.tsx)",
       "Bash(# Test all three catalog fixes simultaneously\necho \"\"=== TESTING ALL CATALOG FIXES ===\"\"\n\n# Test 1: Standalone catalog functionality\necho \"\"1. Testing standalone catalog access...\"\"\nif curl -s -m 10 http://localhost:8080/catalog > /tmp/catalog_standalone.html; then\n    if grep -q \"\"Product Catalog\"\" /tmp/catalog_standalone.html; then\n        echo \"\"✅ FIX 1: Standalone catalog working - no redirect\"\"\n    else\n        echo \"\"❌ FIX 1: Catalog still has issues\"\"\n    fi\nelse\n    echo \"\"❌ FIX 1: Catalog not responding\"\"\nfi\n\n# Test 2: Check for React errors in browser console (simulate)\necho \"\"2. Testing for useEffect dependency issues...\"\"\nif grep -q \"\"useCallback\"\" src/pages/Catalog.tsx; then\n    echo \"\"✅ FIX 2: useCallback implemented to prevent infinite re-renders\"\"\nelse\n    echo \"\"❌ FIX 2: useCallback not found\"\"\nfi\n\n# Test 3: Check fallback UI implementation\necho \"\"3. Testing fallback UI for missing design...\"\"\nif grep -q \"\"Create Design First\"\" /tmp/catalog_standalone.html; then\n    echo \"\"✅ FIX 3: Fallback UI implemented - shows ''Create Design First'' button\"\"\nelse\n    echo \"\"❌ FIX 3: Fallback UI not working\"\"\nfi\n\necho \"\"\"\"\necho \"\"🎉 PARALLEL CATALOG FIXES SUMMARY:\"\"\necho \"\"   ✅ Removed mandatory design requirement\"\"\necho \"\"   ✅ Fixed infinite re-render with useCallback\"\"  \necho \"\"   ✅ Added fallback UI for better UX\"\"\necho \"\"\"\"\necho \"\"🌐 Test catalog now: http://localhost:8080/catalog\"\")",
       "Bash(timeout:*)",
-      "Bash(gtimeout:*)"
+      "Bash(gtimeout:*)",
+      "Bash(npm view:*)",
+      "Bash(npm run type-check:*)",
+      "Bash(true)"
     ],
     "deny": []
   }

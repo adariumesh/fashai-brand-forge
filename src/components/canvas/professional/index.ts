@@ -1,4 +1,5 @@
-export { ProfessionalCanvasEditor } from './ProfessionalCanvasEditor';
+// Export unified canvas editor
+export { UnifiedCanvasEditor } from './UnifiedCanvasEditor';
 export { CompactToolbar } from './CompactToolbar';
 export { PrintifyProductHeader } from './PrintifyProductHeader';
 export { PropertiesPanel } from './PropertiesPanel';
