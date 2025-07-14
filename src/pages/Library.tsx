@@ -98,15 +98,62 @@ const Library = () => {
       
       <div className="container mx-auto px-4 py-12">
         <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-8">
-            <h1 className="text-4xl font-bold text-promptheos-charcoal mb-4">
-              Your Divine Design Library
+          <div className="text-center mb-12">
+            <h1 className="text-4xl md:text-5xl font-bold text-promptheos-charcoal mb-4">
+              Your Design Marketplace 🛍️
             </h1>
-            <p className="text-xl text-promptheos-muted-blue">
-              All your created designs in one place
+            <p className="text-xl text-promptheos-muted-blue mb-6">
+              Buy again, share with friends, or earn money by selling your designs
             </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto">
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                <h3 className="font-semibold text-green-800 mb-2">🔄 Buy Again</h3>
+                <p className="text-green-700 text-sm">Reorder your favorite designs on new products</p>
+              </div>
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <h3 className="font-semibold text-blue-800 mb-2">📤 Share & Gift</h3>
+                <p className="text-blue-700 text-sm">Send designs to friends as personalized gifts</p>
+              </div>
+              <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                <h3 className="font-semibold text-purple-800 mb-2">💰 Sell Designs</h3>
+                <p className="text-purple-700 text-sm">List your designs in our marketplace for passive income</p>
+              </div>
+            </div>
           </div>
 
+          {designs.length > 0 ? (
+            <DesignGrid 
+              designs={designs}
+              onDesignSelect={(design) => {
+                // Enhanced buy again flow
+                navigate('/catalog', {
+                  state: {
+                    designId: design.id,
+                    assetUrl: design.asset_url,
+                    prompt: design.prompt,
+                    source: 'buy-again'
+                  }
+                });
+              }}
+              onShareDesign={(design) => {
+                // TODO: Implement sharing functionality
+                navigator.clipboard.writeText(
+                  `Check out this amazing design I created: ${design.prompt}`
+                );
+              }}
+              onSellDesign={(design) => {
+                // TODO: Implement marketplace listing
+                navigate('/creator', {
+                  state: {
+                    listDesign: design
+                  }
+                });
+              }}
+            />
+          ) : (
+            <EmptyLibrary onCreateFirst={() => navigate('/design')} />
+          )}
+          
           <DraftManager 
             onLoadDraft={(draft) => {
               // Navigate to design page with draft data

@@ -57,7 +57,7 @@ export const Header = ({ user }: HeaderProps) => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => navigate('/gallery')}
+              onClick={() => navigate('/feed')}
               className="text-promptheos-gold hover:text-promptheos-gold-light hover:bg-promptheos-gold/10"
             >
               <Grid className="h-4 w-4 mr-2" />
@@ -155,7 +155,7 @@ export const Header = ({ user }: HeaderProps) => {
                 </Button>
 
                 <Button
-                  onClick={() => handleNavigation('/gallery')}
+                  onClick={() => handleNavigation('/feed')}
                   variant="outline"
                   size="lg"
                   className="w-full border-promptheos-gold/30 text-promptheos-charcoal justify-start"

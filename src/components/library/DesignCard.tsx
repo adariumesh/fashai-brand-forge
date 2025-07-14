@@ -1,14 +1,18 @@
 
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Design } from '@/pages/Library';
-import { Calendar } from 'lucide-react';
+import { Calendar, ShoppingCart, Share2, DollarSign } from 'lucide-react';
 
 interface DesignCardProps {
   design: Design;
+  onSelect?: (design: Design) => void;
+  onShare?: (design: Design) => void;
+  onSell?: (design: Design) => void;
 }
 
-export const DesignCard = ({ design }: DesignCardProps) => {
+export const DesignCard = ({ design, onSelect, onShare, onSell }: DesignCardProps) => {
   const formatDate = (dateString: string) => {
     if (!dateString) return '';
     return new Date(dateString).toLocaleDateString();
@@ -42,7 +46,7 @@ export const DesignCard = ({ design }: DesignCardProps) => {
         </p>
         
         {design.mockups.length > 0 && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 mb-4">
             {design.mockups.slice(0, 2).map((mockup, index) => (
               <div key={index} className="bg-accent/30 rounded p-2">
                 <img
@@ -57,6 +61,34 @@ export const DesignCard = ({ design }: DesignCardProps) => {
             ))}
           </div>
         )}
+        
+        {/* Monetization Action Buttons */}
+        <div className="flex gap-2 mt-4">
+          <Button 
+            size="sm" 
+            onClick={() => onSelect?.(design)}
+            className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+          >
+            <ShoppingCart className="w-3 h-3 mr-1" />
+            Buy Again
+          </Button>
+          <Button 
+            size="sm" 
+            variant="outline"
+            onClick={() => onShare?.(design)}
+            className="border-blue-500 text-blue-600 hover:bg-blue-50"
+          >
+            <Share2 className="w-3 h-3" />
+          </Button>
+          <Button 
+            size="sm" 
+            variant="outline"
+            onClick={() => onSell?.(design)}
+            className="border-purple-500 text-purple-600 hover:bg-purple-50"
+          >
+            <DollarSign className="w-3 h-3" />
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );

@@ -16,6 +16,7 @@ import { CreativeBriefSection } from '@/components/design/CreativeBriefSection';
 import { CanvasEditorSection } from '@/components/design/CanvasEditorSection';
 import { ProductSelectionSection } from '@/components/design/ProductSelectionSection';
 import { MockupSection } from '@/components/design/MockupSection';
+import { DesignPreviewRefine } from '@/components/design/DesignPreviewRefine';
 
 // Import services
 import { multiModalAI, MultiModalResponse } from '@/lib/multiModalAI';
@@ -37,7 +38,7 @@ interface Product {
   tags: string[];
 }
 
-type DesignStep = 'brief' | 'design' | 'product' | 'mockup';
+type DesignStep = 'brief' | 'design' | 'refine' | 'product' | 'mockup';
 type CreationMode = 'ai-brief' | 'visual-canvas';
 
 const Design = () => {
@@ -110,7 +111,7 @@ const Design = () => {
       });
       
       setDesignResult(result);
-      setCurrentStep('design');
+      setCurrentStep('refine');
       setCreationMode('ai-brief');
       
       toast({
@@ -244,6 +245,22 @@ const Design = () => {
     }
   };
 
+  const handleContinueFromRefine = () => {
+    navigate('/catalog', {
+      state: {
+        designId: designResult?.design_id,
+        assetUrl: designResult?.asset_url,
+        prompt: designResult?.original_prompt
+      }
+    });
+  };
+
+  const handleRegenerateFromRefine = () => {
+    setCurrentStep('brief');
+    setDesignResult(null);
+    setCreationMode(null);
+  };
+
   // Navigation handlers
   const handleBackToBrief = () => {
     setCurrentStep('brief');
@@ -348,6 +365,23 @@ const Design = () => {
                 </CardContent>
               </Card>
             </div>
+          </div>
+        ) : currentStep === 'refine' && designResult ? (
+          <div className="max-w-4xl mx-auto">
+            <div className="text-center mb-8">
+              <h1 className="text-4xl font-bold text-promptheos-charcoal mb-4">
+                Perfect Your Design ✨
+              </h1>
+              <p className="text-xl text-promptheos-muted-blue">
+                Review your design on different backgrounds before selecting products
+              </p>
+            </div>
+            <DesignPreviewRefine
+              assetUrl={designResult.asset_url}
+              prompt={designResult.original_prompt}
+              onContinue={handleContinueFromRefine}
+              onRegenerate={handleRegenerateFromRefine}
+            />
           </div>
         ) : currentStep === 'design' && creationMode === 'visual-canvas' ? (
           <CanvasEditorSection

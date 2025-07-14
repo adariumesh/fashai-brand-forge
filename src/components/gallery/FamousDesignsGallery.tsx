@@ -271,8 +271,8 @@ export const FamousDesignsGallery: React.FC<FamousDesignsGalleryProps> = ({
     if (onRecreateWithAI) {
       onRecreateWithAI(design.aiPrompt);
       toast({
-        title: "AI Recreation Started",
-        description: `Creating a ${design.title} inspired design`,
+        title: "🎨 Creating Your Design",
+        description: `Generating ${design.title} inspired design for purchase`,
         duration: 3000
       });
     }
@@ -611,7 +611,7 @@ export const FamousDesignsGallery: React.FC<FamousDesignsGalleryProps> = ({
                     }}
                   >
                     <Zap className="w-3 h-3 mr-1" />
-                    Recreate
+                    Recreate & Buy
                   </Button>
                   <Button 
                     size="sm" 
@@ -654,7 +654,7 @@ export const FamousDesignsGallery: React.FC<FamousDesignsGalleryProps> = ({
                       onClick={() => handleRecreateWithAI(selectedDesign)}
                     >
                       <Zap className="w-4 h-4 mr-2" />
-                      Recreate with AI
+                      Recreate & Buy Now
                     </Button>
                     <Button
                       size="sm"

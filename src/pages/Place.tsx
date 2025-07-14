@@ -54,6 +54,8 @@ const Place = () => {
   const [generatingMockups, setGeneratingMockups] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [orderStep, setOrderStep] = useState<'select' | 'preview' | 'order'>('select');
+
+type OrderStep = 'select' | 'preview' | 'order';
   const [processingOrder, setProcessingOrder] = useState(false);
 
   const location = useLocation();
@@ -84,9 +86,19 @@ const Place = () => {
     if (!assetUrl) {
       navigate('/design');
     } else {
-      fetchProducts();
+      loadAndAutoGenerate();
     }
-  }, [assetUrl, navigate, fetchProducts]);
+  }, [assetUrl, navigate]);
+
+  const loadAndAutoGenerate = async () => {
+    await fetchProducts();
+    // Auto-generate mockups immediately after products load
+    if (selectedProduct && selectedVariant) {
+      setTimeout(() => {
+        generateMockups();
+      }, 500);
+    }
+  };
 
   const fetchProducts = async () => {
     try {
@@ -94,10 +106,51 @@ const Place = () => {
       const result = await apiClient.fetchPrintifyProducts();
       setProducts(result.products || []);
       
-      // Auto-select first product
+      // Auto-select first product and trigger immediate mockup generation
       if (result.products?.length > 0) {
         setSelectedProduct(result.products[0]);
         setSelectedVariant(result.products[0].variants[0]);
+        
+        // Auto-generate mockups immediately for faster workflow
+        setTimeout(() => {
+          setGeneratingMockups(true);
+          apiClient.generatePrintifyMockups({
+            asset_url: assetUrl,
+            product_id: result.products[0].id,
+            variant_id: result.products[0].variants[0].id,
+            placements: ['front'],
+            options: {
+              design_size: 'medium',
+              design_position: 'center'
+            }
+          }).then(mockupResult => {
+            setMockups(mockupResult.mockups || []);
+            setOrderStep('preview');
+            setGeneratingMockups(false);
+            
+            toast({
+              title: "Ready to Order! 🛍️",
+              description: "Your design has been placed on the product. Review and customize below.",
+            });
+          }).catch(() => {
+            // Fallback mockup on error
+            setMockups([{
+              placement: 'front',
+              mockup_url: assetUrl,
+              product_view: 'front',
+              printify_product_id: result.products[0].id,
+              printify_variant_id: result.products[0].variants[0].id,
+              product_info: {
+                title: result.products[0].title,
+                price: result.products[0].variants[0].price,
+                color: result.products[0].variants[0].options?.color as string || 'Default',
+                size: result.products[0].variants[0].options?.size as string || 'M'
+              }
+            }]);
+            setOrderStep('preview');
+            setGeneratingMockups(false);
+          });
+        }, 500);
       }
       
       console.log('✅ Products loaded:', result.products?.length);
@@ -125,6 +178,24 @@ const Place = () => {
       setProducts([fallbackProduct]);
       setSelectedProduct(fallbackProduct);
       setSelectedVariant(fallbackProduct.variants[0]);
+      
+      // Auto-generate fallback mockup
+      setTimeout(() => {
+        setMockups([{
+          placement: 'front',
+          mockup_url: assetUrl,
+          product_view: 'front',
+          printify_product_id: fallbackProduct.id,
+          printify_variant_id: fallbackProduct.variants[0].id,
+          product_info: {
+            title: fallbackProduct.title,
+            price: fallbackProduct.variants[0].price,
+            color: 'White',
+            size: 'M'
+          }
+        }]);
+        setOrderStep('preview');
+      }, 300);
     }
   };
 
@@ -224,7 +295,7 @@ const Place = () => {
       }
 
       // Navigate to checkout with complete product and design information
-      navigate('/checkout/guest', {
+      navigate('/checkout', {
         state: {
           // Design information
           assetUrl: assetUrl,
@@ -279,10 +350,13 @@ const Place = () => {
           {/* Header */}
           <div className="text-center mb-8">
             <h1 className="text-4xl font-bold text-promptheos-charcoal mb-4">
-              Create Your Product
+              {orderStep === 'preview' ? 'Review Your Product ✨' : 'Create Your Product'}
             </h1>
             <p className="text-xl text-promptheos-muted-blue">
-              Choose a product and see your design come to life
+              {orderStep === 'preview' 
+                ? 'Your design is ready! Choose size, quantity, and complete your order'
+                : 'Choose a product and see your design come to life'
+              }
             </p>
             {prompt && (
               <div className="mt-4 marble-texture border border-promptheos-gold/20 rounded-lg p-4 divine-shadow">
@@ -293,23 +367,16 @@ const Place = () => {
             )}
           </div>
 
-          {/* Progress Indicator */}
-          <div className="flex justify-center mb-8">
-            <div className="flex space-x-4">
-              <Badge variant={orderStep === 'select' ? 'default' : 'outline'} className="px-4 py-2">
-                <ShoppingCart className="w-4 h-4 mr-2" />
-                Select Product
-              </Badge>
-              <Badge variant={orderStep === 'preview' ? 'default' : 'outline'} className="px-4 py-2">
-                <Eye className="w-4 h-4 mr-2" />
-                Preview
-              </Badge>
-              <Badge variant={orderStep === 'order' ? 'default' : 'outline'} className="px-4 py-2">
-                <CreditCard className="w-4 h-4 mr-2" />
-                Order
-              </Badge>
+          {/* Streamlined Progress - Auto-advance to preview */}
+          {generatingMockups && (
+            <div className="flex justify-center mb-8">
+              <div className="bg-promptheos-gold/10 border border-promptheos-gold/20 rounded-lg p-6 text-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-2 border-promptheos-gold border-t-transparent mx-auto mb-4"></div>
+                <p className="text-promptheos-charcoal font-semibold">Placing your design on the product...</p>
+                <p className="text-promptheos-muted-blue text-sm">This will only take a moment</p>
+              </div>
             </div>
-          </div>
+          )}
 
           <Tabs value={orderStep} onValueChange={(value) => setOrderStep(value as OrderStep)}>
             {/* Product Selection */}

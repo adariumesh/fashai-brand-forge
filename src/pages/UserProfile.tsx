@@ -438,8 +438,8 @@ export const UserProfile: React.FC = () => {
               <p className="text-gray-600 mb-4">
                 The profile you're looking for doesn't exist or has been removed.
               </p>
-              <Button onClick={() => navigate('/storefront')}>
-                Browse Designs
+              <Button onClick={() => navigate('/catalog')}>
+                Browse Products
               </Button>
             </CardContent>
           </Card>

@@ -1,5 +1,5 @@
 import React from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
@@ -17,7 +17,7 @@ import Catalog from "./pages/Catalog";
 import Refine from "./pages/Refine";
 import Place from "./pages/Place";
 import Library from "./pages/Library";
-import Storefront from "./pages/Storefront";
+// Storefront functionality merged into Catalog
 import Checkout from "./pages/Checkout";
 import GuestCheckout from "./pages/GuestCheckout";
 import OrderConfirmation from "./pages/OrderConfirmation";
@@ -86,10 +86,10 @@ function App() {
       <Route path="/auth" element={<Auth />} />
       <Route path="/design" element={<Design />} />
       <Route path="/catalog" element={<Catalog />} />
-      <Route path="/refine" element={<Refine />} />
+      <Route path="/refine" element={<Navigate to="/design" replace />} /> {/* Integrated into design flow */}
       <Route path="/place" element={<Place />} />
       <Route path="/library" element={<Library />} />
-      <Route path="/storefront" element={<Storefront />} />
+      <Route path="/storefront" element={<Catalog />} /> {/* Redirect to unified catalog */}
       <Route path="/checkout" element={<Checkout />} />
       <Route path="/guest-checkout" element={<GuestCheckout />} />
       <Route path="/order-confirmation" element={<OrderConfirmation />} />
@@ -97,7 +97,7 @@ function App() {
       <Route path="/creator" element={<CreatorDashboard />} />
       <Route path="/famous-designs" element={<FamousDesigns />} />
       <Route path="/feed" element={<DesignFeedPage />} />
-      <Route path="/gallery" element={<DesignFeedPage />} />
+      <Route path="/gallery" element={<Navigate to="/feed" replace />} /> {/* Redirect to unified feed */}
       <Route path="/profile/:username" element={<UserProfile />} />
       <Route path="/profile/edit" element={<EditProfile />} />
       <Route path="/dev-testing" element={<DevTesting />} />

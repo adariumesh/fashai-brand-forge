@@ -119,14 +119,29 @@ const Catalog = () => {
   };
 
   const handleProductSelect = (product: PrintifyProduct) => {
-    navigate('/placement', {
-      state: {
-        designId,
-        assetUrl,
-        prompt,
-        selectedProduct: product
-      }
-    });
+    if (designId && assetUrl) {
+      // Design-to-product workflow: go to placement
+      navigate('/placement', {
+        state: {
+          designId,
+          assetUrl,
+          prompt,
+          selectedProduct: product
+        }
+      });
+    } else {
+      // General browsing: go to design with product pre-selected
+      navigate('/design', {
+        state: {
+          selectedProduct: product,
+          mode: 'customize-existing'
+        }
+      });
+    }
+  };
+
+  const handleCreateCustomDesign = () => {
+    navigate('/design');
   };
 
   const categories = [
@@ -150,24 +165,27 @@ const Catalog = () => {
       
       <div className="container mx-auto px-4 py-12">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-8">
-            <h1 className="text-4xl font-bold text-promptheos-charcoal mb-4">
-              {designId ? 'Select Your Product' : 'Product Catalog'}
+          {/* Enhanced Hero Section for Conversion */}
+          <div className="text-center mb-12">
+            <h1 className="text-4xl md:text-5xl font-bold text-promptheos-charcoal mb-4">
+              {designId ? 'Select Your Product' : 'AI-Powered Custom Products'}
             </h1>
-            <p className="text-xl text-promptheos-muted-blue">
+            <p className="text-xl text-promptheos-muted-blue mb-6">
               {designId 
                 ? 'Choose the perfect product for your streetwear design'
-                : 'Browse our products or create a design first'
+                : 'Create unique designs with AI or customize existing products'
               }
             </p>
             {!designId && (
-              <div className="mt-4">
+              <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
                 <Button 
-                  onClick={() => navigate('/design')} 
-                  className="bg-promptheos-gold hover:bg-yellow-600 text-promptheos-charcoal"
+                  onClick={handleCreateCustomDesign}
+                  size="lg"
+                  className="bg-promptheos-gold hover:bg-yellow-600 text-promptheos-charcoal font-semibold px-8 py-3"
                 >
-                  Create Design First
+                  🎨 Create AI Design
                 </Button>
+                <span className="text-promptheos-muted-blue">or browse products below to customize</span>
               </div>
             )}
           </div>
@@ -206,7 +224,9 @@ const Catalog = () => {
             </div>
 
             <div className="lg:w-3/4">
-              <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+              {/* Products Grid */}
+              {filteredProducts.length > 0 ? (
+                <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
                 {filteredProducts.map((product) => (
                   <Card 
                     key={product.id}
@@ -240,12 +260,33 @@ const Catalog = () => {
                         size="sm"
                         className="w-full gold-gradient text-promptheos-charcoal font-semibold"
                       >
-                        Select Product
+                        {designId ? 'Select Product' : 'Customize This Product'}
                       </Button>
                     </CardContent>
                   </Card>
                 ))}
-              </div>
+                </div>
+              ) : (
+                <Card className="text-center p-12 marble-texture border-promptheos-gold/20">
+                  <CardContent>
+                    <h3 className="text-xl font-semibold text-promptheos-charcoal mb-4">
+                      {searchQuery || selectedCategory !== 'all' ? 'No Products Found' : 'No Products Available'}
+                    </h3>
+                    <p className="text-promptheos-muted-blue mb-6">
+                      {searchQuery || selectedCategory !== 'all' 
+                        ? 'Try adjusting your search or filters, or create a custom design instead.'
+                        : 'Products are loading or not configured yet. You can still create custom designs!'
+                      }
+                    </p>
+                    <Button 
+                      onClick={handleCreateCustomDesign}
+                      className="bg-promptheos-gold hover:bg-yellow-600 text-promptheos-charcoal"
+                    >
+                      Create Custom Design
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
             </div>
           </div>
         </div>
