@@ -7,7 +7,7 @@ import { ErrorBoundary } from './components/ui/ErrorBoundary'
 // Initialize performance monitoring
 initializePerformanceMonitoring();
 
-import { AuthProvider } from '@/hooks/useAuth.tsx';
+import { AuthProvider } from '@/hooks/useAuth';
 
 createRoot(document.getElementById("root")!).render(
   <ErrorBoundary>
