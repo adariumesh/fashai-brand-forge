@@ -7,8 +7,8 @@
    TYPOGRAPHY SYSTEM
    ================================ */
 
-/* Inter font for modern confidence */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+/* Fonts are preloaded in index.html for better performance */
+/* JetBrains Mono for code/monospace - loaded only when needed */
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {

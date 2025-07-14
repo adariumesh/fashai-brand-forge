@@ -29,7 +29,11 @@ const Index = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-[var(--color-background)] flex items-center justify-center">
-        <div className="loading-shimmer w-16 h-16 rounded-full bg-[var(--color-surface)]"></div>
+        <div className="text-center">
+          <div className="loading-shimmer w-16 h-16 rounded-full bg-[var(--color-surface)] mx-auto mb-4"></div>
+          <p className="text-[var(--color-text-secondary)] text-lg">Initializing Promptheus...</p>
+          <p className="text-[var(--color-text-muted)] text-sm mt-2">Professional design tools loading</p>
+        </div>
       </div>
     );
   }

@@ -49,7 +49,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               </div>
               <CardTitle className="text-xl">Something went wrong</CardTitle>
               <CardDescription>
-                We're sorry, but something unexpected happened. Please try again.
+                We're sorry, but something unexpected happened. The app is designed to recover gracefully - please try refreshing or go back to the homepage.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

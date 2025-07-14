@@ -9,6 +9,35 @@
     <meta name="theme-color" content="#D4AF37" />
     <link rel="manifest" href="/manifest.json" />
 
+    <!-- Critical font preloading to prevent FOIT -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" /></noscript>
+    
+    <!-- Fallback fonts to prevent layout shift -->
+    <style>
+      body { 
+        font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+        margin: 0;
+        background-color: #ffffff;
+        color: #1f2937;
+      }
+      #root { min-height: 100vh; }
+      .loading-fallback {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        font-size: 18px;
+        color: #6b7280;
+      }
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+    </style>
+
     <meta property="og:title" content="Promptheus - AI-Powered Creative Marketplace" />
     <meta property="og:description" content="Transform ideas into profitable products through AI-assisted design and a thriving creator economy" />
     <meta property="og:type" content="website" />
@@ -20,14 +49,32 @@
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Fallback loading indicator shown while React loads -->
+      <div class="loading-fallback">
+        <div style="text-align: center;">
+          <div style="width: 40px; height: 40px; border: 3px solid #e5e7eb; border-top: 3px solid #6366f1; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 16px;"></div>
+          <div>Loading Promptheus...</div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
-      if ('serviceWorker' in navigator) {
+      // Optimize service worker registration for better performance
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js')
-            .then(registration => console.log('SW registered: ', registration))
-            .catch(registrationError => console.log('SW registration failed: ', registrationError));
+          // Delay SW registration to not interfere with app startup
+          setTimeout(() => {
+            navigator.serviceWorker.register('/sw.js')
+              .then(registration => {
+                console.log('✅ Service Worker registered successfully');
+                // Update available notification could be added here
+              })
+              .catch(error => {
+                console.warn('⚠️ Service Worker registration failed (non-blocking):', error);
+                // Don't block the app if SW fails
+              });
+          }, 2000);
         });
       }
     </script>
