@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -65,16 +65,35 @@ const Catalog = () => {
   }, []);
 
   useEffect(() => {
-    if (!designId || !assetUrl) {
-      navigate('/design');
-    } else {
-      fetchProducts();
+    // Always load products - catalog can work independently
+    fetchProducts();
+  }, []);
+
+  // Memoize the filter function to prevent infinite re-renders
+  const filterProducts = useCallback(() => {
+    let filtered = products;
+
+    if (selectedCategory !== 'all') {
+      filtered = filtered.filter(product => 
+        product.tags.includes(selectedCategory) || 
+        product.title.toLowerCase().includes(selectedCategory)
+      );
     }
-  }, [designId, assetUrl, navigate]);
+
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(product => 
+        product.title.toLowerCase().includes(query) ||
+        product.description.toLowerCase().includes(query)
+      );
+    }
+
+    setFilteredProducts(filtered);
+  }, [products, selectedCategory, searchQuery]);
 
   useEffect(() => {
     filterProducts();
-  }, [products, selectedCategory, searchQuery, filterProducts]);
+  }, [filterProducts]);
 
   const fetchProducts = async () => {
     try {
@@ -97,27 +116,6 @@ const Catalog = () => {
       ];
       setProducts(fallbackProducts);
     }
-  };
-
-  const filterProducts = () => {
-    let filtered = products;
-
-    if (selectedCategory !== 'all') {
-      filtered = filtered.filter(product => 
-        product.tags.includes(selectedCategory) || 
-        product.title.toLowerCase().includes(selectedCategory)
-      );
-    }
-
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(product => 
-        product.title.toLowerCase().includes(query) ||
-        product.description.toLowerCase().includes(query)
-      );
-    }
-
-    setFilteredProducts(filtered);
   };
 
   const handleProductSelect = (product: PrintifyProduct) => {
@@ -154,11 +152,24 @@ const Catalog = () => {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-8">
             <h1 className="text-4xl font-bold text-promptheos-charcoal mb-4">
-              Select Your Product
+              {designId ? 'Select Your Product' : 'Product Catalog'}
             </h1>
             <p className="text-xl text-promptheos-muted-blue">
-              Choose the perfect product for your streetwear design
+              {designId 
+                ? 'Choose the perfect product for your streetwear design'
+                : 'Browse our products or create a design first'
+              }
             </p>
+            {!designId && (
+              <div className="mt-4">
+                <Button 
+                  onClick={() => navigate('/design')} 
+                  className="bg-promptheos-gold hover:bg-yellow-600 text-promptheos-charcoal"
+                >
+                  Create Design First
+                </Button>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col lg:flex-row gap-8">
