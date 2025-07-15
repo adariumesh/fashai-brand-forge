@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -18,10 +18,14 @@ import { useDesignNavigation } from '@/hooks/useDesignNavigation';
 // Import modular sections
 import { SimplePromptForm } from '@/components/design/SimplePromptForm';
 import { CreativeBriefSection } from '@/components/design/CreativeBriefSection';
-import { CanvasEditorSection } from '@/components/design/CanvasEditorSection';
 import { ProductSelectionSection } from '@/components/design/ProductSelectionSection';
 import { MockupSection } from '@/components/design/MockupSection';
 import { DesignPreviewRefine } from '@/components/design/DesignPreviewRefine';
+import { LoadingFallback } from '@/components/ui/LoadingFallback';
+import { Suspense } from 'react';
+
+// Lazy load heavy canvas components
+const CanvasEditorSection = React.lazy(() => import('@/components/design/CanvasEditorSection').then(module => ({ default: module.CanvasEditorSection })));
 
 // Import services
 import { multiModalAI, MultiModalResponse } from '@/lib/multiModalAI';
@@ -441,14 +445,16 @@ const Design = () => {
             />
           </div>
         ) : currentStep === 'design' && creationMode === 'visual-canvas' ? (
-          <CanvasEditorSection
-            designResult={designResult}
-            onDesignChange={handleCanvasDesignChange}
-            onExport={handleCanvasExport}
-            onBack={handleBackToBrief}
-            onContinue={() => setCurrentStep('product')}
-            showContinueButton={!!designResult}
-          />
+          <Suspense fallback={<LoadingFallback message="Loading canvas editor..." />}>
+            <CanvasEditorSection
+              designResult={designResult}
+              onDesignChange={handleCanvasDesignChange}
+              onExport={handleCanvasExport}
+              onBack={handleBackToBrief}
+              onContinue={() => setCurrentStep('product')}
+              showContinueButton={!!designResult}
+            />
+          </Suspense>
         ) : currentStep === 'design' && designResult ? (
           <ProductSelectionSection
             designResult={designResult}

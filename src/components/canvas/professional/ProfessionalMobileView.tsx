@@ -20,7 +20,7 @@ import {
   Move
 } from 'lucide-react';
 import { PrecisionCanvas } from './PrecisionCanvas';
-import { PropertiesPanel } from './PropertiesPanel';
+import { PropertiesPanel } from '../PropertiesPanel';
 
 interface ProfessionalMobileViewProps {
   canvas: Canvas | null;

@@ -38,23 +38,23 @@ export class AdvancedPromptEngine {
     } = config;
 
     // Analyze complexity
-    const estimatedComplexity = this.analyzeComplexity(config);
+    const estimatedComplexity = AdvancedPromptEngine.analyzeComplexity(config);
     
     // Build enhanced prompt sections
-    const basePrompt = this.buildBasePrompt(userPrompt, style, category);
-    const qualitySpecs = this.buildQualitySpecs(printQuality, estimatedComplexity);
-    const styleModifiers = this.buildStyleModifiers(style, mood, targetAudience);
-    const colorGuidance = this.buildColorGuidance(colors);
-    const technicalReqs = this.buildTechnicalRequirements();
+    const basePrompt = AdvancedPromptEngine.buildBasePrompt(userPrompt, style, category);
+    const qualitySpecs = AdvancedPromptEngine.buildQualitySpecs(printQuality, estimatedComplexity);
+    const styleModifiers = AdvancedPromptEngine.buildStyleModifiers(style, mood, targetAudience);
+    const colorGuidance = AdvancedPromptEngine.buildColorGuidance(colors);
+    const technicalReqs = AdvancedPromptEngine.buildTechnicalRequirements();
     
     // Negative prompt for better quality
-    const negativePrompt = this.buildNegativePrompt();
+    const negativePrompt = AdvancedPromptEngine.buildNegativePrompt();
     
     // Quality modifiers based on service capability
-    const qualityModifiers = this.buildQualityModifiers(estimatedComplexity, printQuality);
+    const qualityModifiers = AdvancedPromptEngine.buildQualityModifiers(estimatedComplexity, printQuality);
     
     // Recommend optimal service
-    const recommendedService = this.recommendService(estimatedComplexity, printQuality);
+    const recommendedService = AdvancedPromptEngine.recommendService(estimatedComplexity, printQuality);
 
     const enhancedPrompt = `
 ${basePrompt}
@@ -371,7 +371,7 @@ CRITICAL: This is a print-on-demand t-shirt design that MUST be completely isola
    * Build AIRequest parameters from prompt analysis
    */
   static buildAIRequest(promptConfig: PromptConfig): Partial<AIRequest> {
-    const analysis = this.analyzeComplexity(promptConfig);
+    const analysis = AdvancedPromptEngine.analyzeComplexity(promptConfig);
     const quality = promptConfig.printQuality === 'premium' ? 9 : 
                    promptConfig.printQuality === 'standard' ? 8 : 7;
 

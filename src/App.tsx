@@ -6,29 +6,31 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerComponent } from "@/components/ui/sonner";
 import { PayPalScriptProvider } from "@paypal/react-paypal-js";
 import { environmentValidator } from "@/lib/environmentValidation";
+import { LoadingFallback } from "@/components/ui/LoadingFallback";
 // import { Elements as StripeElements } from "@stripe/react-stripe-js";
 // import { loadStripe } from "@stripe/stripe-js";
 
-// Import all pages
+// Import critical pages immediately (landing page only)
 import Index from "./pages/Index";
-import Auth from "./pages/Auth";
-import Design from "./pages/Design";
-import Catalog from "./pages/Catalog";
-import Refine from "./pages/Refine";
-import Place from "./pages/Place";
-import Library from "./pages/Library";
-// Storefront functionality merged into Catalog
-import Checkout from "./pages/Checkout";
-import GuestCheckout from "./pages/GuestCheckout";
-import OrderConfirmation from "./pages/OrderConfirmation";
 import NotFound from "./pages/NotFound";
-import DevTesting from "./pages/DevTesting";
-import AdminDashboard from "./pages/AdminDashboard";
-import { CreatorDashboard } from "./pages/CreatorDashboard";
-import { UserProfile } from "./pages/UserProfile";
-import { EditProfile } from "./pages/EditProfile";
-import { FamousDesigns } from "./pages/FamousDesigns";
-import DesignFeedPage from "./pages/DesignFeedPage";
+
+// Lazy load all other pages for better performance
+const Auth = React.lazy(() => import("./pages/Auth"));
+const Design = React.lazy(() => import("./pages/Design"));
+const Catalog = React.lazy(() => import("./pages/Catalog"));
+// Refine page removed - functionality integrated into design flow
+const Place = React.lazy(() => import("./pages/Place"));
+const Library = React.lazy(() => import("./pages/Library"));
+const Checkout = React.lazy(() => import("./pages/Checkout"));
+const GuestCheckout = React.lazy(() => import("./pages/GuestCheckout"));
+const OrderConfirmation = React.lazy(() => import("./pages/OrderConfirmation"));
+const DevTesting = React.lazy(() => import("./pages/DevTesting"));
+const AdminDashboard = React.lazy(() => import("./pages/AdminDashboard"));
+const CreatorDashboard = React.lazy(() => import("./pages/CreatorDashboard").then(module => ({ default: module.CreatorDashboard })));
+const UserProfile = React.lazy(() => import("./pages/UserProfile").then(module => ({ default: module.UserProfile })));
+const EditProfile = React.lazy(() => import("./pages/EditProfile").then(module => ({ default: module.EditProfile })));
+const FamousDesigns = React.lazy(() => import("./pages/FamousDesigns").then(module => ({ default: module.FamousDesigns })));
+const DesignFeedPage = React.lazy(() => import("./pages/DesignFeedPage"));
 
 const queryClient = new QueryClient();
 
@@ -83,24 +85,88 @@ function App() {
   const AppRoutes = () => (
     <Routes>
       <Route path="/" element={<Index />} />
-      <Route path="/auth" element={<Auth />} />
-      <Route path="/design" element={<Design />} />
-      <Route path="/catalog" element={<Catalog />} />
+      <Route path="/auth" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading authentication..." />}>
+          <Auth />
+        </React.Suspense>
+      } />
+      <Route path="/design" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading design studio..." />}>
+          <Design />
+        </React.Suspense>
+      } />
+      <Route path="/catalog" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading catalog..." />}>
+          <Catalog />
+        </React.Suspense>
+      } />
       <Route path="/refine" element={<Navigate to="/design" replace />} /> {/* Integrated into design flow */}
-      <Route path="/place" element={<Place />} />
-      <Route path="/library" element={<Library />} />
-      <Route path="/storefront" element={<Catalog />} /> {/* Redirect to unified catalog */}
-      <Route path="/checkout" element={<Checkout />} />
-      <Route path="/guest-checkout" element={<GuestCheckout />} />
-      <Route path="/order-confirmation" element={<OrderConfirmation />} />
-      <Route path="/admin" element={<AdminDashboard />} />
-      <Route path="/creator" element={<CreatorDashboard />} />
-      <Route path="/famous-designs" element={<FamousDesigns />} />
-      <Route path="/feed" element={<DesignFeedPage />} />
+      <Route path="/place" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading placement..." />}>
+          <Place />
+        </React.Suspense>
+      } />
+      <Route path="/library" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading library..." />}>
+          <Library />
+        </React.Suspense>
+      } />
+      <Route path="/storefront" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading storefront..." />}>
+          <Catalog />
+        </React.Suspense>
+      } />
+      <Route path="/checkout" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading checkout..." />}>
+          <Checkout />
+        </React.Suspense>
+      } />
+      <Route path="/guest-checkout" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading checkout..." />}>
+          <GuestCheckout />
+        </React.Suspense>
+      } />
+      <Route path="/order-confirmation" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading confirmation..." />}>
+          <OrderConfirmation />
+        </React.Suspense>
+      } />
+      <Route path="/admin" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading admin dashboard..." />}>
+          <AdminDashboard />
+        </React.Suspense>
+      } />
+      <Route path="/creator" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading creator dashboard..." />}>
+          <CreatorDashboard />
+        </React.Suspense>
+      } />
+      <Route path="/famous-designs" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading famous designs..." />}>
+          <FamousDesigns />
+        </React.Suspense>
+      } />
+      <Route path="/feed" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading design feed..." />}>
+          <DesignFeedPage />
+        </React.Suspense>
+      } />
       <Route path="/gallery" element={<Navigate to="/feed" replace />} /> {/* Redirect to unified feed */}
-      <Route path="/profile/:username" element={<UserProfile />} />
-      <Route path="/profile/edit" element={<EditProfile />} />
-      <Route path="/dev-testing" element={<DevTesting />} />
+      <Route path="/profile/:username" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading profile..." />}>
+          <UserProfile />
+        </React.Suspense>
+      } />
+      <Route path="/profile/edit" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading profile editor..." />}>
+          <EditProfile />
+        </React.Suspense>
+      } />
+      <Route path="/dev-testing" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading dev testing..." />}>
+          <DevTesting />
+        </React.Suspense>
+      } />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

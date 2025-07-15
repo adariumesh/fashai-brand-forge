@@ -6,12 +6,12 @@ import { useToast } from '@/hooks/use-toast';
 // Import unified canvas system
 import { CanvasProvider, useCanvas, useCanvasState, useCanvasActions, useCanvasHistory, useCanvasResponsive } from '@/contexts/CanvasContext';
 
-// Import professional components
+// Import canvas components
 import { CompactToolbar } from './CompactToolbar';
-import { PrintifyProductHeader } from './PrintifyProductHeader';
+import { PrintifyProductHeader } from './professional/PrintifyProductHeader';
 import { PropertiesPanel } from './PropertiesPanel';
-import { PrecisionCanvas } from './PrecisionCanvas';
-import { ProfessionalMobileView } from './ProfessionalMobileView';
+import { PrecisionCanvas } from './professional/PrecisionCanvas';
+import { ProfessionalMobileView } from './professional/ProfessionalMobileView';
 
 interface UnifiedCanvasEditorProps {
   initialDesignUrl?: string;

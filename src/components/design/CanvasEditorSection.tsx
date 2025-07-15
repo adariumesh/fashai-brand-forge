@@ -3,9 +3,9 @@ import { Button } from '@/components/ui/button';
 import { FabricCanvasErrorBoundary } from '@/components/error/CanvasErrorBoundary';
 import { MultiModalResponse } from '@/lib/multiModalAI';
 
-// Use the new unified canvas editor
+// Use the unified canvas editor
 const UnifiedCanvasEditor = lazy(() => 
-  import('@/components/canvas/professional/UnifiedCanvasEditor').then(module => ({
+  import('@/components/canvas/UnifiedCanvasEditor').then(module => ({
     default: module.UnifiedCanvasEditor
   }))
 );

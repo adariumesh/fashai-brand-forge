@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useDebouncedCallback } from 'use-debounce';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -83,35 +84,31 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   const [downloadingIds, setDownloadingIds] = useState<Set<string>>(new Set());
   const [selectedAssets, setSelectedAssets] = useState<Set<string>>(new Set());
 
-  const searchTimeoutRef = useRef<NodeJS.Timeout>();
+  // Use proper debouncing hook instead of manual setTimeout
 
   // Load initial data
   useEffect(() => {
     loadInitialData();
   }, []);
 
-  // Search with debounce
-  useEffect(() => {
-    if (searchTimeoutRef.current) {
-      clearTimeout(searchTimeoutRef.current);
-    }
-
-    if (searchQuery.trim() || selectedCategory !== 'all' || selectedType !== 'all') {
-      searchTimeoutRef.current = setTimeout(() => {
+  // Debounced search with proper hook
+  const debouncedSearch = useDebouncedCallback(
+    () => {
+      if (searchQuery.trim() || selectedCategory !== 'all' || selectedType !== 'all') {
         performSearch();
-      }, 500);
-    } else {
-      setAssets([]);
-      setCurrentPage(1);
-      setTotalPages(1);
-    }
-
-    return () => {
-      if (searchTimeoutRef.current) {
-        clearTimeout(searchTimeoutRef.current);
+      } else {
+        setAssets([]);
+        setCurrentPage(1);
+        setTotalPages(1);
       }
-    };
-  }, [searchQuery, selectedCategory, selectedType, sortBy]);
+    },
+    500
+  );
+
+  // Trigger debounced search when parameters change
+  useEffect(() => {
+    debouncedSearch();
+  }, [searchQuery, selectedCategory, selectedType, sortBy, debouncedSearch]);
 
   const loadInitialData = async () => {
     try {
@@ -235,25 +232,38 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
     try {
       setUploadLoading(true);
 
-      for (const file of Array.from(files)) {
-        if (!file.type.startsWith('image/')) {
-          toast({
-            title: "Invalid File",
-            description: "Please upload image files only.",
-            variant: "destructive"
-          });
-          continue;
-        }
+      // Security validation
+      const { FileUploadSecurity, useSecureFileUpload } = await import('@/utils/fileUploadSecurity');
+      const { validateAndUpload } = useSecureFileUpload();
 
+      const fileArray = Array.from(files);
+      const validationResult = await validateAndUpload(fileArray, 'images', user?.id);
+
+      if (!validationResult.success) {
+        const errors = validationResult.errors || [];
+        toast({
+          title: "Upload Failed",
+          description: errors[0]?.message || "File validation failed",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      const secureFiles = validationResult.files || [];
+
+      for (const secureFile of secureFiles) {
         const metadata = {
-          name: file.name.replace(/\.[^/.]+$/, ""),
+          name: secureFile.sanitizedName.replace(/\.[^/.]+$/, ""),
           category: 'uploaded',
           tags: ['user-upload'],
           type: 'uploaded' as const,
-          is_public: false
+          is_public: false,
+          original_name: secureFile.originalName,
+          file_hash: secureFile.hash,
+          file_size: secureFile.size
         };
 
-        await assetLibraryService.uploadAsset(file, metadata);
+        await assetLibraryService.uploadAsset(secureFile.file, metadata);
       }
 
       // Refresh user assets
@@ -264,7 +274,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
 
       toast({
         title: "Upload Successful",
-        description: `Uploaded ${files.length} asset(s) successfully.`,
+        description: `Uploaded ${secureFiles.length} asset(s) successfully.`,
         duration: 3000
       });
 
@@ -457,7 +467,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
           ref={fileInputRef}
           type="file"
           multiple
-          accept="image/*"
+          accept="image/jpeg,image/png,image/gif,image/webp"
           className="hidden"
           onChange={(e) => handleFileUpload(e.target.files)}
         />

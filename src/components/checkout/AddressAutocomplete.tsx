@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useDebouncedCallback } from 'use-debounce';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -46,7 +47,6 @@ export const AddressAutocomplete = ({
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [useCurrentLocation, setUseCurrentLocation] = useState(false);
   
-  const debounceRef = useRef<NodeJS.Timeout>();
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Detect user's location
@@ -97,19 +97,8 @@ export const AddressAutocomplete = ({
     }
   };
 
-  // Debounced address search
-  useEffect(() => {
-    if (query.length < 3) {
-      setSuggestions([]);
-      setShowSuggestions(false);
-      return;
-    }
-
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current);
-    }
-
-    debounceRef.current = setTimeout(async () => {
+  const debouncedSearchAddresses = useDebouncedCallback(
+    async () => {
       try {
         setIsLoading(true);
         
@@ -137,14 +126,20 @@ export const AddressAutocomplete = ({
       } finally {
         setIsLoading(false);
       }
-    }, 300);
+    },
+    300
+  );
 
-    return () => {
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-      }
-    };
-  }, [query]);
+  // Debounced address search
+  useEffect(() => {
+    if (query.length < 3) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+
+    debouncedSearchAddresses();
+  }, [query, debouncedSearchAddresses]);
 
   const handleSuggestionSelect = (suggestion: AddressSuggestion) => {
     const address = {

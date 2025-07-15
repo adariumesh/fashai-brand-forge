@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useDebouncedCallback } from 'use-debounce';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Sparkles, Eye, Zap } from 'lucide-react';
@@ -47,7 +48,11 @@ export const InstantPreview = ({ prompt, style, onPreviewReady }: InstantPreview
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [confidence, setConfidence] = useState(0);
-  const timeoutRef = useRef<NodeJS.Timeout>();
+
+  const debouncedGeneratePreview = useDebouncedCallback(
+    generatePreview,
+    1000
+  );
 
   useEffect(() => {
     if (!prompt.trim() || prompt.length < 3) {
@@ -59,22 +64,9 @@ export const InstantPreview = ({ prompt, style, onPreviewReady }: InstantPreview
     setIsGenerating(true);
     setConfidence(0);
 
-    // Clear previous timeout
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-
     // Simulate typing delay for better UX
-    timeoutRef.current = setTimeout(() => {
-      generatePreview();
-    }, 1000);
-
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-    };
-  }, [prompt, style]);
+    debouncedGeneratePreview();
+  }, [prompt, style, debouncedGeneratePreview]);
 
   const generatePreview = async () => {
     try {

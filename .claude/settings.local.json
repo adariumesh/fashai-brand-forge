@@ -59,7 +59,9 @@
       "Bash(gtimeout:*)",
       "Bash(npm view:*)",
       "Bash(npm run type-check:*)",
-      "Bash(true)"
+      "Bash(true)",
+      "Bash(npm run test:jest:*)",
+      "Bash(npx tsc:*)"
     ],
     "deny": []
   }

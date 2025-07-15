@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useDebouncedCallback } from 'use-debounce';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -62,35 +63,27 @@ export const StockPhotoSearch: React.FC<StockPhotoSearchProps> = ({
   });
   const [showFilters, setShowFilters] = useState(false);
   const [downloadingIds, setDownloadingIds] = useState<Set<string>>(new Set());
-  const searchTimeoutRef = useRef<NodeJS.Timeout>();
 
   // Load initial data
   useEffect(() => {
     loadInitialData();
   }, []);
 
+  const debouncedSearch = useDebouncedCallback(
+    performSearch,
+    500
+  );
+
   // Search with debounce
   useEffect(() => {
-    if (searchTimeoutRef.current) {
-      clearTimeout(searchTimeoutRef.current);
-    }
-
     if (searchQuery.trim()) {
-      searchTimeoutRef.current = setTimeout(() => {
-        performSearch();
-      }, 500);
+      debouncedSearch();
     } else {
       setPhotos([]);
       setCurrentPage(1);
       setTotalPages(1);
     }
-
-    return () => {
-      if (searchTimeoutRef.current) {
-        clearTimeout(searchTimeoutRef.current);
-      }
-    };
-  }, [searchQuery, searchParams, performSearch]);
+  }, [searchQuery, searchParams, debouncedSearch]);
 
   const loadInitialData = async () => {
     try {

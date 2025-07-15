@@ -94,9 +94,7 @@ type OrderStep = 'select' | 'preview' | 'order';
     await fetchProducts();
     // Auto-generate mockups immediately after products load
     if (selectedProduct && selectedVariant) {
-      setTimeout(() => {
-        generateMockups();
-      }, 500);
+      await generateMockups();
     }
   };
 
@@ -112,9 +110,9 @@ type OrderStep = 'select' | 'preview' | 'order';
         setSelectedVariant(result.products[0].variants[0]);
         
         // Auto-generate mockups immediately for faster workflow
-        setTimeout(() => {
+        try {
           setGeneratingMockups(true);
-          apiClient.generatePrintifyMockups({
+          const mockupResult = await apiClient.generatePrintifyMockups({
             asset_url: assetUrl,
             product_id: result.products[0].id,
             variant_id: result.products[0].variants[0].id,
@@ -123,34 +121,34 @@ type OrderStep = 'select' | 'preview' | 'order';
               design_size: 'medium',
               design_position: 'center'
             }
-          }).then(mockupResult => {
-            setMockups(mockupResult.mockups || []);
-            setOrderStep('preview');
-            setGeneratingMockups(false);
-            
-            toast({
-              title: "Ready to Order! 🛍️",
-              description: "Your design has been placed on the product. Review and customize below.",
-            });
-          }).catch(() => {
-            // Fallback mockup on error
-            setMockups([{
-              placement: 'front',
-              mockup_url: assetUrl,
-              product_view: 'front',
-              printify_product_id: result.products[0].id,
-              printify_variant_id: result.products[0].variants[0].id,
-              product_info: {
-                title: result.products[0].title,
-                price: result.products[0].variants[0].price,
-                color: result.products[0].variants[0].options?.color as string || 'Default',
-                size: result.products[0].variants[0].options?.size as string || 'M'
-              }
-            }]);
-            setOrderStep('preview');
-            setGeneratingMockups(false);
           });
-        }, 500);
+          
+          setMockups(mockupResult.mockups || []);
+          setOrderStep('preview');
+          setGeneratingMockups(false);
+          
+          toast({
+            title: "Ready to Order! 🛍️",
+            description: "Your design has been placed on the product. Review and customize below.",
+          });
+        } catch (error) {
+          // Fallback mockup on error
+          setMockups([{
+            placement: 'front',
+            mockup_url: assetUrl,
+            product_view: 'front',
+            printify_product_id: result.products[0].id,
+            printify_variant_id: result.products[0].variants[0].id,
+            product_info: {
+              title: result.products[0].title,
+              price: result.products[0].variants[0].price,
+              color: result.products[0].variants[0].options?.color as string || 'Default',
+              size: result.products[0].variants[0].options?.size as string || 'M'
+            }
+          }]);
+          setOrderStep('preview');
+          setGeneratingMockups(false);
+        }
       }
       
       console.log('✅ Products loaded:', result.products?.length);
@@ -179,23 +177,21 @@ type OrderStep = 'select' | 'preview' | 'order';
       setSelectedProduct(fallbackProduct);
       setSelectedVariant(fallbackProduct.variants[0]);
       
-      // Auto-generate fallback mockup
-      setTimeout(() => {
-        setMockups([{
-          placement: 'front',
-          mockup_url: assetUrl,
-          product_view: 'front',
-          printify_product_id: fallbackProduct.id,
-          printify_variant_id: fallbackProduct.variants[0].id,
-          product_info: {
-            title: fallbackProduct.title,
-            price: fallbackProduct.variants[0].price,
-            color: 'White',
-            size: 'M'
-          }
-        }]);
-        setOrderStep('preview');
-      }, 300);
+      // Auto-generate fallback mockup immediately
+      setMockups([{
+        placement: 'front',
+        mockup_url: assetUrl,
+        product_view: 'front',
+        printify_product_id: fallbackProduct.id,
+        printify_variant_id: fallbackProduct.variants[0].id,
+        product_info: {
+          title: fallbackProduct.title,
+          price: fallbackProduct.variants[0].price,
+          color: 'White',
+          size: 'M'
+        }
+      }]);
+      setOrderStep('preview');
     }
   };
 

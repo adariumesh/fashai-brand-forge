@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useDebouncedCallback } from 'use-debounce';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -105,14 +106,16 @@ export const EditProfile: React.FC = () => {
     }
   }, [user, loadProfile]);
 
+  const debouncedCheckUsername = useDebouncedCallback(
+    checkUsernameAvailability,
+    500
+  );
+
   useEffect(() => {
     if (formData.username && formData.username !== profileData?.username) {
-      const timer = setTimeout(() => {
-        checkUsernameAvailability();
-      }, 500);
-      return () => clearTimeout(timer);
+      debouncedCheckUsername();
     }
-  }, [formData.username, checkUsernameAvailability, profileData?.username]);
+  }, [formData.username, debouncedCheckUsername, profileData?.username]);
 
   const loadProfile = async () => {
     if (!user) return;
@@ -248,6 +251,41 @@ export const EditProfile: React.FC = () => {
     setUploadingAvatar(true);
     
     try {
+      // Security validation
+      const { FileUploadSecurity } = await import('@/utils/fileUploadSecurity');
+      
+      const validation = FileUploadSecurity.validateFile(file, 'images');
+      if (!validation.isValid) {
+        toast({
+          title: "Upload Failed",
+          description: validation.error?.message || "Invalid file",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Content validation
+      const contentValid = await FileUploadSecurity.validateFileContent(file);
+      if (!contentValid) {
+        toast({
+          title: "Upload Failed",
+          description: "File content doesn't match file type",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Malicious content scan
+      const scanResult = await FileUploadSecurity.scanForMaliciousContent(file);
+      if (!scanResult.isSafe) {
+        toast({
+          title: "Upload Failed",
+          description: "File contains potentially dangerous content",
+          variant: "destructive"
+        });
+        return;
+      }
+
       const imageUrl = await uploadImage(file, 'avatar');
       if (imageUrl) {
         await supabase
@@ -263,6 +301,7 @@ export const EditProfile: React.FC = () => {
         });
       }
     } catch (error) {
+      console.error('Avatar upload error:', error);
       toast({
         title: "Upload Failed",
         description: "Failed to upload avatar. Please try again.",
@@ -280,6 +319,41 @@ export const EditProfile: React.FC = () => {
     setUploadingCover(true);
     
     try {
+      // Security validation
+      const { FileUploadSecurity } = await import('@/utils/fileUploadSecurity');
+      
+      const validation = FileUploadSecurity.validateFile(file, 'images');
+      if (!validation.isValid) {
+        toast({
+          title: "Upload Failed",
+          description: validation.error?.message || "Invalid file",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Content validation
+      const contentValid = await FileUploadSecurity.validateFileContent(file);
+      if (!contentValid) {
+        toast({
+          title: "Upload Failed",
+          description: "File content doesn't match file type",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Malicious content scan
+      const scanResult = await FileUploadSecurity.scanForMaliciousContent(file);
+      if (!scanResult.isSafe) {
+        toast({
+          title: "Upload Failed",
+          description: "File contains potentially dangerous content",
+          variant: "destructive"
+        });
+        return;
+      }
+
       const imageUrl = await uploadImage(file, 'cover');
       if (imageUrl) {
         await supabase
@@ -295,6 +369,7 @@ export const EditProfile: React.FC = () => {
         });
       }
     } catch (error) {
+      console.error('Cover upload error:', error);
       toast({
         title: "Upload Failed",
         description: "Failed to upload cover image. Please try again.",
@@ -723,7 +798,7 @@ export const EditProfile: React.FC = () => {
                     <div className="relative">
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/gif,image/webp"
                         onChange={handleAvatarUpload}
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                         disabled={uploadingAvatar}
@@ -773,7 +848,7 @@ export const EditProfile: React.FC = () => {
                   <div className="relative">
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/gif,image/webp"
                       onChange={handleCoverUpload}
                       className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                       disabled={uploadingCover}

@@ -23,24 +23,60 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     // Optimize bundle size and loading performance
-    chunkSizeWarningLimit: 500,
+    chunkSizeWarningLimit: 400,
     rollupOptions: {
       output: {
-        manualChunks: {
+        manualChunks: (id) => {
           // Vendor libraries
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-ui': [
-            '@radix-ui/react-dialog', 
-            '@radix-ui/react-dropdown-menu',
-            '@radix-ui/react-tabs',
-            '@radix-ui/react-select',
-            '@radix-ui/react-slider'
-          ],
-          'vendor-supabase': ['@supabase/supabase-js'],
-          'vendor-query': ['@tanstack/react-query'],
+          if (id.includes('node_modules')) {
+            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) {
+              return 'vendor-react';
+            }
+            if (id.includes('@radix-ui') || id.includes('lucide-react')) {
+              return 'vendor-ui';
+            }
+            if (id.includes('@supabase')) {
+              return 'vendor-supabase';
+            }
+            if (id.includes('@tanstack/react-query')) {
+              return 'vendor-query';
+            }
+            if (id.includes('fabric')) {
+              return 'fabric';
+            }
+            if (id.includes('@paypal')) {
+              return 'vendor-paypal';
+            }
+            // Other vendor libraries
+            return 'vendor-misc';
+          }
           
-          // Heavy libraries - load separately
-          'fabric': ['fabric']
+          // Component-based splitting
+          if (id.includes('/pages/')) {
+            if (id.includes('Design') || id.includes('Canvas')) {
+              return 'page-design';
+            }
+            if (id.includes('Admin') || id.includes('Creator')) {
+              return 'page-admin';
+            }
+            if (id.includes('Checkout') || id.includes('Order')) {
+              return 'page-checkout';
+            }
+            if (id.includes('Profile') || id.includes('Auth')) {
+              return 'page-user';
+            }
+            return 'page-misc';
+          }
+          
+          // Canvas components (heavy)
+          if (id.includes('/canvas/')) {
+            return 'canvas-components';
+          }
+          
+          // AI components (heavy)
+          if (id.includes('/ai/')) {
+            return 'ai-components';
+          }
         }
       }
     },

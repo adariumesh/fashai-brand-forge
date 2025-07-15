@@ -252,11 +252,9 @@ export const FamousDesignsGallery: React.FC<FamousDesignsGalleryProps> = ({
   // Load famous designs data
   useEffect(() => {
     setLoading(true);
-    // Simulate loading time for smooth UX
-    setTimeout(() => {
-      setDesigns(FAMOUS_DESIGNS);
-      setLoading(false);
-    }, 800);
+    // Load designs immediately for optimal performance
+    setDesigns(FAMOUS_DESIGNS);
+    setLoading(false);
   }, []);
 
   const handleDesignClick = (design: FamousDesign) => {
