@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, CreditCard, Truck, Shield } from 'lucide-react';
 import { apiClient, CachedProduct } from '@/lib/api';
-import { MobilePayment, PaymentData } from '@/components/mobile/MobilePayment';
+// import { MobilePayment, PaymentData } from '@/components/mobile/MobilePayment';
 import { StickyPurchaseButton } from '@/components/mobile/StickyPurchaseButton';
 import { AddressAutocomplete } from '@/components/checkout/AddressAutocomplete';
 import { Header } from '@/components/layout/Header';
@@ -42,7 +42,7 @@ const Checkout = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [productLoading, setProductLoading] = useState(true);
-  const [showPayment, setShowPayment] = useState(false);
+  // const [showPayment, setShowPayment] = useState(false);
   const [formData, setFormData] = useState<CheckoutFormState>({
     email: '',
     firstName: '',
@@ -106,6 +106,7 @@ const Checkout = () => {
     return true;
   };
 
+  // PAYMENT FUNCTIONALITY DISABLED - DIRECT ORDER CREATION
   const handleProceedToPayment = () => {
     if (validateForm()) {
       logger.conversion('checkout_proceed_to_payment', {
@@ -114,15 +115,17 @@ const Checkout = () => {
         total,
         quantity
       });
-      setShowPayment(true);
+      // Skip payment, go directly to order confirmation
+      handleDirectOrderCreation();
     }
   };
 
-  const handlePaymentSuccess = async (paymentData: PaymentData) => {
+  // PAYMENT FUNCTIONALITY DISABLED
+  const handleDirectOrderCreation = async () => {
     setLoading(true);
-    logger.conversion('payment_initiated', {
+    logger.conversion('direct_order_created', {
       userId: user?.id || 'guest',
-      paymentMethod: paymentData.paypalOrderId ? 'paypal' : 'stripe',
+      paymentMethod: 'disabled',
       total,
       productId: checkoutInfo.selectedProduct?.id
     });
@@ -141,14 +144,14 @@ const Checkout = () => {
         customerInfo: { ...formData },
         shippingAddress: { ...formData },
         paymentInfo: {
-          ...paymentData,
+          method: 'disabled',
           totalAmount: total,
+          status: 'pending'
         }
       };
 
-      // In a real scenario, this would call a robust order creation function.
-      // For now, we navigate to confirmation with the complete order data.
-      const orderId = paymentData.paypalOrderId || paymentData.stripePaymentIntentId || `ord_${Date.now()}`;
+      // PAYMENT DISABLED - Direct order creation without payment processing
+      const orderId = `ord_${Date.now()}`;
       
       logger.business('order_completed', {
         orderId,
@@ -156,7 +159,7 @@ const Checkout = () => {
         total,
         productId: checkoutInfo.selectedProduct?.id,
         designId: checkoutInfo.designId,
-        paymentMethod: paymentData.paypalOrderId ? 'paypal' : 'stripe'
+        paymentMethod: 'disabled'
       });
       
       navigate('/order-confirmation', { 
@@ -177,7 +180,6 @@ const Checkout = () => {
       logger.error('Order placement failed in checkout', {
         error,
         userId: user?.id || 'guest',
-        paymentData,
         total,
         productId: checkoutInfo.selectedProduct?.id
       });
@@ -187,9 +189,10 @@ const Checkout = () => {
     }
   };
 
-  const handlePaymentError = (error: string) => {
-    toast({ title: "Payment failed", description: error, variant: "destructive" });
-  };
+  // PAYMENT FUNCTIONALITY DISABLED
+  // const handlePaymentError = (error: string) => {
+  //   toast({ title: "Payment failed", description: error, variant: "destructive" });
+  // };
 
   return (
     <div className="min-h-screen marble-texture divine-pattern">
@@ -235,7 +238,8 @@ const Checkout = () => {
             </CardContent>
         </Card>
 
-        {!showPayment ? (
+        {/* PAYMENT UI DISABLED - DIRECT ORDER FLOW */}
+        {true ? (
           <>
             <Card className="mb-6 border-promptheos-gold/20">
               <CardHeader className="pb-4">
@@ -286,25 +290,17 @@ const Checkout = () => {
             </div>
 
             <Button onClick={handleProceedToPayment} disabled={loading} size="lg" className="w-full gold-gradient text-promptheos-charcoal font-semibold py-4 text-lg">
-              {loading ? 'Processing...' : `Continue to Payment - $${total.toFixed(2)}`}
+              {loading ? 'Processing...' : `Create Order - $${total.toFixed(2)}`}
             </Button>
           </>
         ) : (
-          <MobilePayment
-            amount={total}
-            onPaymentSuccess={handlePaymentSuccess}
-            onPaymentError={handlePaymentError}
-            disabled={loading}
-            orderData={{
-              designId: checkoutInfo.designId,
-              productId: checkoutInfo.selectedProduct?.id,
-              userId: user?.id || 'guest',
-              customerInfo: formData
-            }}
-          />
+          <div className="text-center p-8">
+            <p className="text-promptheos-muted-blue">Payment processing disabled</p>
+          </div>
         )}
       </div>
-      {!showPayment && <StickyPurchaseButton price={total} onPurchase={handleProceedToPayment} disabled={loading} loading={loading} />}
+      {/* PAYMENT DISABLED */}
+      {true && <StickyPurchaseButton price={total} onPurchase={handleProceedToPayment} disabled={loading} loading={loading} />}
     </div>
   );
 };

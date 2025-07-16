@@ -67,7 +67,7 @@ export const StickyPurchaseButton = ({
               ) : (
                 <>
                   <ShoppingCart className="w-5 h-5" />
-                  <span>Buy Now</span>
+                  <span>Create Order</span>
                   {showPrice && (
                     <span className="ml-2 px-2 py-1 bg-promptheos-charcoal text-promptheos-gold text-sm rounded-full">
                       ${price.toFixed(2)}
@@ -82,7 +82,7 @@ export const StickyPurchaseButton = ({
         {/* Shipping info */}
         <div className="text-center mt-2">
           <p className="text-xs text-promptheos-muted-blue">
-            🚚 Free shipping on orders over $50 • 📦 Ships in 3-5 days
+            📦 Orders created without payment • Contact support for processing
           </p>
         </div>
       </div>

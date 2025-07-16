@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerComponent } from "@/components/ui/sonner";
-import { PayPalScriptProvider } from "@paypal/react-paypal-js";
+// import { PayPalScriptProvider } from "@paypal/react-paypal-js";
 import { environmentValidator } from "@/lib/environmentValidation";
 import { LoadingFallback } from "@/components/ui/LoadingFallback";
 // import { Elements as StripeElements } from "@stripe/react-stripe-js";
@@ -34,26 +34,24 @@ const DesignFeedPage = React.lazy(() => import("./pages/DesignFeedPage"));
 
 const queryClient = new QueryClient();
 
-// Determine active payment gateway
-const activePaymentGateway = import.meta.env.VITE_ACTIVE_PAYMENT_GATEWAY || "paypal"; // Default to PayPal
+// PAYMENT FUNCTIONALITY DISABLED
+// const activePaymentGateway = import.meta.env.VITE_ACTIVE_PAYMENT_GATEWAY || "paypal"; // Default to PayPal
 
-// PayPal configuration with validation
-const paypalClientId = import.meta.env.VITE_PAYPAL_CLIENT_ID;
-const isPayPalConfigured = paypalClientId && paypalClientId !== "your_paypal_client_id_here" && paypalClientId !== "test";
+// PayPal configuration disabled
+// const paypalClientId = import.meta.env.VITE_PAYPAL_CLIENT_ID;
+// const isPayPalConfigured = paypalClientId && paypalClientId !== "your_paypal_client_id_here" && paypalClientId !== "test";
 
-if (!isPayPalConfigured) {
-  console.warn('⚠️ PayPal not configured. Running in design-only mode - users can create and explore designs without payment processing.');
-}
+console.warn('⚠️ Payment processing disabled. Running in design-only mode - users can create and explore designs without payment processing.');
 
-const paypalOptions = {
-  clientId: paypalClientId || "test",
-  currency: "USD",
-  intent: "capture",
-  components: "buttons",
-  "enable-funding": "venmo,paylater",
-  "disable-funding": "card", // Disable card funding for cleaner UI
-  "data-sdk-integration-source": "button-factory"
-};
+// const paypalOptions = {
+//   clientId: paypalClientId || "test",
+//   currency: "USD",
+//   intent: "capture",
+//   components: "buttons",
+//   "enable-funding": "venmo,paylater",
+//   "disable-funding": "card", // Disable card funding for cleaner UI
+//   "data-sdk-integration-source": "button-factory"
+// };
 
 // Stripe configuration (placeholder for now)
 // const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || "");
@@ -176,19 +174,10 @@ function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Only use PayPal if properly configured, otherwise run in design-only mode */}
-      {activePaymentGateway === "paypal" && isPayPalConfigured ? (
-        <PayPalScriptProvider options={paypalOptions}>
-          <CommonProviders>
-            <AppRoutes />
-          </CommonProviders>
-        </PayPalScriptProvider>
-      ) : (
-        /* Design-only mode - full functionality without payment processing */
-        <CommonProviders>
-          <AppRoutes />
-        </CommonProviders>
-      )}
+      {/* PAYMENT FUNCTIONALITY DISABLED - DESIGN-ONLY MODE */}
+      <CommonProviders>
+        <AppRoutes />
+      </CommonProviders>
     </QueryClientProvider>
   );
 }

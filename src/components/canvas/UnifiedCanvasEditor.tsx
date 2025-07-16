@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FabricImage, Rect, FabricObject } from 'fabric';
+import * as fabric from 'fabric';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { logger } from '@/utils/logger';
@@ -25,7 +25,7 @@ interface UnifiedCanvasEditorProps {
 type ViewMode = 'front' | 'back' | 'sleeve-left' | 'sleeve-right';
 type ActiveTool = 'select' | 'text' | 'shapes' | 'upload' | 'layers' | 'align' | 'photos' | 'graphics';
 
-interface FabricObjectWithId extends FabricObject {
+interface FabricObjectWithId extends fabric.Object {
   id?: string;
 }
 
@@ -113,7 +113,7 @@ const CanvasEditorContent: React.FC<UnifiedCanvasEditorProps> = ({
     }
 
     // Create product template (t-shirt outline)
-    const template = new Rect({
+    const template = new fabric.Rect({
       left: 50,
       top: 50,
       width: 400,
@@ -140,7 +140,7 @@ const CanvasEditorContent: React.FC<UnifiedCanvasEditorProps> = ({
     }
 
     // Create precision print area guide
-    const printAreaGuide = new Rect({
+    const printAreaGuide = new fabric.Rect({
       left: area.x,
       top: area.y,
       width: area.width,
@@ -160,7 +160,7 @@ const CanvasEditorContent: React.FC<UnifiedCanvasEditorProps> = ({
 
   const loadInitialDesign = async (canvas: any, imageUrl: string) => {
     try {
-      const img = await FabricImage.fromURL(imageUrl);
+      const img = await fabric.Image.fromURL(imageUrl);
       
       // Scale to fit print area
       const scale = Math.min(
@@ -201,7 +201,7 @@ const CanvasEditorContent: React.FC<UnifiedCanvasEditorProps> = ({
     setActiveTool(tool);
   };
 
-  const handleObjectAdd = (object: FabricObject) => {
+  const handleObjectAdd = (object: fabric.Object) => {
     actions.addObject(object);
   };
 

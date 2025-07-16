@@ -59,7 +59,7 @@ const OrderConfirmation = () => {
             Order Confirmed!
           </h1>
           <p className="text-promptheos-muted-blue">
-            Thank you for your order. We'll start creating your custom t-shirt right away.
+            Your order has been created. Payment processing is currently disabled.
           </p>
         </div>
 
@@ -85,9 +85,9 @@ const OrderConfirmation = () => {
             </div>
 
             <div className="flex justify-between items-center pb-2 border-b border-promptheos-gold/10">
-              <span className="text-sm text-promptheos-muted-blue">Total Paid</span>
+              <span className="text-sm text-promptheos-muted-blue">Total Amount</span>
               <span className="font-semibold text-promptheos-gold">
-                ${orderData.total.toFixed(2)}
+                ${orderData.total.toFixed(2)} (Payment Disabled)
               </span>
             </div>
 
@@ -146,9 +146,9 @@ const OrderConfirmation = () => {
                   <span className="text-xs font-semibold text-promptheos-gold">1</span>
                 </div>
                 <div>
-                  <h4 className="font-medium text-promptheos-charcoal">Design Processing</h4>
+                  <h4 className="font-medium text-promptheos-charcoal">Order Created</h4>
                   <p className="text-sm text-promptheos-muted-blue">
-                    We're preparing your design for printing (usually within 24 hours)
+                    Your order has been saved but payment processing is disabled
                   </p>
                 </div>
               </div>
@@ -158,9 +158,9 @@ const OrderConfirmation = () => {
                   <span className="text-xs font-semibold text-promptheos-gold">2</span>
                 </div>
                 <div>
-                  <h4 className="font-medium text-promptheos-charcoal">Production</h4>
+                  <h4 className="font-medium text-promptheos-charcoal">Payment Required</h4>
                   <p className="text-sm text-promptheos-muted-blue">
-                    Your t-shirt will be printed and quality checked (2-3 business days)
+                    Contact support to process payment and begin production
                   </p>
                 </div>
               </div>
@@ -170,9 +170,9 @@ const OrderConfirmation = () => {
                   <span className="text-xs font-semibold text-promptheos-gold">3</span>
                 </div>
                 <div>
-                  <h4 className="font-medium text-promptheos-charcoal">Shipping</h4>
+                  <h4 className="font-medium text-promptheos-charcoal">Fulfillment</h4>
                   <p className="text-sm text-promptheos-muted-blue">
-                    Shipped via standard delivery with tracking information
+                    After payment, production and shipping will begin
                   </p>
                 </div>
               </div>
