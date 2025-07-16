@@ -4,6 +4,7 @@ import { MockupGenerator } from '@/components/mockup/MockupGenerator';
 import { QuickShare } from '@/components/social/QuickShare';
 import { ShareButton } from '@/components/social/ShareButton';
 import { MultiModalResponse } from '@/lib/multiModalAI';
+import { logger } from '@/utils/logger';
 
 interface Product {
   id: string;
@@ -69,7 +70,7 @@ export const MockupSection = ({
                 designTitle={`Check out my AI design: ${selectedProduct.title}`}
                 prompt={designResult.original_prompt}
                 onShare={(platform, shareData) => {
-                  console.log(`Design shared to ${platform}:`, shareData);
+                  logger.info(`Design shared to ${platform}:`, shareData);
                 }}
               />
             </div>
@@ -109,7 +110,7 @@ export const MockupSection = ({
                   prompt={designResult.original_prompt}
                   variant="outline"
                   onShare={(platform, shareData) => {
-                    console.log(`Mockup shared to ${platform}:`, shareData);
+                    logger.info(`Mockup shared to ${platform}:`, shareData);
                   }}
                 />
                 
@@ -118,7 +119,7 @@ export const MockupSection = ({
                   designTitle={`Just created this amazing ${selectedProduct.title} design!`}
                   prompt={designResult.original_prompt}
                   onShare={(platform, shareData) => {
-                    console.log(`Mockup shared to ${platform}:`, shareData);
+                    logger.info(`Mockup shared to ${platform}:`, shareData);
                   }}
                 />
               </div>

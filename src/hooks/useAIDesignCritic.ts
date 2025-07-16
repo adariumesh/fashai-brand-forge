@@ -1,6 +1,7 @@
 
 import { useState, useCallback } from 'react';
 import { Canvas } from 'fabric';
+import { logger } from '@/utils/logger';
 
 export interface DesignCritique {
   score: number;
@@ -46,7 +47,7 @@ export const useAIDesignCritic = (canvas: Canvas | null) => {
   const applySuggestion = useCallback((suggestionIndex: number) => {
     if (!canvas || !critique) return;
     
-    console.log('Applying suggestion:', critique.suggestions[suggestionIndex]);
+    logger.info('Applying suggestion:', critique.suggestions[suggestionIndex]);
     // Placeholder for suggestion application
   }, [canvas, critique]);
 

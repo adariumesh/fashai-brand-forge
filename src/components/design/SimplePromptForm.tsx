@@ -10,6 +10,7 @@ import { advancedPromptEnhancer, type CommercialStyle, type TargetAudience } fro
 import { useAuth } from '@/hooks/useAuth';
 import { designService } from '@/lib/designService';
 import { toast } from 'sonner';
+import { logger } from '@/utils/logger';
 
 interface StyleOption {
   id: string;
@@ -99,7 +100,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
     setIsGenerating(true);
 
     try {
-      console.log('🎨 Enhancing prompt with advanced system...');
+      logger.info('🎨 Enhancing prompt with advanced system...');
       
       // Use advanced prompt enhancer for beautiful results
       const enhancementResult = advancedPromptEnhancer.enhancePrompt({
@@ -110,9 +111,9 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
         qualityLevel: 'premium'
       });
 
-      console.log('✨ Enhanced prompt:', enhancementResult.enhancedPrompt);
-      console.log('🎯 Confidence score:', enhancementResult.confidenceScore);
-      console.log('🏷️ Marketing tags:', enhancementResult.marketingTags);
+      logger.info('✨ Enhanced prompt:', enhancementResult.enhancedPrompt);
+      logger.info('🎯 Confidence score:', enhancementResult.confidenceScore);
+      logger.info('🏷️ Marketing tags:', enhancementResult.marketingTags);
       
       const result = await openaiService.generateImage({
         prompt: enhancementResult.enhancedPrompt,
@@ -155,7 +156,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
             
             if (savedDesign) {
               designData.id = savedDesign.id;
-              console.log('✅ Design auto-saved to library:', savedDesign.id);
+              logger.info('✅ Design auto-saved to library:', savedDesign.id);
             }
           } catch (error) {
             console.warn('Failed to auto-save design:', error);

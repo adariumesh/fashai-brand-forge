@@ -7,6 +7,7 @@ import {
   PayoutResult 
 } from './paymentService';
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/utils/logger';
 
 interface PayPalConfig {
   clientId: string;
@@ -26,7 +27,7 @@ export class SecurePayPalProvider implements PaymentProvider {
    */
   async createOrder(order: PaymentOrder): Promise<{ orderId: string; approvalUrl?: string }> {
     try {
-      console.log('🔄 Creating secure PayPal order:', order);
+      logger.info('🔄 Creating secure PayPal order:', order);
 
       const { data, error } = await supabase.functions.invoke('paypal-create-order', {
         body: {
@@ -47,7 +48,7 @@ export class SecurePayPalProvider implements PaymentProvider {
         throw new Error(data.error || 'PayPal order creation failed');
       }
 
-      console.log('✅ Secure PayPal order created:', data);
+      logger.info('✅ Secure PayPal order created:', data);
 
       return {
         orderId: data.orderId,
@@ -65,7 +66,7 @@ export class SecurePayPalProvider implements PaymentProvider {
    */
   async capturePayment(orderId: string, paymentData?: unknown): Promise<PaymentResult> {
     try {
-      console.log('💳 Capturing secure PayPal payment:', orderId);
+      logger.info('💳 Capturing secure PayPal payment:', orderId);
 
       const { data, error } = await supabase.functions.invoke('paypal-capture-payment', {
         body: { orderId }
@@ -86,7 +87,7 @@ export class SecurePayPalProvider implements PaymentProvider {
         };
       }
 
-      console.log('✅ Secure PayPal payment captured:', data);
+      logger.info('✅ Secure PayPal payment captured:', data);
 
       return {
         success: true,
@@ -168,7 +169,7 @@ export class SecurePayPalProvider implements PaymentProvider {
    */
   async payoutToCreator(payout: CreatorPayout): Promise<PayoutResult> {
     try {
-      console.log('💰 Processing secure creator payout:', payout);
+      logger.info('💰 Processing secure creator payout:', payout);
 
       const { data, error } = await supabase.functions.invoke('paypal-creator-payout', {
         body: payout

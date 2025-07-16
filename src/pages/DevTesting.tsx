@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { logger } from '@/utils/logger';
 import { 
   Settings, 
   Database, 
@@ -387,7 +388,7 @@ const DevTesting = () => {
 
                     <Button 
                       variant="outline" 
-                      onClick={() => console.log('Environment:', import.meta.env)}
+                      onClick={() => logger.info('Environment:', import.meta.env)}
                     >
                       Log Environment
                     </Button>

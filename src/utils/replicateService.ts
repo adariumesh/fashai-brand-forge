@@ -1,4 +1,5 @@
-import Replicate from 'replicate';
+import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/utils/logger';
 
 export interface ReplicateModel {
   id: string;
@@ -38,8 +39,7 @@ export interface GenerationRequest {
 }
 
 export class ReplicateService {
-  private replicate: Replicate;
-  private apiToken: string;
+  // Server-side AI service via Edge Functions - no direct API access
 
   // Curated models for design generation
   private designModels: ReplicateModel[] = [
@@ -151,16 +151,8 @@ export class ReplicateService {
   ];
 
   constructor() {
-    this.apiToken = process.env.VITE_REPLICATE_API_TOKEN || '';
-    
-    if (!this.apiToken) {
-      console.warn('Replicate API token not configured. AI generation will be limited.');
-      return;
-    }
-
-    this.replicate = new Replicate({
-      auth: this.apiToken,
-    });
+    // Server-side API access handled by Edge Functions
+    // No client-side API token needed
   }
 
   /**
@@ -175,8 +167,47 @@ export class ReplicateService {
     aspectRatio?: '1:1' | '16:9' | '9:16' | '4:3' | '3:4';
     seed?: number;
   }): Promise<ReplicateGeneration> {
-    if (!this.replicate) {
-      throw new Error('Replicate service not initialized');
+    try {
+      logger.info('🎨 Generating image with Replicate via Edge Function:', params.prompt);
+      
+      // Use Edge Function for server-side API access
+      const { data, error } = await supabase.functions.invoke('multi-modal-generate', {
+        body: {
+          text_prompt: params.prompt,
+          negative_prompt: params.negativePrompt,
+          width: params.width || 1024,
+          height: params.height || 1024,
+          style: params.style || 'digital-art',
+          aspect_ratio: params.aspectRatio || '1:1',
+          seed: params.seed,
+          service: 'replicate'
+        }
+      });
+      
+      if (error) {
+        throw new Error(`Replicate Edge Function error: ${error.message}`);
+      }
+      
+      if (!data?.success) {
+        throw new Error(data?.message || 'Replicate generation failed');
+      }
+      
+      // Convert Edge Function response to ReplicateGeneration format
+      return {
+        id: data.design_id,
+        status: 'succeeded',
+        input: params,
+        output: data.asset_url,
+        created_at: new Date().toISOString(),
+        completed_at: new Date().toISOString(),
+        urls: {
+          get: data.asset_url,
+          cancel: ''
+        }
+      };
+    } catch (error) {
+      logger.error('❌ Replicate generation failed:', { error });
+      throw error;
     }
 
     const input = {

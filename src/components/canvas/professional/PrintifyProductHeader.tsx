@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { logger } from '@/utils/logger';
 import { 
   RotateCcw, 
   RotateCw, 
@@ -302,7 +303,7 @@ export const PrintifyProductHeader: React.FC<PrintifyProductHeaderProps> = ({
                 className="ml-2"
                 onClick={() => {
                   // TODO: Navigate to checkout with current design
-                  console.log('Navigate to checkout');
+                  logger.info('Navigate to checkout');
                 }}
               >
                 <ShoppingCart className="h-4 w-4 mr-2" />

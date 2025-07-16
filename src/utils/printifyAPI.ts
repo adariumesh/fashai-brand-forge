@@ -1,3 +1,4 @@
+import { logger } from '@/utils/logger';
 // Printify API integration to get complete product catalog
 // Reference: https://developers.printify.com/#catalog
 
@@ -71,7 +72,7 @@ export class PrintifyAPI {
     }
 
     try {
-      console.log('🛍️ Fetching complete Printify catalog...');
+      logger.info('🛍️ Fetching complete Printify catalog...');
       
       let allProducts: PrintifyProduct[] = [];
       let currentPage = 1;
@@ -101,7 +102,7 @@ export class PrintifyAPI {
         
         allProducts = [...allProducts, ...data.data];
         
-        console.log(`📦 Fetched page ${currentPage}: ${data.data.length} products (Total so far: ${allProducts.length})`);
+        logger.info(`📦 Fetched page ${currentPage}: ${data.data.length} products (Total so far: ${allProducts.length})`);
         
         // Check if there are more pages
         hasMorePages = data.current_page < data.last_page;
@@ -114,7 +115,7 @@ export class PrintifyAPI {
         }
       }
 
-      console.log(`✅ Complete Printify catalog fetched: ${allProducts.length} total products`);
+      logger.info(`✅ Complete Printify catalog fetched: ${allProducts.length} total products`);
       return allProducts;
 
     } catch (error) {
@@ -458,9 +459,9 @@ export class PrintifyAPI {
       const products = await this.getCompleteCatalog();
       const categories = this.getProductCategories(products);
       
-      console.log('🧪 Printify API Test Results:');
-      console.log(`📦 Total Products: ${products.length}`);
-      console.log(`🏷️ Categories: ${categories.join(', ')}`);
+      logger.info('🧪 Printify API Test Results:');
+      logger.info(`📦 Total Products: ${products.length}`);
+      logger.info(`🏷️ Categories: ${categories.join(', ')}`);
       
       return {
         success: true,

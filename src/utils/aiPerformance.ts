@@ -1,5 +1,6 @@
 import { aiCache } from './aiCache';
 import { aiServiceRouter, AIRequest, AIServiceResponse } from './aiServiceRouter';
+import { logger } from '@/utils/logger';
 
 export interface PerformanceConfig {
   enableBatching: boolean;
@@ -95,7 +96,7 @@ export class AIPerformanceOptimizer {
         this.performanceMetrics.totalCacheHits++;
         this.performanceMetrics.totalCostSaved += cachedResult.metadata.cost;
 
-        console.log('⚡ Cache hit - instant response:', {
+        logger.info('⚡ Cache hit - instant response:', {
           requestId,
           duration: metrics.duration,
           savedCost: cachedResult.metadata.cost
@@ -225,7 +226,7 @@ export class AIPerformanceOptimizer {
         metrics.retryCount = attempt;
         
         if (attempt > 0) {
-          console.log(`🔄 Retry attempt ${attempt} for request ${metrics.requestId}`);
+          logger.info(`🔄 Retry attempt ${attempt} for request ${metrics.requestId}`);
           await this.delay(this.config.retryDelay * Math.pow(2, attempt - 1)); // Exponential backoff
         }
 
@@ -262,7 +263,7 @@ export class AIPerformanceOptimizer {
 
     const batch = this.requestQueue.splice(0, this.config.batchSize);
     
-    console.log(`🔄 Processing batch of ${batch.length} requests`);
+    logger.info(`🔄 Processing batch of ${batch.length} requests`);
 
     // Process requests in parallel with concurrency control
     const promises = batch.map(async (batchedRequest) => {
@@ -374,7 +375,7 @@ export class AIPerformanceOptimizer {
   async preloadCommonPrompts(prompts: string[]): Promise<void> {
     if (!this.config.enablePreloading) return;
 
-    console.log(`🚀 Preloading ${prompts.length} common prompts...`);
+    logger.info(`🚀 Preloading ${prompts.length} common prompts...`);
 
     const preloadPromises = prompts.map(async (prompt) => {
       const params: AIRequest = {
@@ -386,14 +387,14 @@ export class AIPerformanceOptimizer {
 
       try {
         await this.processRequest(prompt, params);
-        console.log(`✅ Preloaded: ${prompt.substring(0, 30)}...`);
+        logger.info(`✅ Preloaded: ${prompt.substring(0, 30)}...`);
       } catch (error) {
-        console.warn(`❌ Failed to preload: ${prompt.substring(0, 30)}...`, error);
+        logger.warn(`❌ Failed to preload: ${prompt.substring(0, 30)}...`, { error });
       }
     });
 
     await Promise.all(preloadPromises);
-    console.log('✅ Preloading completed');
+    logger.info('✅ Preloading completed');
   }
 
   /**
@@ -403,7 +404,7 @@ export class AIPerformanceOptimizer {
     setInterval(() => {
       const stats = this.getPerformanceStats();
       
-      console.log('📊 AI Performance Stats:', {
+      logger.info('📊 AI Performance Stats:', {
         totalRequests: stats.totalRequests,
         cacheHitRate: `${stats.cacheHitRate.toFixed(1)}%`,
         averageResponseTime: `${stats.averageResponseTime.toFixed(0)}ms`,
@@ -423,19 +424,19 @@ export class AIPerformanceOptimizer {
     // Adjust batch size based on queue patterns
     if (stats.queuedRequests > this.config.batchSize * 2) {
       this.config.batchSize = Math.min(10, this.config.batchSize + 1);
-      console.log(`📈 Increased batch size to ${this.config.batchSize}`);
+      logger.info(`📈 Increased batch size to ${this.config.batchSize}`);
     } else if (stats.queuedRequests === 0 && this.config.batchSize > 3) {
       this.config.batchSize = Math.max(3, this.config.batchSize - 1);
-      console.log(`📉 Decreased batch size to ${this.config.batchSize}`);
+      logger.info(`📉 Decreased batch size to ${this.config.batchSize}`);
     }
 
     // Adjust concurrency based on performance
     if (stats.averageResponseTime > 30000 && this.config.concurrencyLimit > 5) {
       this.config.concurrencyLimit--;
-      console.log(`📉 Reduced concurrency limit to ${this.config.concurrencyLimit}`);
+      logger.info(`📉 Reduced concurrency limit to ${this.config.concurrencyLimit}`);
     } else if (stats.averageResponseTime < 15000 && this.config.concurrencyLimit < 15) {
       this.config.concurrencyLimit++;
-      console.log(`📈 Increased concurrency limit to ${this.config.concurrencyLimit}`);
+      logger.info(`📈 Increased concurrency limit to ${this.config.concurrencyLimit}`);
     }
   }
 }

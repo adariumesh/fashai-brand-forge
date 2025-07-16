@@ -1,5 +1,6 @@
 // Stripe Payment Provider Implementation
 import { 
+import { logger } from '@/utils/logger';
   PaymentProvider, 
   PaymentOrder, 
   PaymentResult, 
@@ -25,7 +26,7 @@ export class StripeProvider implements PaymentProvider {
   }
 
   async createOrder(order: PaymentOrder): Promise<{ orderId: string; approvalUrl?: string }> {
-    console.log('StripeProvider: createOrder (placeholder)');
+    logger.info('StripeProvider: createOrder (placeholder)');
     // In a real implementation, this would create a Stripe PaymentIntent
     // and return its client_secret as orderId
     return {
@@ -35,7 +36,7 @@ export class StripeProvider implements PaymentProvider {
   }
 
   async capturePayment(orderId: string, paymentData?: unknown): Promise<PaymentResult> {
-    console.log('StripeProvider: capturePayment (placeholder)');
+    logger.info('StripeProvider: capturePayment (placeholder)');
     // In a real implementation, this would confirm the PaymentIntent
     return {
       success: true,
@@ -50,7 +51,7 @@ export class StripeProvider implements PaymentProvider {
   }
 
   async getOrderStatus(orderId: string): Promise<PaymentResult> {
-    console.log('StripeProvider: getOrderStatus (placeholder)');
+    logger.info('StripeProvider: getOrderStatus (placeholder)');
     // In a real implementation, this would retrieve the PaymentIntent status
     return {
       success: true,
@@ -62,7 +63,7 @@ export class StripeProvider implements PaymentProvider {
   }
 
   async refundPayment(paymentId: string, amount?: number): Promise<{ success: boolean; refundId?: string }> {
-    console.log('StripeProvider: refundPayment (placeholder)');
+    logger.info('StripeProvider: refundPayment (placeholder)');
     // In a real implementation, this would create a Stripe Refund
     return {
       success: true,
@@ -71,7 +72,7 @@ export class StripeProvider implements PaymentProvider {
   }
 
   async handleWebhook(payload: unknown, signature?: string): Promise<PaymentResult | null> {
-    console.log('StripeProvider: handleWebhook (placeholder)');
+    logger.info('StripeProvider: handleWebhook (placeholder)');
     // In a real implementation, this would verify the webhook signature
     // and process the event (e.g., payment_intent.succeeded)
     return null;
@@ -80,7 +81,7 @@ export class StripeProvider implements PaymentProvider {
   // Stripe does not directly handle creator payouts in the same way as PayPal Mass Payments.
   // This would typically be handled by a separate payout service or Stripe Connect.
   async payoutToCreator(payout: CreatorPayout): Promise<PayoutResult> {
-    console.log('StripeProvider: payoutToCreator (placeholder - typically handled by Stripe Connect)');
+    logger.info('StripeProvider: payoutToCreator (placeholder - typically handled by Stripe Connect)');
     return {
       success: false,
       creatorId: payout.creatorId,

@@ -99,14 +99,19 @@ class Logger {
 
   private async sendToLoggingService(entry: LogEntry): Promise<void> {
     try {
-      // Send to external logging service (e.g., LogRocket, Sentry, or custom endpoint)
-      await fetch('/api/logs', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(entry),
-      });
+      // Only send to external logging service if endpoint is configured
+      if (import.meta.env.VITE_LOGGING_ENDPOINT) {
+        await fetch(import.meta.env.VITE_LOGGING_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(entry),
+        });
+      } else {
+        // Fallback to console if no external logging service configured
+        console.log(this.formatMessage(entry));
+      }
     } catch (error) {
       // Fallback to console in production if logging service fails
       console.error('Failed to send log to service:', error);
@@ -184,9 +189,9 @@ export const log = {
   security: logger.security.bind(logger),
 };
 
-// Production console override (only in production)
-if (!import.meta.env.DEV) {
-  // Override console methods in production
+// Production console override (disabled during development recovery)
+if (!import.meta.env.DEV && import.meta.env.VITE_OVERRIDE_CONSOLE === 'true') {
+  // Override console methods in production only if explicitly enabled
   const originalConsole = { ...console };
   
   console.log = (...args: unknown[]) => logger.info(String(args[0]), { args: args.slice(1) });

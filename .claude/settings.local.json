@@ -61,7 +61,11 @@
       "Bash(npm run type-check:*)",
       "Bash(true)",
       "Bash(npm run test:jest:*)",
-      "Bash(npx tsc:*)"
+      "Bash(npx tsc:*)",
+      "Bash(SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5mcXZoZXhpZWVxYnJvdW5yc3dsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTA4NTc5NDgsImV4cCI6MjA2NjQzMzk0OH0.mityf29pTAkrLkYmJrFBwols1t8_XhBbsa7bwI0DhrA node test-health-check.cjs)",
+      "Bash(export:*)",
+      "Bash(env)",
+      "Bash(pkill:*)"
     ],
     "deny": []
   }

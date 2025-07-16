@@ -1,4 +1,5 @@
 import * as fabric from 'fabric';
+import { logger } from '@/utils/logger';
 
 export interface SpeechCommand {
   id: string;
@@ -366,7 +367,7 @@ export class SpeechCommandsEngine {
       }
     }
 
-    console.log(`No matching command found for: "${text}"`);
+    logger.info(`No matching command found for: "${text}"`);
     this.onCommandExecuted?.(text, false);
   }
 

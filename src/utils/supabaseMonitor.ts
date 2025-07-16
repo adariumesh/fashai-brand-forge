@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { SupabaseErrorHandler } from './errorRecovery';
+import { logger } from '@/utils/logger';
 
 interface ConnectionHealth {
   isConnected: boolean;
@@ -69,7 +70,7 @@ export class SupabaseMonitor {
         status: responseTime > 2000 ? 'degraded' : 'healthy'
       };
 
-      console.log('✅ Supabase health check passed', {
+      logger.info('✅ Supabase health check passed', {
         responseTime: `${responseTime}ms`,
         status: this.health.status
       });
@@ -113,7 +114,7 @@ export class SupabaseMonitor {
     }
 
     this.isRunning = true;
-    console.log('🔍 Starting Supabase connection monitor');
+    logger.info('🔍 Starting Supabase connection monitor');
 
     // Perform initial health check
     this.performHealthCheck();
@@ -136,7 +137,7 @@ export class SupabaseMonitor {
       this.intervalId = null;
     }
 
-    console.log('🛑 Stopped Supabase connection monitor');
+    logger.info('🛑 Stopped Supabase connection monitor');
   }
 
   getHealth(): ConnectionHealth {
@@ -247,7 +248,7 @@ export const supabaseMonitor = new SupabaseMonitor({
     if (health.consecutiveFailures >= 3) {
       console.error('🚨 Supabase connection appears to be down - implementing fallback measures');
     } else if (health.status === 'healthy' && health.consecutiveFailures === 0) {
-      console.log('✅ Supabase connection restored');
+      logger.info('✅ Supabase connection restored');
     }
   },
   onError: (error) => {

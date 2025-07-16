@@ -1,6 +1,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { Canvas } from 'fabric';
+import { logger } from '@/utils/logger';
 
 interface CanvasState {
   data: string;
@@ -57,7 +58,7 @@ export const useCanvasStateManager = (canvas: Canvas | null, autoSaveInterval = 
     });
 
     lastSavedRef.current = canvasData;
-    console.log('Canvas state saved to history');
+    logger.info('Canvas state saved to history');
   }, [canvas]);
 
   // Auto-save to localStorage with storage quota handling
@@ -77,7 +78,7 @@ export const useCanvasStateManager = (canvas: Canvas | null, autoSaveInterval = 
       localStorage.setItem('canvas_autosave_timestamp', Date.now().toString());
       
       setStateManager(prev => ({ ...prev, hasUnsavedChanges: false }));
-      console.log('Canvas auto-saved');
+      logger.info('Canvas auto-saved');
     } catch (error) {
       if (error instanceof DOMException && error.code === 22) {
         console.warn('LocalStorage quota exceeded, clearing old auto-saves');
@@ -99,7 +100,7 @@ export const useCanvasStateManager = (canvas: Canvas | null, autoSaveInterval = 
     localStorage.setItem('canvas_manual_save_timestamp', Date.now().toString());
     
     setStateManager(prev => ({ ...prev, hasUnsavedChanges: false }));
-    console.log('Canvas manually saved');
+    logger.info('Canvas manually saved');
   }, [canvas]);
 
   // Load from localStorage with enhanced error handling
@@ -120,7 +121,7 @@ export const useCanvasStateManager = (canvas: Canvas | null, autoSaveInterval = 
         canvas.loadFromJSON(savedData).then(() => {
           canvas.renderAll();
           setStateManager(prev => ({ ...prev, hasUnsavedChanges: false }));
-          console.log(`Canvas loaded from ${type} save`);
+          logger.info(`Canvas loaded from ${type} save`);
         }).catch((error) => {
           console.error('Canvas JSON load failed:', error);
           // Clear corrupted data
@@ -151,7 +152,7 @@ export const useCanvasStateManager = (canvas: Canvas | null, autoSaveInterval = 
         canvas.loadFromJSON(prevState.data).then(() => {
           canvas.renderAll();
           setStateManager(prev => ({ ...prev, currentIndex: prevIndex }));
-          console.log('Undo performed');
+          logger.info('Undo performed');
         }).catch((error) => {
           console.error('Undo operation failed:', error);
           // Remove corrupted state from history
@@ -181,7 +182,7 @@ export const useCanvasStateManager = (canvas: Canvas | null, autoSaveInterval = 
         canvas.loadFromJSON(nextState.data).then(() => {
           canvas.renderAll();
           setStateManager(prev => ({ ...prev, currentIndex: nextIndex }));
-          console.log('Redo performed');
+          logger.info('Redo performed');
         }).catch((error) => {
           console.error('Redo operation failed:', error);
           // Remove corrupted state from history

@@ -5,6 +5,7 @@ import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
 import { DesignFeed } from '@/components/gallery/DesignFeed';
+import { logger } from '@/utils/logger';
 
 export const DesignFeedPage: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -26,7 +27,7 @@ export const DesignFeedPage: React.FC = () => {
 
   const handleDesignSelect = (design: any) => {
     // Navigate to design detail or open modal
-    console.log('Selected design:', design);
+    logger.info('Selected design:', design);
   };
 
   const handleRecreateDesign = (prompt: string) => {

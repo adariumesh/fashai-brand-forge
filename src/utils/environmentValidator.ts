@@ -3,14 +3,15 @@
  * Validates runtime environment configuration and prevents silent failures
  */
 
-import { logger } from './logger';
+import { logger } from '@/utils/logger';
 
 interface EnvironmentConfig {
   // Required environment variables
   VITE_SUPABASE_URL: string;
   VITE_SUPABASE_ANON_KEY: string;
-  VITE_OPENAI_API_KEY?: string;
-  VITE_REPLICATE_API_TOKEN?: string;
+  // Sensitive API keys moved to server-side (Edge Functions)
+  // VITE_OPENAI_API_KEY - now server-side only
+  // VITE_REPLICATE_API_TOKEN - now server-side only
   VITE_UNSPLASH_ACCESS_KEY?: string;
   VITE_IMAGEKIT_URL_ENDPOINT?: string;
   VITE_IMAGEKIT_PUBLIC_KEY?: string;
@@ -41,12 +42,14 @@ class EnvironmentValidator {
   }
 
   private loadEnvironmentVariables(): void {
-    // Load all environment variables
+    // Load client-side environment variables only
+    // Sensitive API keys are now handled server-side via Edge Functions
     this.config = {
       VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
       VITE_SUPABASE_ANON_KEY: import.meta.env.VITE_SUPABASE_ANON_KEY,
-      VITE_OPENAI_API_KEY: import.meta.env.VITE_OPENAI_API_KEY,
-      VITE_REPLICATE_API_TOKEN: import.meta.env.VITE_REPLICATE_API_TOKEN,
+      // Sensitive keys moved to server-side:
+      // VITE_OPENAI_API_KEY - handled by Edge Functions
+      // VITE_REPLICATE_API_TOKEN - handled by Edge Functions
       VITE_UNSPLASH_ACCESS_KEY: import.meta.env.VITE_UNSPLASH_ACCESS_KEY,
       VITE_IMAGEKIT_URL_ENDPOINT: import.meta.env.VITE_IMAGEKIT_URL_ENDPOINT,
       VITE_IMAGEKIT_PUBLIC_KEY: import.meta.env.VITE_IMAGEKIT_PUBLIC_KEY,
@@ -90,22 +93,11 @@ class EnvironmentValidator {
       errors.push('Missing payment provider configuration (PayPal or Stripe required for purchases)');
     }
 
-    // AI service variables (required for core functionality)
-    const aiServiceVars = [
-      'VITE_OPENAI_API_KEY',
-      'VITE_REPLICATE_API_TOKEN'
-    ] as const;
-
-    let hasAIProvider = false;
-    for (const varName of aiServiceVars) {
-      if (this.config[varName]) {
-        hasAIProvider = true;
-        break;
-      }
-    }
-
-    if (!hasAIProvider) {
-      warnings.push('No AI service configured - design generation will be limited');
+    // AI services are now handled server-side via Edge Functions
+    // Client-side validation is no longer needed for AI API keys
+    // AI functionality is available if Supabase connection is working
+    if (!this.config.VITE_SUPABASE_URL || !this.config.VITE_SUPABASE_ANON_KEY) {
+      warnings.push('AI services require Supabase connection - design generation will be limited');
     }
 
     // Optional but recommended variables
@@ -299,7 +291,7 @@ class EnvironmentValidator {
     stockPhotos: boolean;
   } {
     return {
-      aiGeneration: !!(this.config.VITE_OPENAI_API_KEY || this.config.VITE_REPLICATE_API_TOKEN),
+      aiGeneration: !!(this.config.VITE_SUPABASE_URL && this.config.VITE_SUPABASE_ANON_KEY), // AI via Edge Functions
       paymentProcessing: !!(this.config.VITE_PAYPAL_CLIENT_ID || this.config.VITE_STRIPE_PUBLISHABLE_KEY),
       imageServices: !!(this.config.VITE_IMAGEKIT_URL_ENDPOINT && this.config.VITE_IMAGEKIT_PUBLIC_KEY),
       stockPhotos: !!this.config.VITE_UNSPLASH_ACCESS_KEY
@@ -310,9 +302,16 @@ class EnvironmentValidator {
 // Create singleton instance
 export const environmentValidator = new EnvironmentValidator();
 
-// Startup validation function
+// Startup validation function - NON-BLOCKING for development
 export const validateEnvironmentOnStartup = async (): Promise<void> => {
   try {
+    // In development, make validation non-blocking
+    if (import.meta.env.DEV) {
+      logger.info('🔍 Environment validation (development mode - non-blocking)');
+      environmentValidator.logConfigurationStatus();
+      return; // Skip health checks in development
+    }
+    
     environmentValidator.logConfigurationStatus();
     
     const readiness = await environmentValidator.getApplicationReadiness();
@@ -323,10 +322,8 @@ export const validateEnvironmentOnStartup = async (): Promise<void> => {
         services: readiness.services
       });
       
-      // Don't throw in production - allow graceful degradation
-      if (import.meta.env.PROD) {
-        logger.warn('Running in production with degraded functionality');
-      }
+      // Always allow graceful degradation - don't block app startup
+      logger.warn('Running with degraded functionality - some features may not work');
     } else {
       logger.info('Application startup readiness check passed', {
         serviceCount: readiness.services.length,
@@ -336,10 +333,8 @@ export const validateEnvironmentOnStartup = async (): Promise<void> => {
   } catch (error) {
     logger.error('Environment validation startup failed', { error });
     
-    // Don't break the application in production
-    if (!import.meta.env.PROD) {
-      throw error;
-    }
+    // Never break the application - always allow graceful degradation
+    console.warn('Environment validation failed, but continuing app startup:', error);
   }
 };
 

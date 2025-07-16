@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { SupabaseErrorHandler } from './errorRecovery';
+import { logger } from '@/utils/logger';
 
 export interface AIServiceConfig {
   id: string;
@@ -119,7 +120,7 @@ class AIServiceRouter {
    * Intelligently route AI request to best available service
    */
   async routeRequest(request: AIRequest): Promise<AIServiceResponse> {
-    console.log('🧠 Routing AI request:', request);
+    logger.info('🧠 Routing AI request:', request);
 
     // Update service health if needed
     await this.updateServiceHealth();
@@ -134,7 +135,7 @@ class AIServiceRouter {
     // Select optimal service based on multiple factors
     const selectedService = this.selectOptimalService(candidates, request);
     
-    console.log(`🎯 Selected service: ${selectedService.name} (${selectedService.id})`);
+    logger.info(`🎯 Selected service: ${selectedService.name} (${selectedService.id})`);
 
     // Execute request with fallback chain
     return await this.executeWithFallback(selectedService, candidates, request);
@@ -276,7 +277,7 @@ class AIServiceRouter {
       };
 
     } catch (primaryError) {
-      console.warn(`Primary service ${primaryService.name} failed:`, primaryError);
+      logger.warn(`Primary service ${primaryService.name} failed:`, { error: primaryError });
       optimizations.push('primary-service-failed');
       
       // Try fallback services
@@ -287,7 +288,7 @@ class AIServiceRouter {
         totalAttempts++;
         
         try {
-          console.log(`🔄 Trying fallback service: ${fallbackService.name}`);
+          logger.info(`🔄 Trying fallback service: ${fallbackService.name}`);
           this.incrementRequestLoad(fallbackService.id);
           
           const result = await this.executeRequest(fallbackService, request);
@@ -307,7 +308,7 @@ class AIServiceRouter {
           };
 
         } catch (fallbackError) {
-          console.warn(`Fallback service ${fallbackService.name} failed:`, fallbackError);
+          logger.warn(`Fallback service ${fallbackService.name} failed:`, { error: fallbackError });
         } finally {
           this.decrementRequestLoad(fallbackService.id);
         }
@@ -390,7 +391,7 @@ class AIServiceRouter {
    * Execute local fallback processing
    */
   private async executeLocalFallback(request: AIRequest): Promise<any> {
-    console.log('🏠 Executing local fallback for request:', request.type);
+    logger.info('🏠 Executing local fallback for request:', request.type);
     
     // Return appropriate fallback based on request type
     switch (request.type) {
@@ -463,11 +464,11 @@ class AIServiceRouter {
           service.averageResponseTime = (service.averageResponseTime * 0.8) + (responseTime * 0.2);
         }
         
-        console.log(`🏥 Health check ${service.name}: ${service.isAvailable ? '✅' : '❌'} (${responseTime}ms)`);
+        logger.info(`🏥 Health check ${service.name}: ${service.isAvailable ? '✅' : '❌'} (${responseTime}ms)`);
         
       } catch (error) {
         service.isAvailable = false;
-        console.warn(`Health check failed for ${service.name}:`, error);
+        logger.warn(`Health check failed for ${service.name}:`, { error });
       }
     }
   }

@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { SupabaseErrorHandler } from '@/utils/errorRecovery';
 import { SupabaseOperations } from '@/utils/supabaseOperations';
 import { useAuth } from '@/hooks/useAuth';
+import { logger } from '@/utils/logger';
 
 interface SavedDesign {
   id: string;
@@ -167,7 +168,7 @@ export const useCanvasPersistence = (
 
       lastCanvasStateRef.current = canvasDataString;
       setLastSaved(new Date());
-      console.log('✅ Design saved successfully:', result.id);
+      logger.info('✅ Design saved successfully:', result.id);
       
       // Refresh saved designs list
       await fetchSavedDesigns();
@@ -217,7 +218,7 @@ export const useCanvasPersistence = (
       canvas.renderAll();
       
       lastCanvasStateRef.current = JSON.stringify(design.canvas_data);
-      console.log('✅ Design loaded successfully:', designId);
+      logger.info('✅ Design loaded successfully:', designId);
       
       return true;
     } catch (error) {
@@ -233,7 +234,7 @@ export const useCanvasPersistence = (
             if (backupData.designId === designId) {
               await canvas.loadFromJSON(backupData.canvasData);
               canvas.renderAll();
-              console.log('📦 Loaded from local backup');
+              logger.info('📦 Loaded from local backup');
               return true;
             }
           }
@@ -288,7 +289,7 @@ export const useCanvasPersistence = (
       if (success) {
         // Remove from local state
         setSavedDesigns(prev => prev.filter(d => d.id !== designId));
-        console.log('✅ Design deleted successfully');
+        logger.info('✅ Design deleted successfully');
         return true;
       }
 
@@ -312,14 +313,14 @@ export const useCanvasPersistence = (
       }
     }, autoSaveInterval);
 
-    console.log('🔄 Auto-save enabled');
+    logger.info('🔄 Auto-save enabled');
   }, [autoSave, autoSaveInterval, saveCanvasState, canvas, user]);
 
   const stopAutoSave = useCallback(() => {
     if (autoSaveTimerRef.current) {
       clearInterval(autoSaveTimerRef.current);
       autoSaveTimerRef.current = undefined;
-      console.log('⏹️ Auto-save disabled');
+      logger.info('⏹️ Auto-save disabled');
     }
   }, []);
 
@@ -341,7 +342,7 @@ export const useCanvasPersistence = (
           localStorage.removeItem('canvas_backup');
         }
         
-        console.log('✅ All designs cleared');
+        logger.info('✅ All designs cleared');
         return true;
       }
 

@@ -93,6 +93,15 @@ BEGIN
 END;
 $$;
 
+-- Fix all marketplace table trigger functions
+ALTER FUNCTION update_published_designs_updated_at() SET search_path = public, extensions;
+ALTER FUNCTION update_design_reviews_updated_at() SET search_path = public, extensions;
+ALTER FUNCTION update_cart_items_updated_at() SET search_path = public, extensions;
+ALTER FUNCTION update_orders_updated_at() SET search_path = public, extensions;
+ALTER FUNCTION generate_slug(TEXT) SET search_path = public, extensions;
+ALTER FUNCTION set_published_design_slug() SET search_path = public, extensions;
+ALTER FUNCTION update_design_stats() SET search_path = public, extensions;
+
 -- Document the security fixes
 COMMENT ON FUNCTION update_publications_updated_at() IS 'Security-hardened function for updating publication timestamps';
 COMMENT ON FUNCTION update_updated_at_column() IS 'Security-hardened function for updating general timestamps';

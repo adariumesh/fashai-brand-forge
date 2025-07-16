@@ -5,6 +5,7 @@ import { FamousDesignsGallery } from '@/components/gallery/FamousDesignsGallery'
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { type FamousDesign } from '@/data/famousDesigns';
+import { logger } from '@/utils/logger';
 
 export const FamousDesigns = () => {
   const { user } = useAuth();
@@ -12,7 +13,7 @@ export const FamousDesigns = () => {
   const { toast } = useToast();
 
   const handleDesignSelect = (design: FamousDesign) => {
-    console.log('Selected design:', design);
+    logger.info('Selected design:', design);
   };
 
   const handleStyleTransfer = (design: FamousDesign) => {

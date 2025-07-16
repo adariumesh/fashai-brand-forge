@@ -1,3 +1,4 @@
+import { logger } from '@/utils/logger';
 interface ABTestVariant {
   id: string;
   name: string;
@@ -33,7 +34,7 @@ class ABTestingFramework {
   // Register a new A/B test
   public registerTest(test: ABTest): void {
     this.tests.set(test.id, test);
-    console.log(`Registered A/B test: ${test.name}`);
+    logger.info(`Registered A/B test: ${test.name}`);
   }
 
   // Get user's variant for a test

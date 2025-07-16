@@ -1,5 +1,6 @@
 // PayPal Payment Provider Implementation
 import { 
+import { logger } from '@/utils/logger';
   PaymentProvider, 
   PaymentOrder, 
   PaymentResult, 
@@ -115,7 +116,7 @@ export class PayPalProvider implements PaymentProvider {
       this.accessToken = data.access_token;
       this.tokenExpiry = Date.now() + (data.expires_in * 1000);
       
-      console.log('✅ PayPal access token obtained');
+      logger.info('✅ PayPal access token obtained');
       return this.accessToken;
     } catch (error) {
       console.error('❌ PayPal authentication failed:', error);
@@ -200,14 +201,14 @@ export class PayPalProvider implements PaymentProvider {
         }
       };
 
-      console.log('🔄 Creating PayPal order:', paypalOrder);
+      logger.info('🔄 Creating PayPal order:', paypalOrder);
 
       const response = await this.apiRequest('/v2/checkout/orders', {
         method: 'POST',
         body: JSON.stringify(paypalOrder)
       });
 
-      console.log('✅ PayPal order created:', response);
+      logger.info('✅ PayPal order created:', response);
 
       // Find approval URL for redirect
       const approvalUrl = response.links?.find((link: PayPalLink) => link.rel === 'approve')?.href;
@@ -228,13 +229,13 @@ export class PayPalProvider implements PaymentProvider {
    */
   async capturePayment(orderId: string, paymentData?: unknown): Promise<PaymentResult> {
     try {
-      console.log('💳 Capturing PayPal payment:', orderId);
+      logger.info('💳 Capturing PayPal payment:', orderId);
 
       const response = await this.apiRequest(`/v2/checkout/orders/${orderId}/capture`, {
         method: 'POST'
       });
 
-      console.log('✅ PayPal payment captured:', response);
+      logger.info('✅ PayPal payment captured:', response);
 
       const purchase_unit = response.purchase_units?.[0];
       const capture = purchase_unit?.payments?.captures?.[0];
@@ -361,7 +362,7 @@ export class PayPalProvider implements PaymentProvider {
       }
 
       const eventType = (payload as PayPalWebhookPayload).event_type;
-      console.log('🔔 PayPal webhook received:', eventType);
+      logger.info('🔔 PayPal webhook received:', eventType);
 
       if (eventType === 'CHECKOUT.ORDER.COMPLETED' || eventType === 'PAYMENT.CAPTURE.COMPLETED') {
         const resource = (payload as PayPalWebhookPayload).resource;
@@ -390,7 +391,7 @@ export class PayPalProvider implements PaymentProvider {
    */
   async payoutToCreator(payout: CreatorPayout): Promise<PayoutResult> {
     try {
-      console.log('💰 Processing creator payout:', payout);
+      logger.info('💰 Processing creator payout:', payout);
 
       const payoutData = {
         sender_batch_header: {

@@ -1,6 +1,7 @@
 // Design Service - Real database integration for saving/loading designs
 import { supabase } from '@/integrations/supabase/client';
 import { User } from '@supabase/supabase-js';
+import { logger } from '@/utils/logger';
 
 export interface SavedDesign {
   id: string;
@@ -63,7 +64,7 @@ class DesignService {
         throw error;
       }
 
-      console.log('✅ Design saved successfully:', data.id);
+      logger.info('✅ Design saved successfully:', data.id);
       return data as SavedDesign;
     } catch (error) {
       console.error('❌ Failed to save design:', error);

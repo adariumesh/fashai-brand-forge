@@ -270,7 +270,7 @@ export const initializePerformanceMonitoring = (): void => {
     performanceMonitor.monitorMobilePerformance();
     
     // Log performance summary every 30 seconds in development
-    if (process.env.NODE_ENV === 'development') {
+    if (import.meta.env.DEV) {
       setInterval(() => {
         const summary = performanceMonitor.getPerformanceSummary();
         const apiStats = performanceMonitor.getApiStats();

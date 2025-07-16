@@ -1,8 +1,8 @@
-// OpenAI DALL-E 3 Service with Usage Limits and Cost Controls
+// OpenAI Service - Server-side generation via Supabase Edge Functions
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/utils/logger';
 
 export interface OpenAIConfig {
-  apiKey: string;
   model: 'dall-e-3' | 'dall-e-2';
   maxRequestsPerUser: number;
   maxRequestsPerDay: number;
@@ -47,28 +47,24 @@ export interface UsageStats {
 
 export class OpenAIService {
   private config: OpenAIConfig;
-  private baseUrl = 'https://api.openai.com/v1';
 
   constructor() {
     this.config = {
-      apiKey: import.meta.env.VITE_OPENAI_API_KEY || '',
       model: 'dall-e-3',
       maxRequestsPerUser: 10, // per day per user
       maxRequestsPerDay: 100, // total per day
       costPerRequest: 4, // ~$0.04 for DALL-E 3 standard
       maxDailyCost: 2000, // $20 daily budget
     };
-
-    if (!this.config.apiKey) {
-      console.warn('OpenAI API key not configured. AI generation will be disabled.');
-    }
   }
 
   /**
-   * Check if service is properly configured
+   * Check if service is properly configured (via Edge Functions)
    */
   isConfigured(): boolean {
-    return !!this.config.apiKey;
+    // Service is considered configured if Supabase client is available
+    // API key validation happens server-side in Edge Functions
+    return !!supabase;
   }
 
   /**
@@ -81,7 +77,7 @@ export class OpenAIService {
         cost: 0,
         remainingRequests: 0,
         remainingBudget: 0,
-        errorMessage: 'OpenAI service not configured. Please add VITE_OPENAI_API_KEY to environment.',
+        errorMessage: 'Supabase client not available. Cannot access AI generation service.',
         usageInfo: { requestsToday: 0, costToday: 0, requestsThisUser: 0 }
       };
     }
@@ -106,19 +102,13 @@ export class OpenAIService {
         };
       }
 
-      console.log('🎨 Generating image with OpenAI DALL-E 3:', request.prompt);
+      logger.info('🎨 Generating image with OpenAI DALL-E 3 via Edge Function:', request.prompt);
 
-      // Make OpenAI API request
-      const response = await fetch(`${this.baseUrl}/images/generations`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.config.apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      // Call Supabase Edge Function instead of direct API call
+      const { data, error } = await supabase.functions.invoke('quick-generate', {
+        body: {
+          prompt: request.prompt,
           model: request.model || this.config.model,
-          prompt: this.enhancePrompt(request.prompt),
-          n: 1,
           size: request.size || '1024x1024',
           quality: request.quality || 'standard',
           style: request.style || 'vivid',
@@ -128,7 +118,7 @@ export class OpenAIService {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error('❌ OpenAI API error:', errorData);
+        logger.error('❌ OpenAI API error:', { errorData });
         
         let errorMessage = 'AI generation failed';
         if (response.status === 429) {
@@ -170,7 +160,7 @@ export class OpenAIService {
       // Update remaining limits
       const updatedStats = await this.getUserUsageStats(userId);
 
-      console.log('✅ Image generated successfully:', imageUrl);
+      logger.info('✅ Image generated successfully:', imageUrl);
 
       return {
         success: true,
@@ -187,7 +177,7 @@ export class OpenAIService {
       };
 
     } catch (error) {
-      console.error('❌ OpenAI generation failed:', error);
+      logger.error('❌ OpenAI generation failed:', { error });
       
       const usageCheck = await this.checkUsageLimits(userId);
       return {
@@ -260,7 +250,7 @@ export class OpenAIService {
       };
 
     } catch (error) {
-      console.error('Error checking usage limits:', error);
+      logger.error('Error checking usage limits:', { error });
       // On error, allow the request but log it
       const defaultStats: UsageStats = {
         userId,
@@ -334,7 +324,7 @@ export class OpenAIService {
       };
 
     } catch (error) {
-      console.error('Error getting user usage stats:', error);
+      logger.error('Error getting user usage stats:', { error });
       // Return default stats on error
       return {
         userId,
@@ -374,7 +364,7 @@ export class OpenAIService {
       return total;
 
     } catch (error) {
-      console.error('Error getting daily usage stats:', error);
+      logger.error('Error getting daily usage stats:', { error });
       return { requests: 0, cost: 0 };
     }
   }
@@ -395,7 +385,7 @@ export class OpenAIService {
       if (error) throw error;
 
     } catch (error) {
-      console.error('Error recording usage:', error);
+      logger.error('Error recording usage:', { error });
       // Don't throw - this shouldn't block the user
     }
   }

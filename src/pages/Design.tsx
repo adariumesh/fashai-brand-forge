@@ -30,6 +30,7 @@ const CanvasEditorSection = React.lazy(() => import('@/components/design/CanvasE
 // Import services
 import { multiModalAI, MultiModalResponse } from '@/lib/multiModalAI';
 import { CreativeBrief } from '@/components/creative/CreativeBriefBuilder';
+import { logger } from '@/utils/logger';
 
 interface Product {
   id: string;
@@ -78,7 +79,7 @@ const Design = () => {
     enableAutoSave: true,
     enableAnalytics: true,
     onStepChange: (step) => {
-      console.log('📍 Navigation step changed:', step);
+      logger.info('📍 Navigation step changed:', step);
     }
   });
 
@@ -116,7 +117,7 @@ const Design = () => {
     setDesignResult(null);
     
     try {
-      console.log('🎨 Processing creative brief:', brief);
+      logger.info('🎨 Processing creative brief:', brief);
       
       const imageFiles = brief.uploadedImages.map(img => img.file);
       

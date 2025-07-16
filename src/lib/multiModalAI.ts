@@ -5,6 +5,7 @@ import { AIServiceUtils, aiServiceRouter } from '@/utils/aiServiceRouter';
 import { PromptEngineering, PromptConfig } from '@/utils/promptEngineering';
 import { aiPerformanceOptimizer } from '@/utils/aiPerformance';
 import { aiCache } from '@/utils/aiCache';
+import { logger } from '@/utils/logger';
 
 export interface MultiModalRequest {
   textPrompt: string;
@@ -47,7 +48,7 @@ class MultiModalAIService {
    * Process multi-modal creative brief (text + images + styles)
    */
   async processCreativeBrief(request: MultiModalRequest): Promise<MultiModalResponse> {
-    console.log('🎨 Processing multi-modal creative brief with enhanced prompt engineering:', request);
+    logger.info('🎨 Processing multi-modal creative brief with enhanced prompt engineering:', request);
     
     try {
       // Step 1: Enhanced prompt analysis and engineering
@@ -78,7 +79,7 @@ class MultiModalAIService {
       // Generate enhanced prompt
       const enhancedPromptResult = PromptEngineering.enhance(promptConfig);
       
-      console.log('📝 Enhanced prompt engineering:', {
+      logger.info('📝 Enhanced prompt engineering:', {
         complexity: enhancedPromptResult.estimatedComplexity,
         recommendedService: enhancedPromptResult.recommendedService,
         qualityModifiers: enhancedPromptResult.qualityModifiers
@@ -93,7 +94,7 @@ class MultiModalAIService {
       let imageData: Array<{ data: string; filename: string }> = [];
       
       if (request.images && request.images.length > 0) {
-        console.log('📸 Converting images to base64...');
+        logger.info('📸 Converting images to base64...');
         imageData = await Promise.all(
           request.images.map(async (file) => ({
             data: await this.fileToBase64(file),
@@ -126,17 +127,17 @@ class MultiModalAIService {
         throw new Error(aiResponse?.message || 'AI generation failed');
       }
 
-      console.log(`✅ AI generation completed using ${aiResponse.processing_info.ai_service} (${aiResponse.processing_info.processing_time_ms}ms)`);
+      logger.info(`✅ AI generation completed using ${aiResponse.processing_info.ai_service} (${aiResponse.processing_info.processing_time_ms}ms)`);
 
       // Step 5: Process the AI response into our standard format
       const data = aiResponse;
       
-      console.log('✅ Multi-modal processing completed:', data);
+      logger.info('✅ Multi-modal processing completed:', data);
       
       // Post-process the generated image for optimization
       if (data.asset_url && data.success) {
         try {
-          console.log('🖼️ Post-processing generated image...');
+          logger.info('🖼️ Post-processing generated image...');
           const processedResult = await imageProcessor.processImage(data.asset_url, {
             enhanceQuality: true,
             optimizeForWeb: true,
@@ -162,9 +163,9 @@ class MultiModalAIService {
             image_metadata: processedResult.metadata
           };
           
-          console.log('✨ Image post-processing completed');
+          logger.info('✨ Image post-processing completed');
         } catch (processingError) {
-          console.warn('⚠️ Image post-processing failed, using original:', processingError);
+          logger.warn('⚠️ Image post-processing failed, using original:', { error: processingError });
           // Continue with original image if post-processing fails
         }
       }
@@ -172,7 +173,7 @@ class MultiModalAIService {
       return data as MultiModalResponse;
       
     } catch (error) {
-      console.error('❌ Multi-modal processing failed:', error);
+      logger.error('❌ Multi-modal processing failed:', { error });
       
       // Enhanced fallback system with optimization
       return await this.createOptimizedFallback(request, error, enhancedPromptResult);
@@ -183,7 +184,7 @@ class MultiModalAIService {
    * Create fallback response when AI generation fails
    */
   private createFallbackResponse(request: MultiModalRequest, error: unknown): MultiModalResponse {
-    console.log('🔄 Creating fallback response for failed AI generation');
+    logger.info('🔄 Creating fallback response for failed AI generation');
     
     const fallbackImageUrl = this.generateFallbackImage(request.textPrompt);
     
@@ -225,7 +226,7 @@ class MultiModalAIService {
    * Enhanced fallback with optimized image processing
    */
   private async createOptimizedFallback(request: MultiModalRequest, error: unknown, enhancedPromptResult?: any): Promise<MultiModalResponse> {
-    console.log('🔄 Creating optimized fallback response');
+    logger.info('🔄 Creating optimized fallback response');
     
     const fallbackImageUrl = this.generateFallbackImage(request.textPrompt);
     
@@ -259,7 +260,7 @@ class MultiModalAIService {
         }
       };
     } catch (processingError) {
-      console.warn('Fallback optimization failed, using simple fallback');
+      logger.warn('Fallback optimization failed, using simple fallback', { error: processingError });
       return this.createFallbackResponse(request, error);
     }
   }
@@ -325,7 +326,7 @@ class MultiModalAIService {
         
       return (profile?.subscription_tier as 'free' | 'pro' | 'enterprise') || 'free';
     } catch (error) {
-      console.warn('Failed to get user tier:', error);
+      logger.warn('Failed to get user tier:', { error });
       return 'free';
     }
   }
@@ -338,7 +339,7 @@ class MultiModalAIService {
       const { data: { user } } = await supabase.auth.getUser();
       return user?.id;
     } catch (error) {
-      console.warn('Failed to get user ID:', error);
+      logger.warn('Failed to get user ID:', { error });
       return undefined;
     }
   }
@@ -382,7 +383,7 @@ class MultiModalAIService {
         resolve(base64);
       };
       reader.onerror = error => {
-        console.error('Failed to convert file to base64:', error);
+        logger.error('Failed to convert file to base64:', { error });
         reject(new Error('Failed to process uploaded image. Please try a different image.'));
       };
     });

@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/utils/logger';
 
 export interface CacheEntry {
   id: string;
@@ -106,7 +107,7 @@ export class AICache {
       this.cacheStats.hits++;
       memoryResult.metadata.hitCount++;
       
-      console.log('🎯 Cache HIT (memory):', {
+      logger.info('🎯 Cache HIT (memory):', {
         key: cacheKey,
         hitCount: memoryResult.metadata.hitCount,
         savings: `$${memoryResult.metadata.cost}`
@@ -123,7 +124,7 @@ export class AICache {
         this.memoryCache.set(cacheKey, persistentResult);
         this.cacheStats.hits++;
         
-        console.log('🎯 Cache HIT (database):', {
+        logger.info('🎯 Cache HIT (database):', {
           key: cacheKey,
           age: Date.now() - persistentResult.metadata.timestamp,
           savings: `$${persistentResult.metadata.cost}`
@@ -134,7 +135,7 @@ export class AICache {
     }
 
     this.cacheStats.misses++;
-    console.log('❌ Cache MISS:', { key: cacheKey });
+    logger.info('❌ Cache MISS:', { key: cacheKey });
     return null;
   }
 
@@ -179,7 +180,7 @@ export class AICache {
     // Cleanup if memory cache is too large
     this.cleanupMemoryCache();
 
-    console.log('💾 Cached result:', {
+    logger.info('💾 Cached result:', {
       key: cacheKey,
       service: metadata.serviceUsed,
       cost: metadata.cost,
@@ -195,7 +196,7 @@ export class AICache {
     
     try {
       // Mock implementation for testing - actual DB integration requires migration
-      console.log('Database cache lookup disabled for testing');
+      logger.info('Database cache lookup disabled for testing');
       return null;
     } catch (error) {
       console.warn('Failed to get from cache database:', error);
@@ -211,7 +212,7 @@ export class AICache {
     
     try {
       // Mock implementation for testing - actual DB integration requires migration
-      console.log('Database cache save disabled for testing');
+      logger.info('Database cache save disabled for testing');
     } catch (error) {
       console.warn('Failed to save to cache database:', error);
     }
@@ -251,7 +252,7 @@ export class AICache {
     }
     
     if (expired.length > 0) {
-      console.log(`🧹 Cleaned up ${expired.length} expired cache entries`);
+      logger.info(`🧹 Cleaned up ${expired.length} expired cache entries`);
     }
 
     // Save stats to localStorage
@@ -278,7 +279,7 @@ export class AICache {
       this.memoryCache.delete(entries[i][0]);
     }
     
-    console.log(`🧹 Memory cache cleanup: removed ${toRemove} entries`);
+    logger.info(`🧹 Memory cache cleanup: removed ${toRemove} entries`);
   }
 
   /**
@@ -329,13 +330,13 @@ export class AICache {
     if (this.config.enablePersistence) {
       try {
         // Mock implementation for testing
-        console.log('Database cache clear disabled for testing');
+        logger.info('Database cache clear disabled for testing');
       } catch (error) {
         console.warn('Failed to clear database cache:', error);
       }
     }
 
-    console.log('🗑️ Cache cleared');
+    logger.info('🗑️ Cache cleared');
   }
 
   /**
@@ -346,7 +347,7 @@ export class AICache {
 
     try {
       // Mock implementation for testing
-      console.log('🚀 Preload disabled for testing - would load popular cache entries');
+      logger.info('🚀 Preload disabled for testing - would load popular cache entries');
     } catch (error) {
       console.warn('Failed to preload popular prompts:', error);
     }
@@ -373,7 +374,7 @@ export const CacheUtils = {
    * Smart cache warming for common prompts
    */
   async warmCache(commonPrompts: string[]): Promise<void> {
-    console.log('🔥 Warming cache with common prompts...');
+    logger.info('🔥 Warming cache with common prompts...');
     // This would typically be called with popular prompts from analytics
     await aiCache.preloadPopularPrompts();
   },
@@ -386,7 +387,7 @@ export const CacheUtils = {
       const stats = aiCache.getStats();
       const memoryUsage = aiCache.getMemoryUsage();
       
-      console.log('📊 Cache Performance:', {
+      logger.info('📊 Cache Performance:', {
         hitRate: `${stats.hitRate.toFixed(1)}%`,
         totalSavings: `$${stats.totalSavings.toFixed(2)}`,
         memoryUsage: `${memoryUsage.toFixed(1)}MB`,

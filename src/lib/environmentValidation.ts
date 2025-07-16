@@ -1,3 +1,4 @@
+import { logger } from '@/utils/logger';
 // Environment Variable Validation and Configuration Status
 interface EnvironmentConfig {
   // Supabase
@@ -166,13 +167,13 @@ class EnvironmentValidator {
     const status = this.getPlatformStatus();
     
     console.group('🔧 Environment Configuration Status');
-    console.log(`Level: ${status.level.toUpperCase()}`);
-    console.log(`Message: ${status.message}`);
-    console.log(`Capability: ${this.getCapabilityPercentage()}%`);
+    logger.info(`Level: ${status.level.toUpperCase()}`);
+    logger.info(`Message: ${status.message}`);
+    logger.info(`Capability: ${this.getCapabilityPercentage()}%`);
     
     if (status.capabilities.length > 0) {
       console.group('✅ Configured Services:');
-      status.capabilities.forEach(service => console.log(`  • ${service}`));
+      status.capabilities.forEach(service => logger.info(`  • ${service}`));
       console.groupEnd();
     }
     
@@ -180,9 +181,9 @@ class EnvironmentValidator {
       console.group('❌ Missing Services:');
       status.missingServices.forEach(service => {
         const serviceInfo = this.services.find(s => s.name === service);
-        console.log(`  • ${service} ${serviceInfo?.required ? '(REQUIRED)' : '(optional)'}`);
+        logger.info(`  • ${service} ${serviceInfo?.required ? '(REQUIRED)' : '(optional)'}`);
         if (serviceInfo?.configHint) {
-          console.log(`    ${serviceInfo.configHint}`);
+          logger.info(`    ${serviceInfo.configHint}`);
         }
       });
       console.groupEnd();

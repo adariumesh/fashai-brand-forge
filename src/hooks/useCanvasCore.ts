@@ -6,6 +6,7 @@ import { useCanvasStateManager } from './useCanvasStateManager';
 import { useCanvasPersistence, PersistenceOptions } from './useCanvasPersistence';
 import { useResponsiveCanvas } from './useResponsiveCanvas';
 import { useMobileGestures } from './useMobileGestures';
+import { logger } from '@/utils/logger';
 
 // Types
 interface CanvasConfig {
@@ -223,7 +224,7 @@ export const useCanvasCore = (options: CanvasCoreOptions = {}): {
       });
       
       setCanvas(newCanvas);
-      console.log('Canvas initialized successfully');
+      logger.info('Canvas initialized successfully');
     } catch (err) {
       handleError(err as Error, 'initializeCanvas');
     } finally {
@@ -239,7 +240,7 @@ export const useCanvasCore = (options: CanvasCoreOptions = {}): {
         setCanvas(null);
         setSelectedObject(null);
         setSelectedObjects([]);
-        console.log('Canvas destroyed successfully');
+        logger.info('Canvas destroyed successfully');
       } catch (err) {
         handleError(err as Error, 'destroyCanvas');
       }

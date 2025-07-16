@@ -1,5 +1,6 @@
 import { ImageKitService, AIImageProcessingOptions, ImageOptimizationOptions } from './imagekitService';
 import { ErrorRecovery, SupabaseErrorHandler } from './errorRecovery';
+import { logger } from '@/utils/logger';
 
 export interface ProcessedImageResult {
   originalUrl: string;
@@ -49,7 +50,7 @@ export class OptimizedImageProcessor {
     const cacheKey = this.generateCacheKey(imageUrl, options);
     const cached = this.getCachedResult(cacheKey);
     if (cached) {
-      console.log('📦 Using cached processed image');
+      logger.info('📦 Using cached processed image');
       return cached;
     }
 

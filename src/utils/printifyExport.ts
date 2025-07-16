@@ -1,3 +1,4 @@
+import { logger } from '@/utils/logger';
 /**
  * Printify Export Specifications and Validation
  * 
@@ -128,7 +129,7 @@ export class PrintifyExportValidator {
     const currentHeight = fabricCanvas.height || 500;
     const requiredScale = this.calculateRequiredScale(currentWidth, currentHeight, placementType);
     
-    console.log(`🎯 Exporting for Printify:`, {
+    logger.info(`🎯 Exporting for Printify:`, {
       placementType,
       currentSize: `${currentWidth}x${currentHeight}`,
       targetSize: `${spec.width}x${spec.height}`,
@@ -154,7 +155,7 @@ export class PrintifyExportValidator {
     if (!validation.isValid) {
       console.error('❌ Export validation failed:', validation.errors);
     } else {
-      console.log('✅ Export validated successfully:', {
+      logger.info('✅ Export validated successfully:', {
         size: `${validation.dimensions.width}x${validation.dimensions.height}`,
         fileSize: `${validation.fileSize.toFixed(1)}MB`
       });
