@@ -84,7 +84,7 @@ class MultiModalAIService {
         qualityModifiers: enhancedPromptResult.qualityModifiers
       });
 
-      // Step 2: Determine optimal AI service based on enhanced analysis
+      // Step 2: Get user information
       const userTier = await this.getUserTier();
       const aiRequestParams = PromptEngineering.buildAIRequest(promptConfig);
       const priority = promptConfig.printQuality === 'premium' ? 'high' : 'normal';
@@ -105,39 +105,31 @@ class MultiModalAIService {
         enhancedPromptResult.enhancedPrompt += `\n\nINCORPORATE REFERENCE IMAGES: Drawing inspiration from ${imageData.length} uploaded reference image(s), maintain the original creative vision while integrating relevant visual elements.`;
       }
       
-      // Step 4: Use performance-optimized AI processing with caching
-      const aiResponse = await aiPerformanceOptimizer.processRequest(
-        enhancedPromptResult.enhancedPrompt,
-        {
-          ...aiRequestParams,
-          priority: priority as 'low' | 'normal' | 'high',
-          userTier,
-          budget: this.getBudgetForUser(userTier),
-          timeoutMs: 45000 // 45 second timeout
+      // Step 4: Call the real AI service directly via Supabase Edge Functions
+      const userId = await this.getUserId();
+      const { data: aiResponse, error } = await supabase.functions.invoke('multi-modal-generate', {
+        body: {
+          text_prompt: enhancedPromptResult.enhancedPrompt,
+          images: imageData,
+          style_modifiers: request.styleModifiers,
+          color_mood: request.colorMood,
+          creative_combination: request.creativeCombination,
+          user_id: userId
         }
-      );
+      });
 
-      console.log(`✅ AI generation completed using ${aiResponse.serviceUsed} (${aiResponse.processingTime}ms, $${aiResponse.cost})`);
+      if (error) {
+        throw new Error(`AI service error: ${error.message}`);
+      }
+
+      if (!aiResponse || !aiResponse.success) {
+        throw new Error(aiResponse?.message || 'AI generation failed');
+      }
+
+      console.log(`✅ AI generation completed using ${aiResponse.processing_info.ai_service} (${aiResponse.processing_info.processing_time_ms}ms)`);
 
       // Step 5: Process the AI response into our standard format
-      const data = aiResponse.data;
-      
-      if (!aiResponse || !data) {
-        throw new Error('AI service returned no data');
-      }
-      
-      if (!data.success) {
-        console.error('❌ AI generation failed:', data);
-        
-        // Handle specific failure cases
-        if (data?.error === 'Generation failed') {
-          throw new Error('AI generation failed. Your design might be too complex or violate content policies. Please try a different prompt.');
-        } else if (data?.message?.includes('API key')) {
-          throw new Error('AI service is temporarily unavailable. Using stock image instead. Your design will still work great!');
-        } else {
-          throw new Error(data?.message || 'AI generation failed. Please try again with a different prompt.');
-        }
-      }
+      const data = aiResponse;
       
       console.log('✅ Multi-modal processing completed:', data);
       
@@ -159,10 +151,6 @@ class MultiModalAIService {
           data.enhanced_prompt = enhancedPromptResult.enhancedPrompt;
           data.processing_info = {
             ...data.processing_info,
-            ai_service: aiResponse.serviceUsed,
-            processing_time_ms: aiResponse.processingTime,
-            cost: aiResponse.cost,
-            quality_score: aiResponse.qualityScore,
             prompt_engineering: {
               estimated_complexity: enhancedPromptResult.estimatedComplexity,
               recommended_service: enhancedPromptResult.recommendedService,
@@ -339,6 +327,19 @@ class MultiModalAIService {
     } catch (error) {
       console.warn('Failed to get user tier:', error);
       return 'free';
+    }
+  }
+
+  /**
+   * Get current user ID
+   */
+  private async getUserId(): Promise<string | undefined> {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      return user?.id;
+    } catch (error) {
+      console.warn('Failed to get user ID:', error);
+      return undefined;
     }
   }
   

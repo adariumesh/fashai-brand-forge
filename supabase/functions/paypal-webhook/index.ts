@@ -60,11 +60,12 @@ async function verifyPayPalSignature(params: {
     return false
   }
   
-  // In development, allow skipping signature verification
-  if (Deno.env.get('DENO_ENV') === 'development') {
-    console.log('Development mode: skipping PayPal signature verification')
-    return true
-  }
+  // SECURITY: Never skip signature verification in any environment
+  // This prevents webhook injection attacks
+  // if (Deno.env.get('DENO_ENV') === 'development') {
+  //   console.log('Development mode: skipping PayPal signature verification')
+  //   return true
+  // }
   
   // Get PayPal webhook verification credentials
   const paypalWebhookId = Deno.env.get('PAYPAL_WEBHOOK_ID')

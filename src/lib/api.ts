@@ -124,37 +124,30 @@ export interface QuickGenerateResponse {
 }
 
 export const apiClient = {
-  // New unified generation function for 60-second flow with error recovery
+  // New unified generation function for 60-second flow with real AI integration
   async quickGenerate(prompt: string, userId?: string): Promise<QuickGenerateResponse> {
-    return await aiGenerationBreaker.execute(async () => {
-      return await ErrorRecovery.retryApiCall(
-        async () => {
-          const { data, error } = await supabase.functions.invoke('quick-generate', {
-            body: { 
-              prompt,
-              user_id: userId,
-              auto_product_creation: true
-            }
-          })
-          
-          if (error) {
-            throw new Error(`Quick generation failed: ${error.message}`)
-          }
-          
-          return data
-        },
-        'quick-generate',
-        {
-          success: false,
-          design_id: `fallback-${Date.now()}`,
-          asset_url: `https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=512&h=512&fit=crop&q=80&txt=${encodeURIComponent(prompt)}`,
-          original_prompt: prompt,
-          enhanced_prompt: prompt,
-          processing_time_ms: 0,
-          message: 'Using fallback design due to service issues'
-        } as QuickGenerateResponse
-      )
-    })
+    try {
+      const { data, error } = await supabase.functions.invoke('quick-generate', {
+        body: { 
+          prompt,
+          user_id: userId,
+          auto_product_creation: true
+        }
+      })
+      
+      if (error) {
+        throw new Error(`Quick generation failed: ${error.message}`)
+      }
+      
+      if (!data || !data.success) {
+        throw new Error(data?.message || 'AI generation failed')
+      }
+      
+      return data
+    } catch (error) {
+      logger.error('AI generation failed', { error, prompt, userId });
+      throw error;
+    }
   },
 
   // Legacy function for backward compatibility
