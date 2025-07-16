@@ -1,0 +1,346 @@
+/**
+ * Production Environment Validator
+ * Validates runtime environment configuration and prevents silent failures
+ */
+
+import { logger } from './logger';
+
+interface EnvironmentConfig {
+  // Required environment variables
+  VITE_SUPABASE_URL: string;
+  VITE_SUPABASE_ANON_KEY: string;
+  VITE_OPENAI_API_KEY?: string;
+  VITE_REPLICATE_API_TOKEN?: string;
+  VITE_UNSPLASH_ACCESS_KEY?: string;
+  VITE_IMAGEKIT_URL_ENDPOINT?: string;
+  VITE_IMAGEKIT_PUBLIC_KEY?: string;
+  VITE_PAYPAL_CLIENT_ID?: string;
+  VITE_STRIPE_PUBLISHABLE_KEY?: string;
+}
+
+interface ValidationResult {
+  isValid: boolean;
+  errors: string[];
+  warnings: string[];
+  config: Partial<EnvironmentConfig>;
+}
+
+interface HealthCheck {
+  service: string;
+  status: 'healthy' | 'degraded' | 'unhealthy';
+  responseTime?: number;
+  error?: string;
+}
+
+class EnvironmentValidator {
+  private config: Partial<EnvironmentConfig> = {};
+  private validationResult: ValidationResult | null = null;
+
+  constructor() {
+    this.loadEnvironmentVariables();
+  }
+
+  private loadEnvironmentVariables(): void {
+    // Load all environment variables
+    this.config = {
+      VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
+      VITE_SUPABASE_ANON_KEY: import.meta.env.VITE_SUPABASE_ANON_KEY,
+      VITE_OPENAI_API_KEY: import.meta.env.VITE_OPENAI_API_KEY,
+      VITE_REPLICATE_API_TOKEN: import.meta.env.VITE_REPLICATE_API_TOKEN,
+      VITE_UNSPLASH_ACCESS_KEY: import.meta.env.VITE_UNSPLASH_ACCESS_KEY,
+      VITE_IMAGEKIT_URL_ENDPOINT: import.meta.env.VITE_IMAGEKIT_URL_ENDPOINT,
+      VITE_IMAGEKIT_PUBLIC_KEY: import.meta.env.VITE_IMAGEKIT_PUBLIC_KEY,
+      VITE_PAYPAL_CLIENT_ID: import.meta.env.VITE_PAYPAL_CLIENT_ID,
+      VITE_STRIPE_PUBLISHABLE_KEY: import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY,
+    };
+  }
+
+  /**
+   * Validate environment configuration
+   * Returns validation result with errors and warnings
+   */
+  public validate(): ValidationResult {
+    const errors: string[] = [];
+    const warnings: string[] = [];
+
+    // Critical environment variables (required for basic functionality)
+    const requiredVars = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY'] as const;
+    
+    for (const varName of requiredVars) {
+      if (!this.config[varName]) {
+        errors.push(`Missing required environment variable: ${varName}`);
+      }
+    }
+
+    // Business-critical variables (required for conversion)
+    const businessCriticalVars = [
+      'VITE_PAYPAL_CLIENT_ID',
+      'VITE_STRIPE_PUBLISHABLE_KEY'
+    ] as const;
+
+    let hasPrimaryPaymentProvider = false;
+    for (const varName of businessCriticalVars) {
+      if (this.config[varName]) {
+        hasPrimaryPaymentProvider = true;
+        break;
+      }
+    }
+
+    if (!hasPrimaryPaymentProvider) {
+      errors.push('Missing payment provider configuration (PayPal or Stripe required for purchases)');
+    }
+
+    // AI service variables (required for core functionality)
+    const aiServiceVars = [
+      'VITE_OPENAI_API_KEY',
+      'VITE_REPLICATE_API_TOKEN'
+    ] as const;
+
+    let hasAIProvider = false;
+    for (const varName of aiServiceVars) {
+      if (this.config[varName]) {
+        hasAIProvider = true;
+        break;
+      }
+    }
+
+    if (!hasAIProvider) {
+      warnings.push('No AI service configured - design generation will be limited');
+    }
+
+    // Optional but recommended variables
+    const optionalVars = [
+      'VITE_UNSPLASH_ACCESS_KEY',
+      'VITE_IMAGEKIT_URL_ENDPOINT',
+      'VITE_IMAGEKIT_PUBLIC_KEY'
+    ] as const;
+
+    for (const varName of optionalVars) {
+      if (!this.config[varName]) {
+        warnings.push(`Optional service not configured: ${varName}`);
+      }
+    }
+
+    // Validate URL formats
+    if (this.config.VITE_SUPABASE_URL && !this.isValidUrl(this.config.VITE_SUPABASE_URL)) {
+      errors.push('Invalid VITE_SUPABASE_URL format');
+    }
+
+    if (this.config.VITE_IMAGEKIT_URL_ENDPOINT && !this.isValidUrl(this.config.VITE_IMAGEKIT_URL_ENDPOINT)) {
+      warnings.push('Invalid VITE_IMAGEKIT_URL_ENDPOINT format');
+    }
+
+    this.validationResult = {
+      isValid: errors.length === 0,
+      errors,
+      warnings,
+      config: this.config
+    };
+
+    return this.validationResult;
+  }
+
+  /**
+   * Perform health checks on external services
+   */
+  public async performHealthChecks(): Promise<HealthCheck[]> {
+    const healthChecks: HealthCheck[] = [];
+
+    // Supabase health check
+    if (this.config.VITE_SUPABASE_URL) {
+      healthChecks.push(await this.checkSupabaseHealth());
+    }
+
+    // Payment provider health checks
+    if (this.config.VITE_STRIPE_PUBLISHABLE_KEY) {
+      healthChecks.push(await this.checkStripeHealth());
+    }
+
+    if (this.config.VITE_PAYPAL_CLIENT_ID) {
+      healthChecks.push(await this.checkPayPalHealth());
+    }
+
+    return healthChecks;
+  }
+
+  private async checkSupabaseHealth(): Promise<HealthCheck> {
+    const startTime = performance.now();
+    
+    try {
+      const response = await fetch(`${this.config.VITE_SUPABASE_URL}/rest/v1/`, {
+        method: 'HEAD',
+        headers: {
+          'apikey': this.config.VITE_SUPABASE_ANON_KEY || '',
+        },
+        signal: AbortSignal.timeout(5000) // 5 second timeout
+      });
+
+      const responseTime = performance.now() - startTime;
+
+      if (response.ok) {
+        return {
+          service: 'Supabase',
+          status: responseTime < 1000 ? 'healthy' : 'degraded',
+          responseTime
+        };
+      } else {
+        return {
+          service: 'Supabase',
+          status: 'unhealthy',
+          responseTime,
+          error: `HTTP ${response.status}`
+        };
+      }
+    } catch (error) {
+      return {
+        service: 'Supabase',
+        status: 'unhealthy',
+        responseTime: performance.now() - startTime,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+
+  private async checkStripeHealth(): Promise<HealthCheck> {
+    // Basic validation that Stripe key looks correct
+    const isValidFormat = this.config.VITE_STRIPE_PUBLISHABLE_KEY?.startsWith('pk_');
+    
+    return {
+      service: 'Stripe',
+      status: isValidFormat ? 'healthy' : 'unhealthy',
+      error: isValidFormat ? undefined : 'Invalid Stripe publishable key format'
+    };
+  }
+
+  private async checkPayPalHealth(): Promise<HealthCheck> {
+    // Basic validation that PayPal client ID looks correct
+    const isValidFormat = this.config.VITE_PAYPAL_CLIENT_ID && 
+                         this.config.VITE_PAYPAL_CLIENT_ID.length > 20;
+    
+    return {
+      service: 'PayPal',
+      status: isValidFormat ? 'healthy' : 'unhealthy',
+      error: isValidFormat ? undefined : 'Invalid PayPal client ID format'
+    };
+  }
+
+  private isValidUrl(url: string): boolean {
+    try {
+      new URL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Log comprehensive configuration status
+   */
+  public logConfigurationStatus(): void {
+    const validation = this.validate();
+
+    if (validation.isValid) {
+      logger.info('Environment validation passed', {
+        warningCount: validation.warnings.length,
+        configuredServices: Object.keys(validation.config).filter(
+          key => validation.config[key as keyof EnvironmentConfig]
+        ).length
+      });
+    } else {
+      logger.error('Environment validation failed', {
+        errors: validation.errors,
+        errorCount: validation.errors.length
+      });
+    }
+
+    // Log warnings separately
+    validation.warnings.forEach(warning => {
+      logger.warn('Environment configuration warning', { warning });
+    });
+
+    // Log business impact
+    if (!validation.isValid) {
+      logger.business('environment_validation_failed', {
+        errorCount: validation.errors.length,
+        warningCount: validation.warnings.length,
+        businessImpact: 'potential_service_degradation'
+      });
+    }
+  }
+
+  /**
+   * Get application readiness status
+   */
+  public async getApplicationReadiness(): Promise<{
+    ready: boolean;
+    services: HealthCheck[];
+    validation: ValidationResult;
+  }> {
+    const validation = this.validate();
+    const services = await this.performHealthChecks();
+
+    const ready = validation.isValid && 
+                 services.every(service => service.status !== 'unhealthy');
+
+    return {
+      ready,
+      services,
+      validation
+    };
+  }
+
+  /**
+   * Graceful degradation configuration
+   */
+  public getFeatureFlags(): {
+    aiGeneration: boolean;
+    paymentProcessing: boolean;
+    imageServices: boolean;
+    stockPhotos: boolean;
+  } {
+    return {
+      aiGeneration: !!(this.config.VITE_OPENAI_API_KEY || this.config.VITE_REPLICATE_API_TOKEN),
+      paymentProcessing: !!(this.config.VITE_PAYPAL_CLIENT_ID || this.config.VITE_STRIPE_PUBLISHABLE_KEY),
+      imageServices: !!(this.config.VITE_IMAGEKIT_URL_ENDPOINT && this.config.VITE_IMAGEKIT_PUBLIC_KEY),
+      stockPhotos: !!this.config.VITE_UNSPLASH_ACCESS_KEY
+    };
+  }
+}
+
+// Create singleton instance
+export const environmentValidator = new EnvironmentValidator();
+
+// Startup validation function
+export const validateEnvironmentOnStartup = async (): Promise<void> => {
+  try {
+    environmentValidator.logConfigurationStatus();
+    
+    const readiness = await environmentValidator.getApplicationReadiness();
+    
+    if (!readiness.ready) {
+      logger.error('Application startup failed readiness check', {
+        validation: readiness.validation,
+        services: readiness.services
+      });
+      
+      // Don't throw in production - allow graceful degradation
+      if (import.meta.env.PROD) {
+        logger.warn('Running in production with degraded functionality');
+      }
+    } else {
+      logger.info('Application startup readiness check passed', {
+        serviceCount: readiness.services.length,
+        allServicesHealthy: readiness.services.every(s => s.status === 'healthy')
+      });
+    }
+  } catch (error) {
+    logger.error('Environment validation startup failed', { error });
+    
+    // Don't break the application in production
+    if (!import.meta.env.PROD) {
+      throw error;
+    }
+  }
+};
+
+export default environmentValidator;

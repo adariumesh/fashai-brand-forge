@@ -3,6 +3,7 @@ import { useDebouncedCallback } from 'use-debounce';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Sparkles, Eye, Zap } from 'lucide-react';
+import { logger } from '@/utils/logger';
 
 interface InstantPreviewProps {
   prompt: string;
@@ -100,7 +101,11 @@ export const InstantPreview = ({ prompt, style, onPreviewReady }: InstantPreview
         onPreviewReady(selectedImage);
       }
     } catch (error) {
-      console.error('Preview generation failed:', error);
+      logger.error('Preview generation failed for instant preview', {
+        error,
+        prompt,
+        style
+      });
       setIsGenerating(false);
     }
   };

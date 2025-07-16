@@ -15,6 +15,7 @@ import { AddressAutocomplete } from '@/components/checkout/AddressAutocomplete';
 import { Header } from '@/components/layout/Header';
 import { supabase } from '@/integrations/supabase/client';
 import { PrintifyProduct } from '@/components/catalog/ProductCatalog';
+import { logger } from '@/utils/logger';
 
 interface CheckoutFormState {
   email: string;
@@ -107,12 +108,25 @@ const Checkout = () => {
 
   const handleProceedToPayment = () => {
     if (validateForm()) {
+      logger.conversion('checkout_proceed_to_payment', {
+        userId: user?.id || 'guest',
+        productId: checkoutInfo.selectedProduct?.id,
+        total,
+        quantity
+      });
       setShowPayment(true);
     }
   };
 
   const handlePaymentSuccess = async (paymentData: PaymentData) => {
     setLoading(true);
+    logger.conversion('payment_initiated', {
+      userId: user?.id || 'guest',
+      paymentMethod: paymentData.paypalOrderId ? 'paypal' : 'stripe',
+      total,
+      productId: checkoutInfo.selectedProduct?.id
+    });
+    
     try {
       const orderPayload = {
         designId: checkoutInfo.designId,
@@ -134,10 +148,21 @@ const Checkout = () => {
 
       // In a real scenario, this would call a robust order creation function.
       // For now, we navigate to confirmation with the complete order data.
+      const orderId = paymentData.paypalOrderId || paymentData.stripePaymentIntentId || `ord_${Date.now()}`;
+      
+      logger.business('order_completed', {
+        orderId,
+        userId: user?.id || 'guest',
+        total,
+        productId: checkoutInfo.selectedProduct?.id,
+        designId: checkoutInfo.designId,
+        paymentMethod: paymentData.paypalOrderId ? 'paypal' : 'stripe'
+      });
+      
       navigate('/order-confirmation', { 
         state: { 
           orderData: {
-            id: paymentData.paypalOrderId || paymentData.stripePaymentIntentId || `ord_${Date.now()}`,
+            id: orderId,
             designData: { assetUrl: checkoutInfo.assetUrl, prompt: checkoutInfo.prompt },
             customerInfo: formData,
             orderStatus: 'processing',
@@ -149,7 +174,13 @@ const Checkout = () => {
       });
 
     } catch (error) {
-      console.error('Order placement failed:', error);
+      logger.error('Order placement failed in checkout', {
+        error,
+        userId: user?.id || 'guest',
+        paymentData,
+        total,
+        productId: checkoutInfo.selectedProduct?.id
+      });
       toast({ title: "Order failed", description: "Please try again or contact support.", variant: "destructive" });
     } finally {
       setLoading(false);

@@ -1,0 +1,66 @@
+# Security Headers for Promptheos
+# These headers are applied to all routes for maximum security
+
+/*
+  # Content Security Policy - Prevents XSS attacks
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://www.paypal.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https: blob:; connect-src 'self' https: wss: https://*.supabase.co https://api.openai.com https://api.replicate.com https://api.unsplash.com https://ik.imagekit.io; frame-src https://js.stripe.com https://www.paypal.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://js.stripe.com https://www.paypal.com; frame-ancestors 'none'; upgrade-insecure-requests
+
+  # HTTP Strict Transport Security - Forces HTTPS
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+
+  # Prevent MIME type sniffing
+  X-Content-Type-Options: nosniff
+
+  # Prevent page from being embedded in frames (clickjacking protection)
+  X-Frame-Options: DENY
+
+  # XSS Protection (legacy browsers)
+  X-XSS-Protection: 1; mode=block
+
+  # Referrer Policy - Controls referrer information
+  Referrer-Policy: strict-origin-when-cross-origin
+
+  # Permissions Policy - Controls browser features
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com" "https://www.paypal.com"), usb=(), serial=(), bluetooth=(), magnetometer=(), gyroscope=(), accelerometer=(), ambient-light-sensor=()
+
+  # Cache Control for static assets
+  Cache-Control: public, max-age=31536000, immutable
+
+/api/*
+  # API specific headers - more restrictive CSP
+  Content-Security-Policy: default-src 'none'; connect-src 'self'
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/assets/*
+  # Static assets - can be cached longer
+  Cache-Control: public, max-age=31536000, immutable
+  # Remove server information
+  Server: ""
+  X-Powered-By: ""
+
+*.js
+  # JavaScript files
+  Content-Type: application/javascript; charset=utf-8
+  Cache-Control: public, max-age=31536000, immutable
+
+*.css
+  # CSS files
+  Content-Type: text/css; charset=utf-8
+  Cache-Control: public, max-age=31536000, immutable
+
+*.woff2
+  # Font files
+  Content-Type: font/woff2
+  Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
+
+# Service Worker
+/sw.js
+  Cache-Control: no-cache, no-store, must-revalidate
+  Content-Type: application/javascript; charset=utf-8
+
+# Manifest
+/manifest.json
+  Content-Type: application/manifest+json; charset=utf-8
+  Cache-Control: public, max-age=86400

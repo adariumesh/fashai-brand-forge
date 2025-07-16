@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { apiClient } from '@/lib/api';
 import { createDesignInsert, validateDesignInsert } from '@/lib/database-utils';
 import { ShoppingCart, Truck, CreditCard, Eye } from 'lucide-react';
+import { logger } from '@/utils/logger';
 
 interface PrintifyProduct {
   id: number
@@ -100,7 +101,7 @@ type OrderStep = 'select' | 'preview' | 'order';
 
   const fetchProducts = async () => {
     try {
-      console.log('🛍️ Fetching Printify products...');
+      logger.business('printify_products_fetch_started');
       const result = await apiClient.fetchPrintifyProducts();
       setProducts(result.products || []);
       
@@ -151,9 +152,9 @@ type OrderStep = 'select' | 'preview' | 'order';
         }
       }
       
-      console.log('✅ Products loaded:', result.products?.length);
+      logger.business('printify_products_loaded', { count: result.products?.length });
     } catch (error) {
-      console.error('❌ Failed to load products:', error);
+      logger.error('Failed to load Printify products', { error });
       toast({
         title: "Product Loading Failed",
         description: "Using default product catalog. Functionality may be limited.",
@@ -201,7 +202,11 @@ type OrderStep = 'select' | 'preview' | 'order';
     setGeneratingMockups(true);
     
     try {
-      console.log('🎨 Generating Printify mockups...');
+      logger.business('mockup_generation_started', {
+        productId: selectedProduct.id,
+        variantId: selectedVariant.id,
+        placements: selectedPlacements
+      });
       const result = await apiClient.generatePrintifyMockups({
         asset_url: assetUrl,
         product_id: selectedProduct.id,
@@ -222,7 +227,12 @@ type OrderStep = 'select' | 'preview' | 'order';
       });
       
     } catch (error) {
-      console.error('❌ Mockup generation failed:', error);
+      logger.error('Mockup generation failed', {
+        error,
+        productId: selectedProduct.id,
+        variantId: selectedVariant.id,
+        placements: selectedPlacements
+      });
       toast({
         title: "Mockup Generation Failed",
         description: "Using design preview. Product mockups may not be available.",
@@ -318,7 +328,13 @@ type OrderStep = 'select' | 'preview' | 'order';
       });
 
     } catch (error) {
-      console.error('❌ Order processing failed:', error);
+      logger.error('Order processing failed in Place page', {
+        error,
+        userId: user?.id,
+        productId: selectedProduct?.id,
+        variantId: selectedVariant?.id,
+        quantity
+      });
       toast({
         title: "Order Failed",
         description: "Failed to process order. Please try again.",

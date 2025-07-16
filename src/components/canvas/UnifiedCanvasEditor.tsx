@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { FabricImage, Rect, FabricObject } from 'fabric';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
+import { logger } from '@/utils/logger';
 
 // Import unified canvas system
 import { CanvasProvider, useCanvas, useCanvasState, useCanvasActions, useCanvasHistory, useCanvasResponsive } from '@/contexts/CanvasContext';
@@ -88,7 +89,7 @@ const CanvasEditorContent: React.FC<UnifiedCanvasEditorProps> = ({
           const canvasData = JSON.stringify(state.canvas!.toJSON());
           onDesignChange(canvasData);
         } catch (error) {
-          console.error('Failed to serialize canvas data:', error);
+          logger.error('Failed to serialize canvas data for design change tracking', { error });
         }
       };
 
@@ -183,7 +184,11 @@ const CanvasEditorContent: React.FC<UnifiedCanvasEditorProps> = ({
         description: "Your initial design has been loaded onto the canvas.",
       });
     } catch (error) {
-      console.error('Failed to load initial design:', error);
+      logger.error('Failed to load initial design onto canvas', {
+        error,
+        imageUrl,
+        printArea
+      });
       toast({
         title: "Design Load Failed",
         description: "Could not load the initial design. You can still create new designs.",

@@ -1,6 +1,8 @@
 // Payment Service Abstraction Layer
 // Supports PayPal now, Stripe migration later
 
+import { logger } from '@/utils/logger';
+
 export interface PaymentItem {
   id: string;
   name: string;
@@ -82,10 +84,21 @@ export class PaymentService {
    */
   async createOrder(order: PaymentOrder): Promise<{ orderId: string; approvalUrl?: string }> {
     try {
-      console.log(`🔄 Creating payment order with ${this.provider.name}:`, order);
+      logger.business('payment_order_creation_started', {
+        provider: this.provider.name,
+        orderId: order.id,
+        amount: order.amount.total,
+        userId: order.metadata.userId,
+        orderType: order.metadata.orderType
+      });
       return await this.provider.createOrder(order);
     } catch (error) {
-      console.error('❌ Payment order creation failed:', error);
+      logger.error('Payment order creation failed', {
+        error,
+        provider: this.provider.name,
+        orderId: order.id,
+        amount: order.amount.total
+      });
       throw new Error(`Payment order creation failed: ${error.message}`);
     }
   }
@@ -95,18 +108,35 @@ export class PaymentService {
    */
   async capturePayment(orderId: string, paymentData?: unknown): Promise<PaymentResult> {
     try {
-      console.log(`💳 Capturing payment with ${this.provider.name}:`, orderId);
+      logger.business('payment_capture_started', {
+        provider: this.provider.name,
+        orderId
+      });
       const result = await this.provider.capturePayment(orderId, paymentData);
       
       if (result.success) {
-        console.log('✅ Payment captured successfully:', result);
+        logger.business('payment_captured_successfully', {
+          orderId: result.orderId,
+          amount: result.amount,
+          currency: result.currency,
+          provider: this.provider.name
+        });
       } else {
-        console.error('❌ Payment capture failed:', result);
+        logger.error('Payment capture failed', {
+          orderId: result.orderId,
+          status: result.status,
+          errorMessage: result.errorMessage,
+          provider: this.provider.name
+        });
       }
       
       return result;
     } catch (error) {
-      console.error('❌ Payment capture error:', error);
+      logger.error('Payment capture error', {
+        error,
+        orderId,
+        provider: this.provider.name
+      });
       return {
         success: false,
         orderId,
@@ -125,7 +155,11 @@ export class PaymentService {
     try {
       return await this.provider.getOrderStatus(orderId);
     } catch (error) {
-      console.error('❌ Get order status failed:', error);
+      logger.error('Get order status failed', {
+        error,
+        orderId,
+        provider: this.provider.name
+      });
       throw error;
     }
   }
@@ -135,10 +169,19 @@ export class PaymentService {
    */
   async refundPayment(paymentId: string, amount?: number): Promise<{ success: boolean; refundId?: string }> {
     try {
-      console.log(`🔄 Processing refund with ${this.provider.name}:`, { paymentId, amount });
+      logger.business('refund_processing_started', {
+        provider: this.provider.name,
+        paymentId,
+        amount
+      });
       return await this.provider.refundPayment(paymentId, amount);
     } catch (error) {
-      console.error('❌ Refund failed:', error);
+      logger.error('Refund processing failed', {
+        error,
+        paymentId,
+        amount,
+        provider: this.provider.name
+      });
       throw error;
     }
   }
@@ -150,7 +193,10 @@ export class PaymentService {
     try {
       return await this.provider.handleWebhook(payload, signature);
     } catch (error) {
-      console.error('❌ Webhook handling failed:', error);
+      logger.error('Webhook handling failed', {
+        error,
+        provider: this.provider.name
+      });
       throw error;
     }
   }

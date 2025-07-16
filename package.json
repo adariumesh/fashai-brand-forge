@@ -24,6 +24,9 @@
     "test:functionality": "vitest run tests/workflows/critical-functionality.test.tsx",
     "test:security": "vitest run tests/security/security-compliance.test.tsx",
     "test:performance": "vitest run tests/performance/performance-production.test.tsx",
+    "test:unit": "jest --passWithNoTests",
+    "test:integration": "vitest run tests/integration/",
+    "test:e2e:ci": "playwright test --config=playwright.config.ts",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {

@@ -15,6 +15,34 @@ export default defineConfig(({ mode }) => ({
     react(),
     mode === 'development' &&
     componentTagger(),
+    // Security headers plugin for development
+    {
+      name: 'security-headers',
+      configureServer(server) {
+        server.middlewares.use((_req, res, next) => {
+          // Security headers for development
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+          res.setHeader('X-Frame-Options', 'DENY');
+          res.setHeader('X-XSS-Protection', '1; mode=block');
+          res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+          res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+          
+          // Development-friendly CSP
+          res.setHeader('Content-Security-Policy', 
+            "default-src 'self'; " +
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+            "font-src 'self' https://fonts.gstatic.com; " +
+            "img-src 'self' data: https: blob:; " +
+            "connect-src 'self' https: wss: ws://127.0.0.1:* ws://localhost:*; " +
+            "worker-src 'self' blob:; " +
+            "object-src 'none';"
+          );
+          
+          next();
+        });
+      },
+    },
   ].filter(Boolean),
   resolve: {
     alias: {

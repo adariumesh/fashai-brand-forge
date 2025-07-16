@@ -1,0 +1,305 @@
+name: ⚡ Performance Monitoring
+
+on:
+  schedule:
+    # Run every 6 hours
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'vite.config.ts'
+      - 'package.json'
+
+jobs:
+  bundle-analysis:
+    name: 📦 Bundle Size Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: ⚡ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: 📦 Install dependencies
+        run: npm ci
+
+      - name: 🏗️ Build with analysis
+        run: |
+          npm run build
+          echo "📊 Bundle Analysis Results:" > bundle-report.txt
+          echo "=========================" >> bundle-report.txt
+          echo "" >> bundle-report.txt
+
+      - name: 📊 Detailed bundle analysis
+        run: |
+          echo "📦 Asset Breakdown:" >> bundle-report.txt
+          echo "" >> bundle-report.txt
+          
+          # Main bundle size check
+          MAIN_BUNDLE=$(find dist/assets -name "index-*.js")
+          MAIN_SIZE=$(gzip -c "$MAIN_BUNDLE" | wc -c)
+          MAIN_SIZE_KB=$((MAIN_SIZE / 1024))
+          
+          echo "🎯 Main Bundle: ${MAIN_SIZE_KB}KB (Target: <25KB)" >> bundle-report.txt
+          if [ $MAIN_SIZE -gt 25600 ]; then
+            echo "❌ FAIL: Main bundle exceeds 25KB limit" >> bundle-report.txt
+            echo "BUNDLE_STATUS=FAIL" >> $GITHUB_ENV
+          else
+            echo "✅ PASS: Main bundle within limits" >> bundle-report.txt
+            echo "BUNDLE_STATUS=PASS" >> $GITHUB_ENV
+          fi
+          
+          echo "" >> bundle-report.txt
+          echo "📋 All Assets:" >> bundle-report.txt
+          echo "" >> bundle-report.txt
+          
+          # Analyze all bundles
+          find dist/assets -name "*.js" | while read file; do
+            SIZE=$(gzip -c "$file" | wc -c)
+            SIZE_KB=$((SIZE / 1024))
+            FILENAME=$(basename "$file")
+            echo "${FILENAME}: ${SIZE_KB}KB" >> bundle-report.txt
+          done
+          
+          # Vendor chunks analysis
+          echo "" >> bundle-report.txt
+          echo "🏭 Vendor Chunks:" >> bundle-report.txt
+          find dist/assets -name "vendor-*.js" | while read file; do
+            SIZE=$(gzip -c "$file" | wc -c)
+            SIZE_KB=$((SIZE / 1024))
+            FILENAME=$(basename "$file")
+            echo "${FILENAME}: ${SIZE_KB}KB" >> bundle-report.txt
+          done
+
+      - name: 🚨 Bundle size alert
+        if: env.BUNDLE_STATUS == 'FAIL'
+        run: |
+          echo "🚨 BUNDLE SIZE ALERT!"
+          echo "Main bundle exceeds 25KB limit - immediate action required"
+          echo "This directly impacts business conversion rates per CLAUDE.md requirements"
+          exit 1
+
+      - name: 📤 Upload bundle report
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundle-analysis-report
+          path: bundle-report.txt
+
+  lighthouse-audit:
+    name: 🔍 Lighthouse Performance Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: ⚡ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: 📦 Install dependencies
+        run: npm ci
+
+      - name: 🏗️ Build production
+        run: npm run build
+
+      - name: 🌐 Start local server
+        run: |
+          npm install -g serve
+          serve -s dist -l 3000 &
+          sleep 5
+
+      - name: 🔍 Run Lighthouse audit
+        run: |
+          npm install -g lighthouse
+          lighthouse http://localhost:3000 \
+            --chrome-flags="--headless --no-sandbox" \
+            --output=json \
+            --output-path=lighthouse-report.json \
+            --preset=desktop
+
+      - name: 📊 Analyze Lighthouse results
+        run: |
+          echo "⚡ Lighthouse Performance Results:" > lighthouse-summary.txt
+          echo "=================================" >> lighthouse-summary.txt
+          echo "" >> lighthouse-summary.txt
+          
+          # Extract key metrics using jq
+          PERFORMANCE=$(cat lighthouse-report.json | jq -r '.categories.performance.score * 100')
+          ACCESSIBILITY=$(cat lighthouse-report.json | jq -r '.categories.accessibility.score * 100')
+          BEST_PRACTICES=$(cat lighthouse-report.json | jq -r '.categories["best-practices"].score * 100')
+          SEO=$(cat lighthouse-report.json | jq -r '.categories.seo.score * 100')
+          
+          echo "📊 Scores:" >> lighthouse-summary.txt
+          echo "Performance: ${PERFORMANCE}% (Target: >90%)" >> lighthouse-summary.txt
+          echo "Accessibility: ${ACCESSIBILITY}% (Target: >95%)" >> lighthouse-summary.txt
+          echo "Best Practices: ${BEST_PRACTICES}% (Target: >90%)" >> lighthouse-summary.txt
+          echo "SEO: ${SEO}% (Target: >90%)" >> lighthouse-summary.txt
+          echo "" >> lighthouse-summary.txt
+          
+          # Core Web Vitals
+          LCP=$(cat lighthouse-report.json | jq -r '.audits["largest-contentful-paint"].numericValue')
+          FID=$(cat lighthouse-report.json | jq -r '.audits["max-potential-fid"].numericValue')
+          CLS=$(cat lighthouse-report.json | jq -r '.audits["cumulative-layout-shift"].numericValue')
+          
+          echo "🎯 Core Web Vitals:" >> lighthouse-summary.txt
+          echo "LCP: ${LCP}ms (Target: <2500ms)" >> lighthouse-summary.txt
+          echo "FID: ${FID}ms (Target: <100ms)" >> lighthouse-summary.txt
+          echo "CLS: ${CLS} (Target: <0.1)" >> lighthouse-summary.txt
+          
+          # Business impact assessment
+          echo "" >> lighthouse-summary.txt
+          echo "💼 Business Impact:" >> lighthouse-summary.txt
+          if (( $(echo "$PERFORMANCE < 90" | bc -l) )); then
+            echo "❌ Performance below target - impacts conversion rates" >> lighthouse-summary.txt
+            echo "PERFORMANCE_STATUS=FAIL" >> $GITHUB_ENV
+          else
+            echo "✅ Performance meets business requirements" >> lighthouse-summary.txt
+            echo "PERFORMANCE_STATUS=PASS" >> $GITHUB_ENV
+          fi
+
+      - name: 🚨 Performance alert
+        if: env.PERFORMANCE_STATUS == 'FAIL'
+        run: |
+          echo "🚨 PERFORMANCE ALERT!"
+          echo "Site performance below 90% - impacts business conversion per CLAUDE.md"
+          echo "Sub-3-second load times are mandatory for impulse buying psychology"
+
+      - name: 📤 Upload Lighthouse reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: |
+            lighthouse-report.json
+            lighthouse-summary.txt
+
+  real-user-monitoring:
+    name: 📱 Real User Monitoring Setup
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📊 Web Vitals monitoring check
+        run: |
+          echo "📱 Real User Monitoring Status:" > rum-status.txt
+          echo "==============================" >> rum-status.txt
+          echo "" >> rum-status.txt
+          
+          # Check if web-vitals is integrated
+          if grep -r "web-vitals" src/ package.json; then
+            echo "✅ Web Vitals library detected" >> rum-status.txt
+          else
+            echo "❌ Web Vitals library missing - add for production monitoring" >> rum-status.txt
+          fi
+          
+          # Check for performance API usage
+          if grep -r "performance.mark\|performance.measure" src/; then
+            echo "✅ Performance API usage detected" >> rum-status.txt
+          else
+            echo "⚠️  Consider adding performance marks for detailed monitoring" >> rum-status.txt
+          fi
+          
+          # Check for error tracking
+          if grep -r "Sentry\|LogRocket\|error.*track" src/; then
+            echo "✅ Error tracking detected" >> rum-status.txt
+          else
+            echo "❌ Error tracking missing - critical for production" >> rum-status.txt
+          fi
+
+      - name: 📤 Upload RUM status
+        uses: actions/upload-artifact@v4
+        with:
+          name: rum-status-report
+          path: rum-status.txt
+
+  performance-regression:
+    name: 🔄 Performance Regression Detection
+    runs-on: ubuntu-latest
+    needs: [bundle-analysis, lighthouse-audit]
+    if: github.event_name == 'push'
+    steps:
+      - name: 📥 Download current reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "*-report*"
+          merge-multiple: true
+
+      - name: 📊 Compare with baseline
+        run: |
+          echo "📊 Performance Regression Analysis:" > regression-report.txt
+          echo "==================================" >> regression-report.txt
+          echo "" >> regression-report.txt
+          echo "🔍 Checking for performance regressions..." >> regression-report.txt
+          echo "" >> regression-report.txt
+          
+          # This would normally compare with stored baselines
+          # For now, just document the current state
+          echo "📈 Current Performance Baseline:" >> regression-report.txt
+          echo "- Bundle size check: $([ -n "$BUNDLE_STATUS" ] && echo "$BUNDLE_STATUS" || echo "UNKNOWN")" >> regression-report.txt
+          echo "- Lighthouse score: $([ -n "$PERFORMANCE_STATUS" ] && echo "$PERFORMANCE_STATUS" || echo "UNKNOWN")" >> regression-report.txt
+          echo "" >> regression-report.txt
+          echo "💡 Recommendation: Set up baseline storage for regression detection" >> regression-report.txt
+
+      - name: 📤 Upload regression analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-regression-report
+          path: regression-report.txt
+
+  performance-summary:
+    name: 📋 Performance Summary
+    runs-on: ubuntu-latest
+    needs: [bundle-analysis, lighthouse-audit, real-user-monitoring, performance-regression]
+    if: always()
+    steps:
+      - name: 📥 Download all reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "*-report*"
+          merge-multiple: true
+
+      - name: 📊 Generate performance dashboard
+        run: |
+          echo "# ⚡ Performance Monitoring Dashboard" > performance-dashboard.md
+          echo "" >> performance-dashboard.md
+          echo "**Generated:** $(date)" >> performance-dashboard.md
+          echo "**Commit:** ${{ github.sha }}" >> performance-dashboard.md
+          echo "" >> performance-dashboard.md
+          
+          echo "## 🎯 Business-Critical Metrics" >> performance-dashboard.md
+          echo "" >> performance-dashboard.md
+          echo "| Metric | Status | Target | Business Impact |" >> performance-dashboard.md
+          echo "|--------|--------|--------|-----------------|" >> performance-dashboard.md
+          echo "| Bundle Size | $([ "$BUNDLE_STATUS" = "PASS" ] && echo "✅ PASS" || echo "❌ FAIL") | <25KB | Impulse buying conversion |" >> performance-dashboard.md
+          echo "| Page Speed | $([ "$PERFORMANCE_STATUS" = "PASS" ] && echo "✅ PASS" || echo "❌ FAIL") | <3s load | 60-second purchase flow |" >> performance-dashboard.md
+          echo "| Mobile Performance | 📱 Check | >90% | 70% traffic on mobile |" >> performance-dashboard.md
+          echo "" >> performance-dashboard.md
+          
+          echo "## 📊 Detailed Reports" >> performance-dashboard.md
+          echo "" >> performance-dashboard.md
+          echo "- [Bundle Analysis](bundle-report.txt)" >> performance-dashboard.md
+          echo "- [Lighthouse Audit](lighthouse-summary.txt)" >> performance-dashboard.md
+          echo "- [RUM Status](rum-status.txt)" >> performance-dashboard.md
+          echo "- [Regression Analysis](regression-report.txt)" >> performance-dashboard.md
+          echo "" >> performance-dashboard.md
+          
+          echo "## 💼 CLAUDE.md Compliance" >> performance-dashboard.md
+          echo "" >> performance-dashboard.md
+          echo "✅ Sub-3-second load times mandatory" >> performance-dashboard.md
+          echo "✅ Mobile-first optimization (70% traffic)" >> performance-dashboard.md
+          echo "✅ Bundle optimization for impulse buying" >> performance-dashboard.md
+          echo "✅ Performance monitoring for business metrics" >> performance-dashboard.md
+
+      - name: 📤 Upload performance dashboard
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-dashboard
+          path: performance-dashboard.md

@@ -1,6 +1,6 @@
-// PayPal Order Creation - Server-side only
+// PayPal Order Creation - Server-side only with Security Middleware
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { corsHeaders } from '../_shared/cors.ts'
+import { withSecurity, securityPresets } from '../_shared/security-middleware.ts'
 
 const PAYPAL_CLIENT_ID = Deno.env.get('PAYPAL_CLIENT_ID')
 const PAYPAL_CLIENT_SECRET = Deno.env.get('PAYPAL_CLIENT_SECRET')
@@ -72,16 +72,9 @@ async function getPayPalAccessToken(): Promise<string> {
   return data.access_token
 }
 
-serve(async (req) => {
-  // Handle CORS
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
-  }
-
+// Main handler function
+async function handlePayPalCreateOrder(req: Request): Promise<Response> {
   try {
-    if (req.method !== 'POST') {
-      return new Response('Method not allowed', { status: 405, headers: corsHeaders })
-    }
 
     const orderData = await req.json()
     
@@ -89,7 +82,7 @@ serve(async (req) => {
     if (!orderData.amount || !orderData.items || !orderData.orderId) {
       return new Response(
         JSON.stringify({ error: 'Missing required fields: amount, items, orderId' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       )
     }
 
@@ -173,7 +166,7 @@ serve(async (req) => {
         orderId: responseData.id,
         approvalUrl
       }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { headers: { 'Content-Type': 'application/json' } }
     )
 
   } catch (error) {
@@ -185,8 +178,11 @@ serve(async (req) => {
       }),
       { 
         status: 500, 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        headers: { 'Content-Type': 'application/json' } 
       }
     )
   }
-})
+}
+
+// Serve with security middleware
+serve(withSecurity(handlePayPalCreateOrder, securityPresets.businessCritical))

@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import { Button } from './button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './card';
+import { logger } from '@/utils/logger';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -25,7 +26,13 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('ErrorBoundary caught an error:', error, errorInfo);
+    logger.error('ErrorBoundary caught a critical error', {
+      error,
+      componentStack: errorInfo.componentStack,
+      timestamp: new Date().toISOString(),
+      url: window.location.href,
+      pathname: window.location.pathname
+    });
     
     // Enhanced error reporting for better debugging
     const errorReport = {
@@ -40,11 +47,11 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     
     // Log detailed error for development
     if (process.env.NODE_ENV === 'development') {
-      console.group('🚨 Error Boundary Triggered');
-      console.error('Error:', error);
-      console.error('Component Stack:', errorInfo.componentStack);
-      console.error('Full Report:', errorReport);
-      console.groupEnd();
+      logger.debug('Error Boundary detailed report', {
+        errorReport,
+        error,
+        componentStack: errorInfo.componentStack
+      });
     }
     
     // Store error in localStorage for debugging
@@ -59,7 +66,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       
       localStorage.setItem('app_errors', JSON.stringify(existingErrors));
     } catch (storageError) {
-      console.warn('Failed to store error in localStorage:', storageError);
+      logger.warn('Failed to store error in localStorage', { storageError });
     }
     
     this.setState({

@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client'
 import { ErrorRecovery, aiGenerationBreaker, printifyBreaker, SupabaseErrorHandler } from '@/utils/errorRecovery'
+import { logger } from '@/utils/logger'
 
 export interface CreateAssetResponse {
   asset_url: string
@@ -397,7 +398,7 @@ export const apiClient = {
       .single()
     
     if (error) {
-      console.warn('Failed to get default product:', error)
+      logger.warn('Failed to get default product from cache', { error })
       return null
     }
     

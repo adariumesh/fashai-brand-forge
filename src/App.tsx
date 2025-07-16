@@ -59,17 +59,20 @@ const paypalOptions = {
 // const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || "");
 
 function App() {
-  // Validate environment configuration in background (non-blocking)
+  // Validate environment configuration on startup (non-blocking)
   React.useEffect(() => {
-    // Use setTimeout to ensure this doesn't block initial render
-    setTimeout(() => {
+    // Use async validation without blocking render
+    const validateEnvironment = async () => {
       try {
-        environmentValidator.logConfigurationStatus();
+        const { validateEnvironmentOnStartup } = await import('./utils/environmentValidator');
+        await validateEnvironmentOnStartup();
       } catch (error) {
-        console.warn('Environment validation warning:', error);
         // Don't block the app if validation fails
+        console.warn('Environment validation warning:', error);
       }
-    }, 100);
+    };
+    
+    validateEnvironment();
   }, []);
 
   const CommonProviders = ({ children }) => (

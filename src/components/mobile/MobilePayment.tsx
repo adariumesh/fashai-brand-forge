@@ -8,6 +8,7 @@ import { CreditCard, Shield, Check } from 'lucide-react';
 import { createPayPalProvider } from '@/lib/paypalProvider';
 import { createStripeProvider } from '@/lib/stripeProvider'; // Import Stripe provider
 import { PaymentService } from '@/lib/paymentService';
+import { logger } from '@/utils/logger';
 
 // Determine active payment gateway
 const activePaymentGateway = import.meta.env.VITE_ACTIVE_PAYMENT_GATEWAY || "paypal";
@@ -103,7 +104,12 @@ export const MobilePayment = ({
       const result = await paymentService.createOrder(order);
       return result.orderId;
     } catch (error) {
-      console.error('PayPal order creation failed:', error);
+      logger.error('PayPal order creation failed in mobile payment', {
+        error,
+        amount,
+        userId: orderData.userId,
+        designId: orderData.designId
+      });
       throw error;
     }
   };
@@ -137,7 +143,12 @@ export const MobilePayment = ({
         throw new Error(result.errorMessage || 'Payment capture failed');
       }
     } catch (error) {
-      console.error('PayPal payment capture failed:', error);
+      logger.error('PayPal payment capture failed in mobile payment', {
+        error,
+        orderId,
+        amount,
+        userId: orderData.userId
+      });
       onPaymentError(`Payment failed: ${error.message}`);
     }
   };
@@ -179,7 +190,12 @@ export const MobilePayment = ({
       const result = await paymentService.createOrder(order);
       return result.orderId;
     } catch (error) {
-      console.error('Stripe order creation failed:', error);
+      logger.error('Stripe order creation failed in mobile payment', {
+        error,
+        amount,
+        userId: orderData.userId,
+        designId: orderData.designId
+      });
       throw error;
     }
   };
@@ -208,7 +224,12 @@ export const MobilePayment = ({
         throw new Error(result.errorMessage || 'Payment capture failed');
       }
     } catch (error) {
-      console.error('Stripe payment capture failed:', error);
+      logger.error('Stripe payment capture failed in mobile payment', {
+        error,
+        paymentIntentId,
+        amount,
+        userId: orderData.userId
+      });
       onPaymentError(`Payment failed: ${error.message}`);
     }
   };

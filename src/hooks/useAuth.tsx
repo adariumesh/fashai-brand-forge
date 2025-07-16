@@ -3,6 +3,7 @@ import { useState, useEffect, createContext, useContext, ReactNode, useCallback 
 import { Session, User, AuthError } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { SupabaseErrorHandler } from '@/utils/errorRecovery';
+import { logger } from '@/utils/logger';
 
 interface AuthContextType {
   user: User | null;
@@ -33,7 +34,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const handleAuthError = useCallback((err: any, context: string) => {
-    console.error(`Auth error in ${context}:`, err);
+    logger.error(`Authentication error in ${context}`, { error: err, context });
     setError(err);
     SupabaseErrorHandler.logSupabaseError(err, context);
   }, []);
@@ -192,7 +193,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     initializeAuth();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log('Auth state changed:', event);
+      logger.info('Auth state changed', { event, userId: session?.user?.id });
       
       try {
         setSession(session);
