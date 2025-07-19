@@ -28,8 +28,7 @@ export default defineConfig(({ mode }) => ({
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom'],
-          fabric: ['fabric'],
-          ui: ['@radix-ui/react-dialog', '@radix-ui/react-button']
+          ui: ['@radix-ui/react-dialog', '@radix-ui/react-slot']
         }
       }
     }

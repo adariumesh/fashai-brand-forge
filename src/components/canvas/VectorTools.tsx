@@ -83,7 +83,7 @@ export const VectorTools: React.FC<VectorToolsProps> = ({ canvas, onShapeCreate 
     
     if (canvas) {
       // Add click handler for shape placement
-      const handleCanvasClick = (e: fabric.IEvent) => {
+      const handleCanvasClick = (e: fabric.TEvent) => {
         if (e.e && e.pointer) {
           createShape(tool, e.pointer.x, e.pointer.y);
           canvas.off('mouse:down', handleCanvasClick);

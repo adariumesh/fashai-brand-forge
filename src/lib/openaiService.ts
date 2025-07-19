@@ -1,4 +1,3 @@
-
 // OpenAI Service - Server-side generation via Supabase Edge Functions
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
@@ -7,17 +6,16 @@ export interface OpenAIConfig {
   model: 'dall-e-3' | 'dall-e-2';
   maxRequestsPerUser: number;
   maxRequestsPerDay: number;
-  costPerRequest: number; // in cents
   maxDailyCost: number; // in cents
 }
 
 export interface GenerationRequest {
   prompt: string;
+  userId?: string;
   model?: 'dall-e-3' | 'dall-e-2';
   size?: '1024x1024' | '1024x1792' | '1792x1024';
   quality?: 'standard' | 'hd';
   style?: 'vivid' | 'natural';
-  userId?: string;
 }
 
 export interface GenerationResult {
@@ -30,71 +28,61 @@ export interface GenerationResult {
   errorMessage?: string;
   usageInfo: {
     requestsToday: number;
-    costToday: number;
+    costToday: number; // in cents
     requestsThisUser: number;
   };
 }
 
-export interface UsageStats {
+interface UsageStats {
   userId: string;
   requestsToday: number;
-  costToday: number;
+  costToday: number; // in cents
   totalRequests: number;
-  totalCost: number;
+  totalCost: number; // in cents
   lastRequestAt: string;
   dailyLimit: number;
-  budgetLimit: number;
+  budgetLimit: number; // in cents
+}
+
+interface UsageCheck {
+  canProceed: boolean;
+  remainingRequests: number;
+  remainingBudget: number; // in cents
+  stats: UsageStats;
 }
 
 export class OpenAIService {
-  private config: OpenAIConfig;
+  private config: OpenAIConfig = {
+    model: 'dall-e-3',
+    maxRequestsPerUser: 50,
+    maxRequestsPerDay: 1000,
+    maxDailyCost: 5000 // $50.00 in cents
+  };
 
-  constructor() {
-    this.config = {
-      model: 'dall-e-3',
-      maxRequestsPerUser: 10, // per day per user
-      maxRequestsPerDay: 100, // total per day
-      costPerRequest: 4, // ~$0.04 for DALL-E 3 standard
-      maxDailyCost: 2000, // $20 daily budget
-    };
+  constructor(config?: Partial<OpenAIConfig>) {
+    if (config) {
+      this.config = { ...this.config, ...config };
+    }
   }
 
   /**
-   * Check if service is properly configured (via Edge Functions)
-   */
-  isConfigured(): boolean {
-    // Service is considered configured if Supabase client is available
-    // API key validation happens server-side in Edge Functions
-    return !!supabase;
-  }
-
-  /**
-   * Generate image with OpenAI DALL-E 3
+   * Generate an image using DALL-E via Supabase Edge Function
    */
   async generateImage(request: GenerationRequest): Promise<GenerationResult> {
-    if (!this.isConfigured()) {
-      return {
-        success: false,
-        cost: 0,
-        remainingRequests: 0,
-        remainingBudget: 0,
-        errorMessage: 'Supabase client not available. Cannot access AI generation service.',
-        usageInfo: { requestsToday: 0, costToday: 0, requestsThisUser: 0 }
-      };
-    }
-
     try {
-      // Check usage limits before making request
       const userId = request.userId || 'anonymous';
-      const usageCheck = await this.checkUsageLimits(userId);
       
+      // Check usage limits first
+      const usageCheck = await this.checkUsageLimits(userId);
       if (!usageCheck.canProceed) {
         return {
           success: false,
           cost: 0,
           remainingRequests: usageCheck.remainingRequests,
           remainingBudget: usageCheck.remainingBudget,
-          errorMessage: usageCheck.errorMessage,
+          errorMessage: usageCheck.remainingRequests <= 0 
+            ? 'Daily request limit reached. Please try again tomorrow.' 
+            : 'Daily budget limit reached. Please try again tomorrow.',
           usageInfo: {
             requestsToday: usageCheck.stats.requestsToday,
             costToday: usageCheck.stats.costToday,
@@ -105,15 +93,12 @@ export class OpenAIService {
 
       logger.info('🎨 Generating image with OpenAI DALL-E 3 via Edge Function:', request.prompt);
 
-      // Call Supabase Edge Function instead of direct API call
-      const { data, error } = await supabase.functions.invoke('quick-generate', {
+      // Call Supabase Edge Function for DALL-E 3 generation
+      const { data: responseData, error } = await supabase.functions.invoke('quick-generate', {
         body: {
           prompt: request.prompt,
-          model: request.model || this.config.model,
-          size: request.size || '1024x1024',
-          quality: request.quality || 'standard',
-          style: request.style || 'vivid',
-          response_format: 'url'
+          user_id: request.userId,
+          auto_product_creation: false
         }
       });
 
@@ -127,6 +112,8 @@ export class OpenAIService {
           errorMessage = 'Your prompt violates content policy. Please try a different description.';
         } else if (error.message?.includes('401')) {
           errorMessage = 'AI service authentication failed. Please try again later.';
+        } else if (error.message?.includes('OpenAI API key not configured')) {
+          errorMessage = 'AI service not configured. Using fallback generation.';
         }
 
         return {
@@ -143,8 +130,13 @@ export class OpenAIService {
         };
       }
 
-      const imageUrl = data?.imageUrl;
-      const revisedPrompt = data?.revisedPrompt;
+      // Handle Edge Function response format
+      if (!responseData?.success) {
+        throw new Error(responseData?.message || 'Edge Function returned unsuccessful response');
+      }
+
+      const imageUrl = responseData.asset_url;
+      const revisedPrompt = responseData.enhanced_prompt;
 
       if (!imageUrl) {
         throw new Error('No image URL returned from AI service');
@@ -156,10 +148,8 @@ export class OpenAIService {
       // Record usage
       await this.recordUsage(userId, cost);
 
-      // Update remaining limits
+      // Get updated stats
       const updatedStats = await this.getUserUsageStats(userId);
-
-      logger.info('✅ Image generated successfully:', imageUrl);
 
       return {
         success: true,
@@ -185,7 +175,7 @@ export class OpenAIService {
         cost: 0,
         remainingRequests: usageCheck.remainingRequests,
         remainingBudget: usageCheck.remainingBudget,
-        errorMessage: `Generation failed: ${error.message}`,
+        errorMessage: `Generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
         usageInfo: {
           requestsToday: usageCheck.stats.requestsToday,
           costToday: usageCheck.stats.costToday,
@@ -196,79 +186,64 @@ export class OpenAIService {
   }
 
   /**
-   * Check usage limits before making request
+   * Calculate cost for generation request
    */
-  private async checkUsageLimits(userId: string): Promise<{
-    canProceed: boolean;
-    remainingRequests: number;
-    remainingBudget: number;
-    errorMessage?: string;
-    stats: UsageStats;
-  }> {
+  private calculateCost(model: string, quality: string): number {
+    // DALL-E 3 pricing (in cents)
+    if (model === 'dall-e-3') {
+      return quality === 'hd' ? 8 : 4; // $0.08 for HD, $0.04 for standard
+    }
+    // DALL-E 2 pricing
+    return 2; // $0.02 for DALL-E 2
+  }
+
+  /**
+   * Check if user can make more requests
+   */
+  private async checkUsageLimits(userId: string): Promise<UsageCheck> {
+    const stats = await this.getUserUsageStats(userId);
+    const dailyStats = await this.getDailyUsageStats();
+
+    const remainingRequests = Math.max(0, this.config.maxRequestsPerUser - stats.requestsToday);
+    const remainingBudget = Math.max(0, this.config.maxDailyCost - stats.costToday);
+    const dailyRequestsRemaining = Math.max(0, this.config.maxRequestsPerDay - dailyStats.requests);
+
+    const canProceed = remainingRequests > 0 && 
+                      remainingBudget > 0 && 
+                      dailyRequestsRemaining > 0;
+
+    return {
+      canProceed,
+      remainingRequests: Math.min(remainingRequests, dailyRequestsRemaining),
+      remainingBudget,
+      stats
+    };
+  }
+
+  /**
+   * Record usage for a user
+   */
+  private async recordUsage(userId: string, cost: number): Promise<void> {
+    const today = new Date().toISOString().split('T')[0];
+
     try {
-      const stats = await this.getUserUsageStats(userId);
-      const dailyStats = await this.getDailyUsageStats();
+      const { error } = await supabase
+        .from('ai_usage_stats')
+        .upsert({
+          user_id: userId,
+          date: today,
+          requests_count: 1,
+          cost_cents: cost,
+          last_request_at: new Date().toISOString()
+        }, {
+          onConflict: 'user_id,date',
+          ignoreDuplicates: false
+        });
 
-      // Check user limits
-      if (stats.requestsToday >= this.config.maxRequestsPerUser) {
-        return {
-          canProceed: false,
-          remainingRequests: 0,
-          remainingBudget: Math.max(0, this.config.maxDailyCost - stats.costToday),
-          errorMessage: `Daily limit reached (${this.config.maxRequestsPerUser} images per day). Try again tomorrow!`,
-          stats
-        };
-      }
-
-      // Check daily budget
-      if (stats.costToday >= this.config.maxDailyCost) {
-        return {
-          canProceed: false,
-          remainingRequests: Math.max(0, this.config.maxRequestsPerUser - stats.requestsToday),
-          remainingBudget: 0,
-          errorMessage: 'Daily budget exceeded. Try again tomorrow!',
-          stats
-        };
-      }
-
-      // Check global daily limits
-      if (dailyStats.requests >= this.config.maxRequestsPerDay) {
-        return {
-          canProceed: false,
-          remainingRequests: Math.max(0, this.config.maxRequestsPerUser - stats.requestsToday),
-          remainingBudget: Math.max(0, this.config.maxDailyCost - stats.costToday),
-          errorMessage: 'Service is at daily capacity. Please try again tomorrow.',
-          stats
-        };
-      }
-
-      return {
-        canProceed: true,
-        remainingRequests: this.config.maxRequestsPerUser - stats.requestsToday,
-        remainingBudget: this.config.maxDailyCost - stats.costToday,
-        stats
-      };
-
+      if (error) throw error;
     } catch (error) {
-      logger.error('Error checking usage limits:', { error });
-      // On error, allow the request but log it
-      const defaultStats: UsageStats = {
-        userId,
-        requestsToday: 0,
-        costToday: 0,
-        totalRequests: 0,
-        totalCost: 0,
-        lastRequestAt: new Date().toISOString(),
-        dailyLimit: this.config.maxRequestsPerUser,
-        budgetLimit: this.config.maxDailyCost
-      };
-
-      return {
-        canProceed: true,
-        remainingRequests: this.config.maxRequestsPerUser,
-        remainingBudget: this.config.maxDailyCost,
-        stats: defaultStats
-      };
+      logger.error('Failed to record usage:', error);
+      // Don't throw - this shouldn't block generation
     }
   }
 
@@ -279,7 +254,7 @@ export class OpenAIService {
     const today = new Date().toISOString().split('T')[0];
 
     try {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('ai_usage_stats')
         .select('*')
         .eq('user_id', userId)
@@ -291,7 +266,7 @@ export class OpenAIService {
       }
 
       if (!data) {
-        // Create new record for today
+        // Create new stats record
         const newStats = {
           user_id: userId,
           date: today,
@@ -334,8 +309,8 @@ export class OpenAIService {
       };
 
     } catch (error) {
-      logger.error('Error getting user usage stats:', { error });
-      // Return default stats on error
+      logger.error('Failed to get user usage stats:', error);
+      // Return safe defaults
       return {
         userId,
         requestsToday: 0,
@@ -356,7 +331,7 @@ export class OpenAIService {
     const today = new Date().toISOString().split('T')[0];
 
     try {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('ai_usage_stats')
         .select('requests_count, cost_cents')
         .eq('date', today);
@@ -365,109 +340,29 @@ export class OpenAIService {
 
       const total = data.reduce(
         (acc, row) => ({
-          requests: acc.requests + row.requests_count,
-          cost: acc.cost + row.cost_cents
+          requests: acc.requests + (row.requests_count || 0),
+          cost: acc.cost + (row.cost_cents || 0)
         }),
         { requests: 0, cost: 0 }
       );
 
       return total;
-
     } catch (error) {
-      logger.error('Error getting daily usage stats:', { error });
+      logger.error('Failed to get daily usage stats:', error);
       return { requests: 0, cost: 0 };
     }
   }
 
   /**
-   * Record usage after successful generation
+   * Get usage summary for a user
    */
-  private async recordUsage(userId: string, cost: number): Promise<void> {
-    const today = new Date().toISOString().split('T')[0];
-
-    try {
-      const { error } = await supabase.rpc('increment_ai_usage', {
-        p_user_id: userId,
-        p_date: today,
-        p_cost_cents: cost
-      });
-
-      if (error) throw error;
-
-    } catch (error) {
-      logger.error('Error recording usage:', { error });
-      // Don't throw - this shouldn't block the user
-    }
-  }
-
-  /**
-   * Calculate cost based on model and quality
-   */
-  private calculateCost(model: string, quality: string): number {
-    // DALL-E 3 pricing (as of 2024)
-    if (model === 'dall-e-3') {
-      return quality === 'hd' ? 8 : 4; // 8 cents for HD, 4 cents for standard
-    }
-    // DALL-E 2 pricing
-    return 2; // 2 cents for DALL-E 2
-  }
-
-  /**
-   * Enhance prompt using advanced commercial enhancement system
-   */
-  private enhancePrompt(prompt: string, style?: 'vivid' | 'natural'): string {
-    // Simple fallback enhancement for basic cases
-    const qualityModifiers = [
-      'high quality', 'detailed', 'professional', 'clean',
-      'modern', 'vibrant', 'sharp focus'
-    ];
-
-    const hasQualityModifier = qualityModifiers.some(modifier => 
-      prompt.toLowerCase().includes(modifier)
-    );
-
-    if (!hasQualityModifier) {
-      prompt += ', high quality, detailed, professional';
-    }
-
-    // Ensure it's suitable for t-shirt/product design
-    if (!prompt.toLowerCase().includes('design') && !prompt.toLowerCase().includes('logo')) {
-      prompt += ', suitable for t-shirt design, transparent background, no background';
-    }
-
-    return prompt;
-  }
-
-  /**
-   * Get current usage limits configuration
-   */
-  getUsageLimits(): OpenAIConfig {
-    return { ...this.config };
-  }
-
-  /**
-   * Update usage limits (for admin use)
-   */
-  updateUsageLimits(updates: Partial<OpenAIConfig>): void {
-    this.config = { ...this.config, ...updates };
-  }
-
-  /**
-   * Get user's current usage status
-   */
-  async getUserUsageStatus(userId: string): Promise<{
-    requestsUsed: number;
-    requestsRemaining: number;
-    costUsed: number;
-    budgetRemaining: number;
-    percentage: number;
-  }> {
+  async getUsageSummary(userId: string) {
     const stats = await this.getUserUsageStats(userId);
     
     return {
       requestsUsed: stats.requestsToday,
       requestsRemaining: Math.max(0, this.config.maxRequestsPerUser - stats.requestsToday),
-      costUsed: stats.costToday,
+      budgetUsed: stats.costToday,
       budgetRemaining: Math.max(0, this.config.maxDailyCost - stats.costToday),
       percentage: Math.round((stats.requestsToday / this.config.maxRequestsPerUser) * 100)
     };

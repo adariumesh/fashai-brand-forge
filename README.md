@@ -1,213 +1,230 @@
-# Promptheos - Custom Design Platform
+# PROMPTHEOS
+## AI-First Creative Platform for Professional Design Creation
 
-**Instant custom designs. Professional quality. Immediate purchase.**
+**Transform any idea into professional-quality designs instantly, without expensive designers or complex software.**
 
-Transform any idea into wearable custom products through AI-powered design generation and streamlined purchase experience.
-
----
-
-## 🎯 **Current Development Status**
-
-**Platform Maturity: IN DEVELOPMENT**
-
-This platform is undergoing comprehensive development to meet production-ready standards. Current focus is on building reliable, revenue-generating core functionality.
-
-### **Working Components**
-- ✅ Frontend build system and UI components
-- ✅ Supabase backend infrastructure
-- ✅ Fabric.js canvas integration (partial)
-
-### **Under Development**
-- 🔄 Payment processing integration (Stripe/PayPal)
-- 🔄 AI design generation (OpenAI/Replicate APIs)
-- 🔄 Product catalog and fulfillment (Printify)
-- 🔄 Mobile-optimized checkout flow
-- 🔄 Order tracking and management
-
-### **Not Yet Functional**
-- ❌ End-to-end purchase workflow
-- ❌ Real payment processing
-- ❌ AI image generation
-- ❌ Product fulfillment integration
+[![TypeScript](https://img.shields.io/badge/TypeScript-100%25-blue.svg)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-18+-61dafb.svg)](https://reactjs.org/)
+[![Supabase](https://img.shields.io/badge/Supabase-Backend-green.svg)](https://supabase.com/)
 
 ---
 
-## 🚀 **Business Mission**
+## 🎯 **What is Promptheos?**
 
-**Target User Journey**: See design → Customize → Purchase → Receive (Under 60 seconds to purchase)
+Promptheos democratizes design creation by removing the barriers of cost, complexity, and time between creative ideas and professional execution.
 
-Promptheos focuses on impulse-buying psychology to convert visitors into customers through:
-- Instant visual appeal and design generation
-- Minimal friction checkout process
-- Mobile-first responsive design
-- Professional quality assurance
+### **The Vision**
+*"We're building the world's most intuitive design platform where anyone can turn ideas into professional products instantly."*
+
+### **Core Features** (Phase 1 Development)
+- **🤖 AI-Powered Generation** - DALL-E 3 integration for instant design creation
+- **🎨 Canvas Editor** - Professional editing tools with mobile-first interface  
+- **📱 Touch-Optimized** - 60fps performance, gesture-driven interactions
+- **🖼️ 4K Enhancement** - High-quality outputs for print and digital
+- **🔧 Real APIs** - No mock data, production-ready integrations
 
 ---
 
-## 🛠️ **Technical Architecture**
+## 🚀 **Current Development Status**
 
-### **Frontend Stack**
-- **React 18** + **TypeScript** + **Vite**
-- **Tailwind CSS** + **shadcn/ui** components
-- **Fabric.js** for canvas design editing
-- **Mobile-first responsive design**
+### **Phase 1: Core Magic (In Progress)**
+Building the foundation for effortless design creation:
 
-### **Backend Infrastructure**
-- **Supabase** (PostgreSQL, Authentication, Storage, Edge Functions)
-- **AI Services**: OpenAI DALL-E, Replicate, Stability AI
-- **Payment Processing**: Stripe, PayPal integration
-- **Fulfillment**: Printify API for product catalog and orders
+**✅ Infrastructure Complete:**
+- Supabase backend with PostgreSQL
+- Edge Functions for AI processing
+- User authentication system
+- File storage and CDN
 
-### **Development Environment**
+**🔄 Active Development:**
+- [ ] GPT-4 prompt optimization
+- [ ] DALL-E 3 integration enhancement
+- [ ] Mobile-optimized canvas editor
+- [ ] 4K image enhancement pipeline
+- [ ] Touch-first user interface
+
+---
+
+## 🛠️ **Tech Stack**
+
+Built with modern, proven technologies:
+
+### **Frontend**
+- React 18 with TypeScript
+- Tailwind CSS + Radix UI
+- Fabric.js for canvas editing
+- Vite for development and builds
+
+### **Backend**
+- Supabase (PostgreSQL + Edge Functions)
+- Deno runtime for serverless functions
+- Real-time subscriptions
+
+### **AI Services**
+- OpenAI DALL-E 3 for image generation
+- OpenAI GPT-4 for prompt optimization
+- Real-ESRGAN for image enhancement
+
+---
+
+## 🏃‍♂️ **Getting Started**
+
+### **Prerequisites**
+- Node.js 18+
+- npm or yarn
+- Supabase account
+- OpenAI API key
+
+### **Installation**
 ```bash
-# Development
-npm run dev              # Start development server
-npm run build            # Production build
-npm run preview          # Preview production build
+# Clone the repository
+git clone https://github.com/adariumesh/fashai-brand-forge.git
+cd fashai-brand-forge
 
-# Quality Assurance
-npm run lint             # Run ESLint
-npm run type-check       # TypeScript validation
-npm run test             # Run tests
+# Install dependencies
+npm install
 
-# Database
-npm run db:generate      # Generate Supabase types
+# Set up environment variables
+cp .env.example .env.local
+# Add your API keys to .env.local
+
+# Start development server
+npm run dev
+```
+
+### **Required Environment Variables**
+```bash
+# Supabase
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+
+# OpenAI
+VITE_OPENAI_API_KEY=your_openai_api_key
+
+# Additional services (optional)
+VITE_REPLICATE_API_KEY=your_replicate_key
 ```
 
 ---
 
-## 📊 **Performance Requirements**
+## 📁 **Project Structure**
 
-### **Core Metrics**
-- **Load Time**: Under 3 seconds (mobile & desktop)
-- **Time to Purchase**: Under 60 seconds from landing
-- **Mobile Optimization**: Touch-first design, thumb-friendly navigation
-- **Conversion Rate**: Optimize for impulse-buying behavior
+```
+src/
+├── components/          # React components
+│   ├── ai/             # AI-related components
+│   ├── canvas/         # Canvas editor components
+│   ├── design/         # Design workflow components
+│   └── ui/             # Shared UI components
+├── pages/              # Application pages
+├── hooks/              # Custom React hooks
+├── lib/                # Core libraries and utilities
+├── utils/              # Helper functions
+└── styles/             # Global styles
 
-### **Business Targets**
-- **Revenue Ready**: Real payment processing with order fulfillment
-- **Customer Trust**: Professional design, secure checkout, order tracking
-- **Quality Assurance**: Error handling, reliability, customer support integration
-
----
-
-## 🔧 **Development Workflow**
-
-### **Setup Instructions**
-1. **Clone Repository**
-   ```bash
-   git clone [repository-url]
-   cd fashai-brand-forge
-   ```
-
-2. **Install Dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Environment Configuration**
-   ```bash
-   cp .env.example .env
-   # Configure Supabase, payment, and AI service credentials
-   ```
-
-4. **Database Setup**
-   ```bash
-   npm run db:generate
-   npm run db:push
-   ```
-
-5. **Start Development**
-   ```bash
-   npm run dev
-   ```
-
-### **Code Quality Standards**
-- **TypeScript Strict Mode**: No `any` types allowed
-- **ESLint Configuration**: Enforce consistent code style
-- **Mobile-First Design**: Test on mobile devices primarily
-- **Business Value Focus**: Every feature must support conversion goals
+supabase/
+├── functions/          # Edge functions
+├── migrations/         # Database migrations
+└── config.toml        # Supabase configuration
+```
 
 ---
 
-## 📱 **Mobile Optimization Priority**
+## 🚦 **Available Scripts**
 
-**70% of impulse purchases happen on mobile devices**
+```bash
+# Development
+npm run dev                 # Start development server
+npm run build              # Build for production
+npm run preview            # Preview production build
 
-### **Mobile Requirements**
-- **Touch-First Interface**: Large buttons, easy navigation
-- **Fast Loading**: Optimized images, minimal JavaScript bundles
-- **One-Hand Usability**: Critical actions within thumb reach
-- **Payment Integration**: Apple Pay, Google Pay, autofill support
+# Quality & Testing
+npm run lint               # ESLint code checking
+npm run type-check         # TypeScript validation
+npm run test               # Run test suite
+npm run test:coverage      # Generate coverage report
 
----
-
-## 🎯 **Impulse-Buying Features**
-
-### **Conversion Psychology Elements**
-- **Instant Gratification**: Design generation in under 30 seconds
-- **Visual Appeal**: Immediate product mockups and previews
-- **Social Proof**: Customer testimonials, purchase indicators
-- **Scarcity Messaging**: Limited time offers, urgency elements
-- **Low Friction**: Guest checkout, minimal required information
-
-### **Trust Signals**
-- Professional design aesthetic
-- Secure payment processing
-- Clear pricing and shipping information
-- Customer support accessibility
-- Order tracking and communication
+# Database & Functions
+npm run db:reset           # Reset local database
+npm run functions:serve    # Serve edge functions locally
+```
 
 ---
 
-## 🔐 **Security & Reliability**
+## 🎯 **Development Phases**
 
-### **Production Standards**
-- **Input Validation**: All user inputs sanitized and validated
-- **Payment Security**: PCI-compliant payment processing
-- **Error Handling**: Graceful degradation for all failure scenarios
-- **Performance Monitoring**: Real-time tracking of load times and errors
-- **Data Protection**: GDPR compliance and user privacy protection
+### **Phase 1: Core Magic (Current - Months 1-3)**
+- AI prompt interface with GPT-4 optimization
+- DALL-E 3 integration with real API
+- 4K enhancement pipeline
+- Basic canvas editor with mobile optimization
+- Export system for multiple formats
+
+### **Phase 2: Polish & Scale (Months 4-5)**
+- Advanced canvas tools and effects
+- 3D mockup generation
+- Performance optimization
+- Enhanced error handling
+
+### **Phase 3: Community (Months 6-8)**
+- Pinterest-style design gallery
+- Social features and sharing
+- User profiles and discovery
+
+### **Phase 4: Creator Economy (Months 9-12)**
+- Asset marketplace
+- Creator monetization
+- Premium subscriptions
 
 ---
 
-## 📈 **Success Metrics**
+## 📊 **Performance Targets**
 
-### **Phase 1: Foundation**
-- [ ] Real payment processing integration
-- [ ] Working end-to-end purchase flow
-- [ ] Mobile-optimized responsive design
-- [ ] Sub-3-second page load times
-
-### **Phase 2: Optimization**
-- [ ] A/B test checkout flow variations
-- [ ] Implement impulse-buying psychology triggers
-- [ ] Add social proof and urgency elements
-- [ ] Optimize mobile conversion rates
-
-### **Phase 3: Scale**
-- [ ] Customer support integration
-- [ ] Order tracking functionality
-- [ ] Inventory management system
-- [ ] Analytics and business intelligence
+| Metric | Target | Status |
+|--------|--------|--------|
+| Page Load (Mobile 3G) | <2 seconds | 🔄 In Progress |
+| Canvas Tool Response | <100ms | 🔄 In Progress |
+| AI Generation Time | <30 seconds | ✅ Working |
+| Mobile Lighthouse Score | >90 | 🔄 Optimizing |
 
 ---
 
 ## 🤝 **Contributing**
 
-This project follows strict business-value development principles:
+This project follows strict development principles:
 
-1. **Question Business Impact**: "Does this help customers buy faster?"
-2. **Prove Functionality**: Test with real APIs and actual payments
-3. **Optimize for Conversion**: Mobile-first, impulse-buying focused
-4. **Maintain Quality**: TypeScript strict mode, comprehensive testing
+1. **Mobile-first development** - All features must work on touch devices
+2. **No fallback data** - Real API integrations only
+3. **Performance-first** - 60fps interactions required
+4. **TypeScript strict mode** - No `any` types allowed
+
+### **Development Guidelines**
+- Follow the [CLAUDE.md](./CLAUDE.md) development philosophy
+- Check [PRODUCT_VISION_SPEC.md](./PRODUCT_VISION_SPEC.md) for feature requirements
+- Test on real mobile devices, not just browser tools
+- Ensure all AI features work with live APIs
 
 ---
 
-## 📄 **License**
+## 📄 **Documentation**
 
-This project is proprietary software for Promptheos platform development.
+- **[CLAUDE.md](./CLAUDE.md)** - Development philosophy and phased execution strategy
+- **[PRODUCT_VISION_SPEC.md](./PRODUCT_VISION_SPEC.md)** - Complete product vision and technical architecture
 
 ---
 
-**Promptheos** - Building a profitable, conversion-optimized platform for instant custom design purchases.
+## 🆘 **Support & Contact**
+
+- **📧 Email**: [umeshka@umd.edu](mailto:umeshka@umd.edu)
+- **🐛 Bug Reports**: [GitHub Issues](https://github.com/adariumesh/fashai-brand-forge/issues)
+- **💻 Repository**: [github.com/adariumesh/fashai-brand-forge](https://github.com/adariumesh/fashai-brand-forge)
+
+---
+
+## 📜 **License**
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+---
+
+**Building the future of creative expression, one design at a time.**

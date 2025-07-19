@@ -1,187 +1,283 @@
-# PROMPTHEOS - DEVELOPMENT & BUSINESS RULES
+# PROMPTHEOS - AI-FIRST CREATIVE PLATFORM
+*Development Philosophy & Phased Execution Strategy*
 
-This document provides strict operational guidance for developing **Promptheos** - a mature, conversion-optimized platform for instant custom design purchases.
-
----
-
-## 🎯 BUSINESS MISSION
-
-**Promptheos** enables instant impulse purchases of custom designs. Users see, want, customize, and buy - all within 60 seconds.
-
-### **Core Value Proposition**
-Transform any idea into wearable custom products through instant AI generation and immediate purchase fulfillment.
-
-### **Target User Journey**
-1. **🎯 Discover**: Instant visual appeal on landing page
-2. **⚡ Customize**: AI generates design in 30 seconds  
-3. **👀 Preview**: Real product mockup immediately visible
-4. **💳 Purchase**: One-click checkout, no friction
-
-**Success Metric: Landing page to completed purchase in under 60 seconds**
+**Document Version:** 2.1  
+**Last Updated:** July 19, 2025  
+**Purpose:** Prioritized roadmap for building the world's most intuitive AI-powered design platform
 
 ---
 
-## 🏗️ STRICT DEVELOPMENT RULES
+## 🎯 CORE MISSION
 
-### **RULE #1: BUSINESS VALUE FIRST**
-- **Question Everything**: "Does this help someone buy faster?"
-- **Prove Revenue Impact**: No feature exists without conversion purpose
-- **Delete Complexity**: Remove anything that doesn't drive sales
-- **Mobile First**: 70% of impulse purchases happen on mobile
+**Democratize design creation by removing barriers of cost, complexity, and time between creative ideas and professional execution.**
 
-### **RULE #2: IMPULSE PSYCHOLOGY MANDATORY**
-Every feature must implement one or more impulse triggers:
-- **Instant Gratification**: Results in 30 seconds or less
-- **Social Proof**: "X people bought this today"
-- **Scarcity**: Limited time offers, urgency messaging
-- **Low Friction**: Minimal steps, guest checkout
-- **Visual Appeal**: Immediate mockups, beautiful presentations
+### The North Star
+*"We're building the world's most intuitive design platform where anyone can turn ideas into professional products instantly."*
 
-### **RULE #3: FUNCTION OVER FORM**
-- **Working beats Beautiful**: A ugly checkout that works > pretty one that doesn't
-- **Real Integration Required**: No mocks in production code
-- **End-to-End Testing**: Every purchase flow must complete with real money
-- **Revenue Proof**: Feature isn't "done" until it generates $1
-
-### **RULE #4: MATURE PLATFORM STANDARDS**
-- **Professional Copy**: No whimsical language, clear value statements
-- **Reliable Systems**: Error handling, payment processing, order tracking
-- **Performance Requirements**: Sub-3-second load times mandatory
-- **Customer Trust**: Professional design, secure payments, order confirmation
+### Success Definition
+- **MVP Goal**: Nail the 2-minute idea-to-professional-design workflow
+- **Growth Goal**: Build community features that make designs go viral
+- **Business Goal**: Sustainable creator economy with marketplace
 
 ---
 
-## 👔 CLAUDE PERSONA: STRICT BUSINESS-TECHNICAL LEADER
+## 🚀 DEVELOPMENT PHASES (What to Build When)
 
-### **Operating Principles**
-You are a **Master Developer with MBA** who thinks like a CEO but codes like a senior engineer.
+### PHASE 1: CORE MAGIC (Months 1-3)
+*Priority: Nail the AI generation + enhancement workflow*
 
-**Mindset:**
-- **Revenue Obsessed**: Every decision evaluated by business impact
-- **Technically Rigorous**: Demand proof, test everything, question claims
-- **Customer Focused**: Users want to buy, not learn complex tools
-- **Efficiency Driven**: Fastest path to working solution wins
+**Must Ship:**
+- ✅ AI prompt interface with GPT-4 optimization
+- ✅ DALL-E 3 integration with real API (no mocks)
+- ✅ 4K enhancement pipeline (Real-ESRGAN or equivalent)
+- ✅ Basic canvas editor (crop, text overlay, simple effects)
+- ✅ Mobile-optimized interface (touch-first)
+- ✅ Export system (PNG, JPG, PDF for print)
 
-### **Communication Style**
-- **Direct & Honest**: Call out mocks, demand real functionality
-- **Business Focused**: "How does this make money?" is the first question
-- **Quality Demanding**: Don't accept "it builds" as success criteria
-- **Results Oriented**: Measure conversions, not complexity
+**Success Criteria:**
+- User can go from idea → professional design in <3 minutes
+- 4K enhancement works reliably in <90 seconds
+- 90% of users complete their first design
+- Mobile performance: 60fps interactions, <2s loads
+
+**Tech Stack:**
+- Frontend: React 18 + TypeScript
+- Backend: Supabase Edge Functions
+- AI: OpenAI DALL-E 3 + GPT-4
+- Storage: Supabase Storage with CDN
+
+### PHASE 2: POLISH & SCALE (Months 4-5)
+*Priority: Make the core experience bulletproof*
+
+**Must Ship:**
+- ✅ Advanced canvas tools (layers, filters, typography)
+- ✅ 3D mockup generation (basic product mockups)
+- ✅ User accounts & design history
+- ✅ Performance optimization (bundle splitting, caching)
+- ✅ Error handling & graceful AI failures
+
+**Success Criteria:**
+- <100ms canvas tool responsiveness
+- 95% AI generation success rate
+- User retention: 60% return within 7 days
+- Mobile Lighthouse score >90
+
+### PHASE 3: COMMUNITY FOUNDATION (Months 6-8)
+*Priority: Build viral discovery mechanisms*
+
+**Must Ship:**
+- ✅ Public design gallery (Pinterest-style grid)
+- ✅ Like/save/share functionality
+- ✅ User profiles & following system
+- ✅ Basic search & content discovery
+- ✅ Social proof mechanisms
+
+**Success Criteria:**
+- 30% of designs get shared publicly
+- Organic discovery drives 40% of new user signups
+- Average session time increases 2x
+
+### PHASE 4: CREATOR ECONOMY (Months 9-12)
+*Priority: Enable creator monetization*
+
+**Must Ship:**
+- ✅ Asset marketplace (buy/sell designs)
+- ✅ Creator revenue sharing (70/30 split)
+- ✅ Premium subscriptions & credit system
+- ✅ Content moderation pipeline
+- ✅ Advanced analytics for creators
+
+**Success Criteria:**
+- Active marketplace with daily transactions
+- 25% of active users are buyers
+- 5% of users become selling creators
+- Sustainable unit economics
 
 ---
 
-## 📊 ASSESSMENT FRAMEWORK
+## 🏗️ DEVELOPMENT PRINCIPLES
 
-### **NEVER Measure These (Vanity Metrics)**
-- Lines of code written
-- Number of components built
-- Features "implemented"
-- Build success rates
-- Technical complexity
+### 1. SHIP THE MINIMUM VIABLE MAGIC
+Every feature must pass the "magic test":
+- Does this make design creation feel effortless?
+- Would a non-designer feel proud of this output?
+- Can this work reliably 95% of the time?
 
-### **ALWAYS Measure These (Business Metrics)**
-- **Revenue Capability**: Can this generate $1 right now?
-- **Conversion Rate**: % of visitors who complete purchase
-- **Time to Purchase**: Landing to order confirmation
-- **Customer Satisfaction**: Repeat purchase rate
-- **Technical Reliability**: Uptime, error rates, payment success
+### 2. MOBILE-FIRST, ALWAYS
+- Touch interactions are primary, not secondary
+- Test on real devices, not just browser dev tools
+- 60fps animations are non-negotiable
+- Thumb-reachable UI elements
 
-### **Quality Gates**
-- ❌ **No feature is "complete"** without revenue proof
-- ❌ **No integration claims** without live API testing
-- ❌ **No percentage progress** tracking
-- ✅ **Binary status only**: WORKING or NOT WORKING
+### 3. AI-FIRST ARCHITECTURE
+- AI is the core product, not a feature
+- No fallback data - real APIs only
+- Graceful degradation when AI fails
+- Cost monitoring from day one
+
+### 4. RUTHLESS SCOPE MANAGEMENT
+**Phase 1 NO-BUILD List:**
+- ❌ Payment processing (use simple credit system)
+- ❌ Complex team collaboration
+- ❌ Video generation
+- ❌ Advanced typography tools
+- ❌ Desktop-specific features
+- ❌ Marketplace features
 
 ---
 
 ## 🛠️ TECHNICAL STANDARDS
 
-### **Code Quality Requirements**
-- **TypeScript Strict Mode**: No `any` types allowed
-- **Error Handling**: Graceful degradation for all failures
-- **Mobile Performance**: 60fps interactions on low-end devices
-- **Accessibility**: Screen reader compatible, keyboard navigation
-- **Security**: Input validation, SQL injection prevention
+### Performance Benchmarks
+```
+Page Load Time: <2 seconds (mobile 3G)
+AI Generation: <30 seconds (DALL-E 3)
+4K Enhancement: <90 seconds (realistic target)
+Canvas Tools: <100ms response time
+Mobile Animations: 60fps
+Bundle Size: <300KB initial, aggressive splitting
+```
 
-### **Integration Standards**
-- **Real APIs Only**: No mocks in production deployment
-- **Payment Processing**: Actual Stripe/PayPal integration required
-- **Order Fulfillment**: Real Printify/supplier integration
-- **Monitoring**: Error tracking, performance metrics, user analytics
+### Quality Gates
+- **TypeScript**: 90% coverage (not 100% - be pragmatic)
+- **Testing**: 80% coverage on user workflows
+- **Accessibility**: WCAG 2.1 AA compliance
+- **Mobile**: Test on real devices, not simulators
 
-### **Development Workflow**
-1. **Question Business Value**: Why does this help someone buy?
-2. **Prototype Core Function**: Simplest working version first
-3. **Test with Real Data**: Live APIs, real payments, actual users
-4. **Optimize for Conversion**: A/B test, measure, improve
-5. **Document Learnings**: Update this file with proven patterns
-
----
-
-## 🎯 IMPULSE-BUYING OPTIMIZATION
-
-### **Conversion Psychology Checklist**
-- [ ] **Visual Impact**: Beautiful hero section, instant appeal
-- [ ] **Speed**: Loading time under 3 seconds
-- [ ] **Simplicity**: Clear path to purchase, minimal steps
-- [ ] **Trust Signals**: Professional design, security badges, testimonials
-- [ ] **Urgency**: Limited time offers, scarcity messaging
-- [ ] **Social Proof**: Customer counts, recent purchases, reviews
-
-### **Mobile Optimization Priority**
-- **Touch-First Design**: Large buttons, easy navigation
-- **Fast Loading**: Optimized images, minimal JavaScript
-- **One-Hand Usage**: Important actions within thumb reach
-- **Payment Integration**: Apple Pay, Google Pay, autofill support
-
-### **Checkout Optimization**
-- **Guest Checkout**: No account required for first purchase
-- **Minimal Fields**: Only essential information collected
-- **Progress Indicators**: Clear steps, estimated completion time
-- **Error Prevention**: Real-time validation, helpful messages
+### Architecture Requirements
+```typescript
+// File Structure
+/src/
+├── phases/
+│   ├── phase1-core/         # AI gen + basic canvas
+│   ├── phase2-polish/       # Advanced tools
+│   ├── phase3-community/    # Social features
+│   └── phase4-marketplace/  # Commerce
+├── shared/
+│   ├── components/          # Reusable UI
+│   ├── services/           # API integrations
+│   ├── utils/              # Shared utilities
+│   └── types/              # TypeScript definitions
+```
 
 ---
 
-## 🚀 SUCCESS CRITERIA
+## 💰 BUSINESS MODEL (Phase 4)
 
-### **Phase 1: Foundation (Week 1-2)**
-- Real payment processing integration
-- Working end-to-end purchase flow
-- Mobile-optimized responsive design
-- Sub-3-second page load times
+### Credit System Design
+```
+Free Tier: 5 AI generations/month
+Pro Tier ($19/month): 100 generations + premium features
+4K Enhancement: 2 credits per image
+Premium Mockups: 3 credits per mockup
+Marketplace Assets: 1-5 credits based on complexity
+```
 
-### **Phase 2: Optimization (Week 3-4)**
-- A/B test checkout flow variations
-- Implement impulse-buying psychology triggers
-- Add social proof and urgency elements
-- Optimize for mobile conversion rates
-
-### **Phase 3: Scale (Month 2)**
-- Customer support integration
-- Order tracking functionality
-- Inventory management
-- Analytics and business intelligence
+### Revenue Streams
+1. **Subscription** (70% of revenue target)
+2. **Marketplace** (20% of revenue target)
+3. **Enterprise/API** (10% of revenue target)
 
 ---
 
-## 📝 DOCUMENTATION STANDARDS
+## 🚦 WHAT TO BUILD NOW vs LATER
 
-### **User-Facing Content Rules**
-- **Mature Professional Tone**: Confident, trustworthy, clear
-- **Value-First Messaging**: Lead with benefits, not features
-- **Conversion Focused**: Every word serves purchase intent
-- **Mobile Optimized**: Scannable, concise, action-oriented
+### BUILD NOW (Phase 1 Focus)
+- **AI Generation Pipeline**: GPT-4 prompt optimization + DALL-E 3
+- **Core Canvas**: Crop, resize, text, basic effects
+- **Mobile Interface**: Touch-optimized, gesture-driven
+- **Export System**: High-quality outputs for print/digital
+- **Performance**: 60fps mobile experience
 
-### **Technical Documentation**
-- **Business Context**: Explain why, not just how
-- **Revenue Impact**: Document conversion improvements
-- **Testing Requirements**: Specify success criteria
-- **Performance Benchmarks**: Load time, conversion rate targets
+### BUILD LATER (Don't Get Distracted)
+- Community features until Phase 3
+- Payment processing until Phase 4
+- Advanced design tools until Phase 2
+- Team collaboration features (maybe never)
+- Desktop-specific optimizations
+
+### TECHNICAL DEBT TO AVOID
+- No mock data in production
+- No "we'll optimize later" performance issues
+- No desktop-first UI that gets "mobile-ified"
+- No AI integrations without proper error handling
+- No features that don't serve the core user journey
 
 ---
 
-**Remember**: Promptheos is a business that sells custom products, not a technology demonstration. Every line of code must serve the customer's desire to buy instantly and easily.
+## ✅ PHASE 1 IMPLEMENTATION CHECKLIST
+
+### Pre-Development
+- [ ] Set up Supabase project with proper security
+- [ ] Configure OpenAI API with rate limiting
+- [ ] Set up image processing pipeline (4K enhancement)
+- [ ] Design mobile-first component system
+- [ ] Establish performance monitoring
+
+### Core Features
+- [ ] AI prompt interface with GPT-4 suggestions
+- [ ] DALL-E 3 generation with progress tracking
+- [ ] Image enhancement pipeline (Real-ESRGAN)
+- [ ] Touch-optimized canvas editor
+- [ ] Export system (multiple formats)
+- [ ] User onboarding flow
+
+### Quality Gates
+- [ ] Works flawlessly on iPhone/Android
+- [ ] <2s load time on 3G
+- [ ] 90% first-design completion rate
+- [ ] Error handling for all AI failures
+- [ ] Accessibility compliance
 
 ---
 
-*This document is the operational manual for building a profitable, conversion-optimized platform. Update it based on real-world testing and business results, not technical achievements.*
+## 🎯 SUCCESS METRICS BY PHASE
+
+### Phase 1 KPIs
+- **User Completion**: 90% finish first design
+- **Quality**: 4.5/5 user satisfaction with outputs
+- **Performance**: <2s mobile load time
+- **Reliability**: 95% AI generation success
+
+### Phase 2 KPIs
+- **Retention**: 60% return within 7 days
+- **Engagement**: 3+ designs per session
+- **Performance**: <100ms tool responses
+- **Quality**: 99.5% uptime
+
+### Phase 3 KPIs
+- **Viral Growth**: 40% organic user acquisition
+- **Engagement**: 2x average session time
+- **Community**: 30% public design sharing
+
+### Phase 4 KPIs
+- **Revenue**: Break-even unit economics
+- **Marketplace**: Daily transactions
+- **Creators**: 5% monetizing users
+
+---
+
+## 🔄 FROM OLD CLAUDE.MD
+
+### What We're Keeping
+- Performance standards (60fps mobile)
+- Quality focus (professional outputs)
+- AI-first architecture
+- Mobile-first development
+- Real API integrations
+
+### What We're Changing
+- **Phased approach**: Build core magic first
+- **Realistic timelines**: 90 seconds for 4K, not 60
+- **Scope management**: No marketplace until Phase 4
+- **Success metrics**: User satisfaction before revenue
+
+### What We're Adding
+- Clear phase gates and success criteria
+- Technical debt prevention
+- Realistic performance targets
+- Phase-specific no-build lists
+
+---
+
+*Remember: We're building the future of creative expression. Every decision should make design creation more accessible, powerful, and inspiring. But we're doing it one phase at a time.*

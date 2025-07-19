@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import * as fabric from 'fabric';
-import { Canvas, Path, Line, Rect, Circle, Triangle, PencilBrush, CircleBrush, SprayBrush, PatternBrush, Object as FabricObject, IEvent } from 'fabric';
+import { Canvas, Path, Line, Rect, Circle, Triangle, PencilBrush, CircleBrush, SprayBrush, PatternBrush, Object as FabricObject, TEvent } from 'fabric';
 import { useToast } from '@/hooks/use-toast';
 import { 
   PenTool,
@@ -22,7 +22,7 @@ import {
   Hand,
   CircleDot,
   Square,
-  Triangle,
+  Triangle as TriangleIcon,
   Minus,
   Plus,
   Layers,
@@ -93,7 +93,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
     // Set up brush based on type
     setupBrushType();
 
-    const handleMouseDown = (e: IEvent) => {
+    const handleMouseDown = (e: TEvent) => {
       if (!isDrawingActive || drawingMode === 'free') return;
       
       const pointer = canvas.getPointer(e.e);
@@ -107,7 +107,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
       }
     };
 
-    const handleMouseMove = (e: IEvent) => {
+    const handleMouseMove = (e: TEvent) => {
       if (!isDrawingActive || !drawingStateRef.current.isDrawing || drawingMode === 'free') return;
       
       const pointer = canvas.getPointer(e.e);
@@ -119,7 +119,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
       }
     };
 
-    const handleMouseUp = (e: IEvent) => {
+    const handleMouseUp = (e: TEvent) => {
       if (!isDrawingActive || !drawingStateRef.current.isDrawing || drawingMode === 'free') return;
       
       const pointer = canvas.getPointer(e.e);
@@ -128,7 +128,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
       drawingStateRef.current.startPoint = null;
     };
 
-    const handlePathCreated = (e: IEvent) => {
+    const handlePathCreated = (e: TEvent) => {
       if (drawingMode === 'free') {
         const path = e.path;
         setPathCount(prev => prev + 1);
@@ -528,7 +528,7 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
               onClick={() => setDrawingMode('triangle')}
               className="flex flex-col items-center gap-1 h-12"
             >
-              <Triangle className="w-4 h-4" />
+              <TriangleIcon className="w-4 h-4" />
               <span className="text-xs">Triangle</span>
             </Button>
           </div>

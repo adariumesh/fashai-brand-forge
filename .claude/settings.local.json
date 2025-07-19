@@ -65,7 +65,17 @@
       "Bash(SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5mcXZoZXhpZWVxYnJvdW5yc3dsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTA4NTc5NDgsImV4cCI6MjA2NjQzMzk0OH0.mityf29pTAkrLkYmJrFBwols1t8_XhBbsa7bwI0DhrA node test-health-check.cjs)",
       "Bash(export:*)",
       "Bash(env)",
-      "Bash(pkill:*)"
+      "Bash(pkill:*)",
+      "Bash(supabase db reset:*)",
+      "Bash(ping:*)",
+      "Bash(/dev/null)",
+      "Bash(nslookup:*)",
+      "WebFetch(domain:developers.printify.com)",
+      "Bash(npm run:*)",
+      "Bash(npx vite:*)",
+      "Bash(npx serve:*)",
+      "Bash(git fetch:*)",
+      "Bash(git stash push:*)"
     ],
     "deny": []
   }

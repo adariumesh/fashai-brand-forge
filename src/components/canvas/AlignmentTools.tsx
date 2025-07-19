@@ -209,7 +209,7 @@ export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
         selectable: false,
         evented: false
       });
-      grid.addWithUpdate(line);
+      grid.add(line);
     }
     
     // Create horizontal lines
@@ -220,7 +220,7 @@ export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
         selectable: false,
         evented: false
       });
-      grid.addWithUpdate(line);
+      grid.add(line);
     }
     
     return grid;
