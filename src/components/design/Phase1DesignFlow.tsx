@@ -51,6 +51,11 @@ export const Phase1DesignFlow = () => {
     }
   }, []); // Only run once on mount
 
+  const isOpenAIConfigured = () => {
+    // Simple check for OpenAI configuration
+    return process.env.OPENAI_API_KEY || localStorage.getItem('openai_api_key');
+  };
+
   const handleGenerate = async () => {
     if (!prompt.trim()) {
       toast.error('Please enter a design idea first');
@@ -90,7 +95,7 @@ export const Phase1DesignFlow = () => {
       });
 
       // Check if OpenAI service is configured
-      if (!openaiService.isConfigured()) {
+      if (!isOpenAIConfigured()) {
         // Fallback to placeholder for Phase 1 demonstration
         logger.info('⚠️ OpenAI not configured, using AI-enhanced placeholder for Phase 1 demo');
         
@@ -181,17 +186,18 @@ export const Phase1DesignFlow = () => {
   };
 
   const handleEditInCanvas = () => {
-    if (generatedImage) {
+    if (generatedImageUrl) {
       // Navigate to canvas editor with the generated image
       navigate("/design/canvas", {
         state: {
-          initialDesignUrl: generatedImage,
+          initialDesignUrl: generatedImageUrl,
           originalPrompt: prompt,
           aiAnalysis: aiAnalysis
         }
       });
     }
   };
+
   if (generationStep === 'generating') {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 flex items-center justify-center">
@@ -239,7 +245,7 @@ export const Phase1DesignFlow = () => {
               
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
-                <span>{openaiService.isConfigured() ? '🎨 DALL-E 3 creating with AI enhancements...' : '🎨 Creating AI-enhanced demo...'}</span>
+                <span>{isOpenAIConfigured() ? '🎨 DALL-E 3 creating with AI enhancements...' : '🎨 Creating AI-enhanced demo...'}</span>
               </div>
 
               {enhancementInsights.length > 0 && (
@@ -321,7 +327,8 @@ export const Phase1DesignFlow = () => {
                       className="flex items-center gap-2 bg-gradient-to-r from-green-50 to-emerald-50 hover:from-green-100 hover:to-emerald-100 border-green-200 text-green-700"
                     >
                       <Palette className="w-4 h-4" />
-                      Edit in Canvas                    </Button>
+                      Edit in Canvas
+                    </Button>
                     
                     <Button
                       onClick={handleRegenerate}
