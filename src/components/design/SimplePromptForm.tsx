@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,13 +52,23 @@ interface SimplePromptFormProps {
   showSuccessFlow?: boolean;
 }
 
+interface DesignData {
+  prompt: string;
+  enhancedPrompt: string;
+  imageUrl: string;
+  style: CommercialStyle;
+  confidence: number;
+  marketingTags: string[];
+  id?: string;
+}
+
 export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow = false }: SimplePromptFormProps) => {
   const [prompt, setPrompt] = useState(initialPrompt);
   const [selectedStyle, setSelectedStyle] = useState<string>('');
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [usageStatus, setUsageStatus] = useState<any>(null);
-  const [generatedDesign, setGeneratedDesign] = useState<any>(null);
+  const [generatedDesign, setGeneratedDesign] = useState<DesignData | null>(null);
   const [showSuccess, setShowSuccess] = useState(false);
   const { user } = useAuth();
 
@@ -100,7 +111,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
     setIsGenerating(true);
 
     try {
-      logger.info('🎨 Enhancing prompt with advanced system...');
+      logger.info('🎨 Enhancing prompt with advanced system', { prompt: prompt.trim() });
       
       // Use advanced prompt enhancer for beautiful results
       const enhancementResult = advancedPromptEnhancer.enhancePrompt({
@@ -111,9 +122,11 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
         qualityLevel: 'premium'
       });
 
-      logger.info('✨ Enhanced prompt:', enhancementResult.enhancedPrompt);
-      logger.info('🎯 Confidence score:', enhancementResult.confidenceScore);
-      logger.info('🏷️ Marketing tags:', enhancementResult.marketingTags);
+      logger.info('✨ Enhanced prompt', { 
+        enhancedPrompt: enhancementResult.enhancedPrompt,
+        confidenceScore: enhancementResult.confidenceScore,
+        marketingTags: enhancementResult.marketingTags
+      });
       
       const result = await openaiService.generateImage({
         prompt: enhancementResult.enhancedPrompt,
@@ -133,7 +146,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
         toast.success(`✨ Beautiful design created! ${result.remainingRequests} generations remaining today. Confidence: ${Math.round(enhancementResult.confidenceScore * 100)}%`);
         
         // Create design object for success flow
-        const designData = {
+        const designData: DesignData = {
           prompt: prompt.trim(),
           enhancedPrompt: enhancementResult.enhancedPrompt,
           imageUrl: result.imageUrl,
@@ -156,7 +169,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
             
             if (savedDesign) {
               designData.id = savedDesign.id;
-              logger.info('✅ Design auto-saved to library:', savedDesign.id);
+              logger.info('✅ Design auto-saved to library', { designId: savedDesign.id });
             }
           } catch (error) {
             console.warn('Failed to auto-save design:', error);

@@ -1,269 +1,303 @@
-import { useState } from 'react';
+
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, Clock, Zap, Shuffle } from 'lucide-react';
-import { PricingBanner } from '@/components/home/PricingBanner';
-import { StickyPurchaseButton } from '@/components/mobile/StickyPurchaseButton';
-import { SocialProof } from '@/components/conversion/SocialProof';
-import { useABTest, trackABConversion } from '@/utils/abTesting';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  Sparkles, 
+  Zap, 
+  Upload, 
+  Palette, 
+  Download,
+  ArrowRight,
+  Clock,
+  CheckCircle,
+  PlayCircle
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/utils/logger';
 
-interface StyleOption {
+interface QuickStartOption {
   id: string;
-  name: string;
-  emoji: string;
-  example: string;
+  title: string;
+  description: string;
+  icon: React.ReactNode;
+  action: () => void;
+  badge?: string;
 }
 
-const STYLE_OPTIONS: StyleOption[] = [
-  { id: 'bold', name: 'Bold & Bright', emoji: '🔥', example: 'neon colors, bold graphics' },
-  { id: 'minimal', name: 'Minimal', emoji: '✨', example: 'clean lines, simple' },
-  { id: 'vintage', name: 'Vintage', emoji: '📻', example: 'retro 80s style' },
-  { id: 'neon', name: 'Neon', emoji: '💎', example: 'glowing cyberpunk' },
-  { id: 'artistic', name: 'Artistic', emoji: '🎨', example: 'watercolor, creative' },
-  { id: 'street', name: 'Street', emoji: '🌆', example: 'urban graffiti style' }
-];
-
-const SAMPLE_PROMPTS = [
-  'Cool dragon breathing fire',
-  'Cute cat wearing sunglasses',
-  'Abstract geometric pattern',
-  'Vintage sunset landscape',
-  'Minimalist mountain silhouette'
-];
-
 export const QuickStart = () => {
-  const [prompt, setPrompt] = useState('');
-  const [selectedStyle, setSelectedStyle] = useState<string>('');
-  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const [activeStep, setActiveStep] = useState<number>(0);
+  const [prompt, setPrompt] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [user, setUser] = useState<any>(null);
 
-  // A/B testing variants
-  const ctaVariant = useABTest('landing_page_cta');
-  const pricingVariant = useABTest('pricing_display');
+  useEffect(() => {
+    // Get current user
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+  }, []);
 
-  const handleSurpriseMe = () => {
-    const randomPrompt = SAMPLE_PROMPTS[Math.floor(Math.random() * SAMPLE_PROMPTS.length)];
-    const randomStyle = STYLE_OPTIONS[Math.floor(Math.random() * STYLE_OPTIONS.length)];
-    setPrompt(randomPrompt);
-    setSelectedStyle(randomStyle.id);
-  };
+  const quickStartOptions: QuickStartOption[] = [
+    {
+      id: 'ai-generate',
+      title: 'AI Generate Design',
+      description: 'Describe your idea and let AI create a unique design',
+      icon: <Sparkles className="w-6 h-6" />,
+      action: () => handleAIGenerate(),
+      badge: 'Most Popular'
+    },
+    {
+      id: 'upload-image',
+      title: 'Upload Your Image',
+      description: 'Start with your own artwork or photo',
+      icon: <Upload className="w-6 h-6" />,
+      action: () => handleUploadImage()
+    },
+    {
+      id: 'browse-templates',
+      title: 'Browse Templates',
+      description: 'Choose from thousands of pre-made designs',
+      icon: <Palette className="w-6 h-6" />,
+      action: () => handleBrowseTemplates()
+    },
+    {
+      id: 'famous-designs',
+      title: 'Famous Designs',
+      description: 'Get inspired by iconic designs',
+      icon: <PlayCircle className="w-6 h-6" />,
+      action: () => handleFamousDesigns()
+    }
+  ];
 
-  const handleStartCreating = () => {
+  const handleAIGenerate = async () => {
     if (!prompt.trim()) {
-      // Focus the input if empty
-      document.getElementById('prompt-input')?.focus();
+      toast.error('Please enter a design idea first');
       return;
     }
 
-    // Track A/B test conversion
-    trackABConversion('landing_page_cta', 'start_creation');
-    if (pricingVariant) {
-      trackABConversion('pricing_display', 'start_creation');
-    }
-
-    setLoading(true);
+    setIsGenerating(true);
     
-    // Build full prompt with style
-    let finalPrompt = prompt.trim();
-    if (selectedStyle) {
-      const style = STYLE_OPTIONS.find(s => s.id === selectedStyle);
-      if (style) {
-        finalPrompt += `, ${style.example}`;
-      }
+    try {
+      // Navigate to design page with prompt
+      navigate(`/design?prompt=${encodeURIComponent(prompt.trim())}`);
+    } catch (error) {
+      console.error('Failed to start AI generation:', error);
+      toast.error('Failed to start generation. Please try again.');
+    } finally {
+      setIsGenerating(false);
     }
-
-    // Navigate to design page with prompt
-    navigate('/design', { 
-      state: { 
-        autoGenerate: true, 
-        prompt: finalPrompt 
-      } 
-    });
   };
 
-  const handlePromptChange = (value: string) => {
-    setPrompt(value);
+  const handleUploadImage = () => {
+    navigate('/design/canvas');
   };
 
-  return (
-    <div className="min-h-screen bg-[var(--color-background)]">
-      {/* Mobile-optimized hero section */}
-      <div className="container mx-auto px-[var(--space-6)] py-[var(--space-16)]">
-        <div className="max-w-3xl mx-auto text-center space-y-[var(--space-12)]">
-          
-          {/* Main headline - mobile optimized */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-center gap-[var(--space-3)] mb-[var(--space-6)]">
-              <Clock className="w-5 h-5 text-[var(--color-accent-600)]" />
-              <Badge className="bg-[var(--color-accent-100)] text-[var(--color-accent-700)] border-[var(--color-accent-300)] text-caption">
-                60 Second Creation
-              </Badge>
-            </div>
-            
-            <h1 className="text-display text-[var(--color-text-primary)] font-[var(--font-weight-bold)] leading-[var(--leading-tight)] tracking-[var(--tracking-tight)]">
-              AI-Powered Design Platform
-              <span className="text-[var(--color-accent-600)] block">Create. Perfect. Print.</span>
-            </h1>
-            
-            <p className="text-body-large text-[var(--color-text-secondary)] max-w-2xl mx-auto leading-[var(--leading-relaxed)]">
-              Professional design tools with AI intelligence. Create vector graphics, get real-time design critiques, and export print-ready designs on any device.
-            </p>
-          </div>
+  const handleBrowseTemplates = () => {
+    navigate('/catalog');
+  };
 
-          {/* Pricing transparency */}
-          <PricingBanner />
+  const handleFamousDesigns = () => {
+    navigate('/famous-designs');
+  };
 
-          {/* Social Proof */}
-          <div className="max-w-md mx-auto">
-            <SocialProof />
-          </div>
+  const handleQuickPrompt = (quickPrompt: string) => {
+    setPrompt(quickPrompt);
+  };
 
-          {/* Quick start form */}
-          <Card className="p-[var(--space-10)] border-2 border-[var(--color-accent-200)] bg-[var(--color-background)] shadow-[var(--shadow-lg)]">
-            <div className="space-y-[var(--space-8)]">
-              
-              {/* Prompt input */}
-              <div className="space-y-2">
-                <label htmlFor="prompt-input" className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)] block text-left">
-                  What do you want on your t-shirt?
+  const steps = [
+    {
+      title: 'Choose Your Starting Point',
+      description: 'Pick how you want to create your design',
+      content: (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {quickStartOptions.map((option) => (
+            <Card 
+              key={option.id}
+              className="p-6 hover:shadow-lg transition-all cursor-pointer border-2 border-transparent hover:border-blue-200"
+              onClick={option.action}
+            >
+              <div className="flex items-start gap-4">
+                <div className="p-3 bg-blue-100 rounded-lg text-blue-600">
+                  {option.icon}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-2">
+                    <h3 className="font-semibold text-gray-900">{option.title}</h3>
+                    {option.badge && (
+                      <Badge variant="secondary" className="text-xs">
+                        {option.badge}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-sm text-gray-600 mb-3">{option.description}</p>
+                  <Button size="sm" variant="outline" className="w-full">
+                    Get Started
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )
+    },
+    {
+      title: 'AI Quick Generate',
+      description: 'Start with AI generation for instant results',
+      content: (
+        <div className="max-w-2xl mx-auto">
+          <Card className="p-6">
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="quick-prompt" className="block text-sm font-medium text-gray-700 mb-2">
+                  Describe your design idea
                 </label>
                 <Input
-                  id="prompt-input"
+                  id="quick-prompt"
                   type="text"
-                  placeholder="e.g., cool dragon, vintage sunset, geometric pattern..."
+                  placeholder="e.g., cool dragon breathing fire, vintage coffee logo, abstract geometric pattern..."
                   value={prompt}
-                  onChange={(e) => handlePromptChange(e.target.value)}
-                  className="text-body-large py-[var(--space-4)] bg-[var(--color-background)] border-2 border-[var(--color-border)] focus:border-[var(--color-accent-500)] rounded-[var(--radius-lg)] focus-ring transition-confident"
-                  onKeyPress={(e) => e.key === 'Enter' && handleStartCreating()}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  className="text-lg py-3"
+                  onKeyDown={(e) => e.key === 'Enter' && handleAIGenerate()}
                 />
               </div>
 
-              {/* Style selection */}
-              <div className="space-y-3">
-                <label className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)] block text-left">
-                  Pick a style (optional)
-                </label>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-[var(--space-3)]">
-                  {STYLE_OPTIONS.map((style) => (
-                    <Button
-                      key={style.id}
-                      variant={selectedStyle === style.id ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setSelectedStyle(selectedStyle === style.id ? '' : style.id)}
-                      className={`h-auto py-[var(--space-4)] px-[var(--space-4)] flex flex-col items-center gap-[var(--space-1)] transition-confident ${
-                        selectedStyle === style.id 
-                          ? 'bg-[var(--color-accent-100)] border-[var(--color-accent-500)] text-[var(--color-text-primary)]' 
-                          : 'border-[var(--color-border)] hover:border-[var(--color-accent-300)] hover:bg-[var(--color-surface)]'
-                      }`}
-                    >
-                      <span className="text-2xl">{style.emoji}</span>
-                      <span className="text-small font-[var(--font-weight-medium)]">{style.name}</span>
-                    </Button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Action buttons */}
-              <div className="space-y-[var(--space-4)]">
-                <Button
-                  onClick={handleStartCreating}
-                  disabled={loading || !prompt.trim()}
-                  size="lg"
-                  className="w-full font-[var(--font-weight-semibold)]"
-                >
-                  {loading ? (
-                    <div className="flex items-center gap-2">
-                      <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-promptheos-charcoal"></div>
-                      Creating Your Design...
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <Zap className="w-5 h-5" />
-                      {ctaVariant?.config.ctaText || 'Create My T-Shirt Design'}
-                    </div>
-                  )}
-                </Button>
-
-                <Button
-                  onClick={handleSurpriseMe}
-                  variant="outline"
-                  size="lg"
-                  className="w-full border-[var(--color-accent-300)] text-[var(--color-accent-600)] hover:bg-[var(--color-accent-50)]"
-                  disabled={loading}
-                >
-                  <Shuffle className="w-5 h-5 mr-2" />
-                  Surprise Me!
-                </Button>
-              </div>
-            </div>
-          </Card>
-
-          {/* Social proof */}
-          <div className="text-center space-y-[var(--space-6)]">
-            <div className="flex items-center justify-center gap-[var(--space-6)] text-body text-[var(--color-text-muted)]">
-              <div className="flex items-center gap-[var(--space-2)]">
-                <Sparkles className="w-4 h-4 text-[var(--color-accent-600)]" />
-                <span>AI-assisted design</span>
-              </div>
-              <div className="flex items-center gap-[var(--space-2)]">
-                <Clock className="w-4 h-4 text-[var(--color-accent-600)]" />
-                <span>Print-ready guaranteed</span>
-              </div>
-            </div>
-
-            {/* Example designs */}
-            <div className="space-y-2">
-              <p className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)]">
-                Popular ideas to try:
-              </p>
-              <div className="flex flex-wrap justify-center gap-[var(--space-2)]">
-                {SAMPLE_PROMPTS.slice(0, 3).map((samplePrompt, index) => (
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                {[
+                  'Fierce lion roaring',
+                  'Vintage rose tattoo',
+                  'Neon cyberpunk skull',
+                  'Minimalist mountain',
+                  'Space galaxy design',
+                  'Retro surf logo'
+                ].map((quickPrompt) => (
                   <Button
-                    key={index}
+                    key={quickPrompt}
                     variant="ghost"
                     size="sm"
-                    onClick={() => setPrompt(samplePrompt)}
-                    className="text-small text-[var(--color-text-muted)] hover:text-[var(--color-accent-600)] hover:bg-[var(--color-accent-50)] px-[var(--space-3)] py-[var(--space-1)] transition-confident"
+                    onClick={() => handleQuickPrompt(quickPrompt)}
+                    className="text-xs p-2 h-auto"
                   >
-                    "{samplePrompt}"
+                    "{quickPrompt}"
                   </Button>
                 ))}
               </div>
+
+              <Button
+                onClick={handleAIGenerate}
+                disabled={!prompt.trim() || isGenerating}
+                size="lg"
+                className="w-full"
+              >
+                {isGenerating ? (
+                  <>
+                    <Clock className="w-5 h-5 mr-2 animate-spin" />
+                    Starting Generation...
+                  </>
+                ) : (
+                  <>
+                    <Zap className="w-5 h-5 mr-2" />
+                    Generate Design with AI
+                  </>
+                )}
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )
+    }
+  ];
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+      <div className="container mx-auto px-4 py-8">
+        <div className="max-w-6xl mx-auto">
+          {/* Header */}
+          <div className="text-center mb-8">
+            <h1 className="text-4xl font-bold text-gray-900 mb-4">
+              Create Your Design in Minutes
+            </h1>
+            <p className="text-xl text-gray-600 mb-6">
+              Choose your preferred way to start creating amazing t-shirt designs
+            </p>
+            
+            {/* Progress indicator */}
+            <div className="flex items-center justify-center gap-2 mb-8">
+              {steps.map((_, index) => (
+                <div
+                  key={index}
+                  className={`w-3 h-3 rounded-full transition-colors ${
+                    index <= activeStep ? 'bg-blue-600' : 'bg-gray-300'
+                  }`}
+                />
+              ))}
             </div>
           </div>
 
-          {/* Trust indicators */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-[var(--space-6)] mt-[var(--space-12)]">
-            <div className="text-center p-[var(--space-6)] bg-[var(--color-surface)] rounded-[var(--radius-xl)] transition-smooth hover:shadow-[var(--shadow-md)]">
-              <div className="text-3xl mb-[var(--space-3)]">🎨</div>
-              <div className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)]">Vector Graphics</div>
-              <div className="text-small text-[var(--color-text-muted)]">Professional scalable designs</div>
+          {/* Main Content */}
+          <div className="space-y-8">
+            <Card className="p-8">
+              <div className="mb-6">
+                <h2 className="text-2xl font-semibold text-gray-900 mb-2">
+                  {steps[activeStep]?.title}
+                </h2>
+                <p className="text-gray-600">
+                  {steps[activeStep]?.description}
+                </p>
+              </div>
+
+              {steps[activeStep]?.content}
+            </Card>
+
+            {/* Quick Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <Card className="p-6 text-center">
+                <div className="text-3xl font-bold text-blue-600 mb-2">50K+</div>
+                <div className="text-gray-600">Designs Created</div>
+              </Card>
+              <Card className="p-6 text-center">
+                <div className="text-3xl font-bold text-green-600 mb-2">4.9★</div>
+                <div className="text-gray-600">User Rating</div>
+              </Card>
+              <Card className="p-6 text-center">
+                <div className="text-3xl font-bold text-purple-600 mb-2">30s</div>
+                <div className="text-gray-600">Avg. Generation Time</div>
+              </Card>
             </div>
-            <div className="text-center p-[var(--space-6)] bg-[var(--color-surface)] rounded-[var(--radius-xl)] transition-smooth hover:shadow-[var(--shadow-md)]">
-              <div className="text-3xl mb-[var(--space-3)]">🧠</div>
-              <div className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)]">AI Intelligence</div>
-              <div className="text-small text-[var(--color-text-muted)]">Real-time design critique</div>
-            </div>
-            <div className="text-center p-[var(--space-6)] bg-[var(--color-surface)] rounded-[var(--radius-xl)] transition-smooth hover:shadow-[var(--shadow-md)]">
-              <div className="text-3xl mb-[var(--space-3)]">📱</div>
-              <div className="text-body font-[var(--font-weight-medium)] text-[var(--color-text-primary)]">Works Everywhere</div>
-              <div className="text-small text-[var(--color-text-muted)]">Desktop, tablet, phone</div>
-            </div>
+
+            {/* Feature Highlights */}
+            <Card className="p-6">
+              <h3 className="text-xl font-semibold text-gray-900 mb-4">
+                What makes our platform special?
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  { icon: <Sparkles className="w-5 h-5" />, title: 'AI-Powered', desc: 'Advanced AI creates unique designs' },
+                  { icon: <Zap className="w-5 h-5" />, title: 'Lightning Fast', desc: 'Generate designs in seconds' },
+                  { icon: <Palette className="w-5 h-5" />, title: 'Full Editor', desc: 'Complete design customization' },
+                  { icon: <Download className="w-5 h-5" />, title: 'High Quality', desc: 'Print-ready HD downloads' }
+                ].map((feature, index) => (
+                  <div key={index} className="text-center">
+                    <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center text-blue-600 mx-auto mb-3">
+                      {feature.icon}
+                    </div>
+                    <h4 className="font-semibold text-gray-900 mb-1">{feature.title}</h4>
+                    <p className="text-sm text-gray-600">{feature.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </Card>
           </div>
         </div>
       </div>
-      
-      {/* Sticky Purchase Button */}
-      <StickyPurchaseButton
-        price={19.99}
-        onPurchase={handleStartCreating}
-        disabled={loading || !prompt.trim()}
-        loading={loading}
-        variant="generate"
-      />
     </div>
   );
 };

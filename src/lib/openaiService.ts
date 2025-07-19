@@ -66,6 +66,40 @@ export class OpenAIService {
   }
 
   /**
+   * Check if OpenAI service is configured
+   */
+  isConfigured(): boolean {
+    // Check for OpenAI API key in environment or local storage
+    return !!(process.env.VITE_OPENAI_API_KEY || localStorage.getItem('openai_api_key'));
+  }
+
+  /**
+   * Get user usage status for UI display
+   */
+  async getUserUsageStatus(userId: string) {
+    try {
+      const stats = await this.getUserUsageStats(userId);
+      
+      return {
+        requestsUsed: stats.requestsToday,
+        requestsRemaining: Math.max(0, this.config.maxRequestsPerUser - stats.requestsToday),
+        budgetUsed: stats.costToday,
+        budgetRemaining: Math.max(0, this.config.maxDailyCost - stats.costToday),
+        percentage: Math.round((stats.requestsToday / this.config.maxRequestsPerUser) * 100)
+      };
+    } catch (error) {
+      logger.error('Failed to get user usage status:', { error, userId });
+      return {
+        requestsUsed: 0,
+        requestsRemaining: this.config.maxRequestsPerUser,
+        budgetUsed: 0,
+        budgetRemaining: this.config.maxDailyCost,
+        percentage: 0
+      };
+    }
+  }
+
+  /**
    * Generate an image using DALL-E via Supabase Edge Function
    */
   async generateImage(request: GenerationRequest): Promise<GenerationResult> {
@@ -91,7 +125,7 @@ export class OpenAIService {
         };
       }
 
-      logger.info('🎨 Generating image with OpenAI DALL-E 3 via Edge Function:', request.prompt);
+      logger.info('🎨 Generating image with OpenAI DALL-E 3 via Edge Function', { prompt: request.prompt });
 
       // Call Supabase Edge Function for DALL-E 3 generation
       const { data: responseData, error } = await supabase.functions.invoke('quick-generate', {
@@ -103,7 +137,7 @@ export class OpenAIService {
       });
 
       if (error) {
-        logger.error('❌ Edge Function error:', { error });
+        logger.error('❌ Edge Function error', { error });
         
         let errorMessage = 'AI generation failed';
         if (error.message?.includes('429')) {
@@ -166,7 +200,7 @@ export class OpenAIService {
       };
 
     } catch (error) {
-      logger.error('❌ OpenAI generation failed:', { error });
+      logger.error('❌ OpenAI generation failed', { error });
       
       const userId = request.userId || 'anonymous';
       const usageCheck = await this.checkUsageLimits(userId);
@@ -242,7 +276,7 @@ export class OpenAIService {
 
       if (error) throw error;
     } catch (error) {
-      logger.error('Failed to record usage:', error);
+      logger.error('Failed to record usage', { error });
       // Don't throw - this shouldn't block generation
     }
   }
@@ -309,7 +343,7 @@ export class OpenAIService {
       };
 
     } catch (error) {
-      logger.error('Failed to get user usage stats:', error);
+      logger.error('Failed to get user usage stats', { error });
       // Return safe defaults
       return {
         userId,
@@ -348,7 +382,7 @@ export class OpenAIService {
 
       return total;
     } catch (error) {
-      logger.error('Failed to get daily usage stats:', error);
+      logger.error('Failed to get daily usage stats', { error });
       return { requests: 0, cost: 0 };
     }
   }
