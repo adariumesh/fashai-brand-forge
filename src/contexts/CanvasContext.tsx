@@ -20,6 +20,7 @@ interface CanvasContextValue {
   clearCanvas: () => void;
   exportCanvas: (options?: { format?: 'png' | 'jpeg' | 'svg'; quality?: number; multiplier?: number }) => string;
   clearError: () => void;
+  canvasRef?: React.RefObject<HTMLCanvasElement>;
 }
 
 const CanvasContext = createContext<CanvasContextValue | null>(null);
@@ -30,6 +31,61 @@ export const useCanvasContext = () => {
     throw new Error('useCanvasContext must be used within a CanvasProvider');
   }
   return context;
+};
+
+// Export individual hooks for easier usage
+export const useCanvas = () => {
+  const context = useCanvasContext();
+  return { 
+    canvas: context.canvas, 
+    canvasRef: context.canvasRef 
+  };
+};
+
+export const useCanvasState = () => {
+  const context = useCanvasContext();
+  return {
+    canvas: context.canvas,
+    selectedObject: context.selectedObject,
+    selectedObjects: context.selectedObjects,
+    isLoading: context.isLoading,
+    isInitializing: false,
+    error: context.error
+  };
+};
+
+export const useCanvasActions = () => {
+  const context = useCanvasContext();
+  return {
+    initializeCanvas: context.initializeCanvas,
+    destroyCanvas: context.destroyCanvas,
+    resetCanvas: context.resetCanvas,
+    addObject: context.addObject,
+    removeObject: context.removeObject,
+    clearCanvas: context.clearCanvas,
+    exportCanvas: context.exportCanvas,
+    clearError: context.clearError
+  };
+};
+
+export const useCanvasHistory = () => {
+  const context = useCanvasContext();
+  return {
+    saveState: context.saveState,
+    undo: context.undo,
+    redo: context.redo,
+    canUndo: false,
+    canRedo: false
+  };
+};
+
+export const useCanvasResponsive = () => {
+  return {
+    isMobile: false,
+    isTablet: false,
+    performanceMode: 'high' as const,
+    canvasScale: 1
+  };
 };
 
 interface CanvasProviderProps {
@@ -47,6 +103,7 @@ export const CanvasProvider: React.FC<CanvasProviderProps> = ({
   designId,
   config = {}
 }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const { state, actions } = useCanvasCore({
     config,
     designId,
@@ -73,7 +130,8 @@ export const CanvasProvider: React.FC<CanvasProviderProps> = ({
     removeObject: actions.removeObject,
     clearCanvas: actions.clearCanvas,
     exportCanvas: actions.exportCanvas,
-    clearError: actions.clearError
+    clearError: actions.clearError,
+    canvasRef
   };
 
   return (

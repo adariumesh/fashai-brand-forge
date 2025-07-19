@@ -1,22 +1,20 @@
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Canvas } from 'fabric';
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 
 export interface PersistenceOptions {
-  autoSave?: boolean;
   autoSaveInterval?: number;
   enableLocalBackup?: boolean;
   enableVersioning?: boolean;
-  compressionLevel?: 'none' | 'low' | 'medium' | 'high';
+  maxVersions?: number;
 }
 
 interface SavedDesign {
   id: string;
   name: string;
-  canvas_data: any;
-  preview_url?: string;
+  data: string;
   created_at: string;
   updated_at: string;
   tags?: string[];
@@ -28,234 +26,190 @@ export const useCanvasPersistence = (
   designId?: string,
   options: PersistenceOptions = {}
 ) => {
+  const {
+    autoSaveInterval = 30000,
+    enableLocalBackup = true,
+    enableVersioning = false,
+    maxVersions = 10
+  } = options;
+
   const [isLoading, setIsLoading] = useState(false);
-  const [savedDesigns, setSavedDesigns] = useState<SavedDesign[]>([]);
-  const [currentDesignId, setCurrentDesignId] = useState<string | null>(designId || null);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  const {
-    autoSave = true,
-    autoSaveInterval = 30000,
-    enableLocalBackup = true,
-    enableVersioning = true,
-    compressionLevel = 'medium'
-  } = options;
-
-  // Auto-save logic
+  // Auto-save functionality
   useEffect(() => {
-    if (!canvas || !autoSave || !currentDesignId) return;
-
-    const interval = setInterval(() => {
-      if (hasUnsavedChanges) {
-        saveCanvasState();
-      }
-    }, autoSaveInterval);
-
-    return () => clearInterval(interval);
-  }, [canvas, autoSave, autoSaveInterval, currentDesignId, hasUnsavedChanges]);
-
-  // Track changes
-  useEffect(() => {
-    if (!canvas) return;
+    if (!canvas || !autoSaveInterval) return;
 
     const handleCanvasChange = () => {
       setHasUnsavedChanges(true);
     };
 
-    const events = ['object:added', 'object:removed', 'object:modified', 'path:created'];
+    // Listen for canvas changes with proper event types
+    const events = [
+      'object:added',
+      'object:removed', 
+      'object:modified'
+    ] as const;
+
     events.forEach(event => {
       canvas.on(event, handleCanvasChange);
     });
+
+    // Auto-save interval
+    const autoSaveTimer = setInterval(() => {
+      if (hasUnsavedChanges && designId) {
+        saveCanvasState(designId);
+      }
+    }, autoSaveInterval);
 
     return () => {
       events.forEach(event => {
         canvas.off(event, handleCanvasChange);
       });
+      clearInterval(autoSaveTimer);
     };
-  }, [canvas]);
-
-  // Save to local storage as backup
-  const saveToLocalStorage = useCallback((designData: any, designName: string) => {
-    if (!enableLocalBackup) return;
-
-    try {
-      const backupData = {
-        name: designName,
-        data: designData,
-        timestamp: new Date().toISOString(),
-        version: '1.0'
-      };
-      
-      localStorage.setItem(`canvas-backup-${designName}`, JSON.stringify(backupData));
-    } catch (error) {
-      console.warn('Failed to save local backup:', error);
-    }
-  }, [enableLocalBackup]);
-
-  // Load saved designs
-  const loadSavedDesigns = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      // Mock implementation - replace with actual database call
-      const mockDesigns: SavedDesign[] = [
-        {
-          id: '1',
-          name: 'My Design 1',
-          canvas_data: {},
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          tags: ['design', 'creative']
-        }
-      ];
-
-      setSavedDesigns(mockDesigns);
-      logger.info('Loaded saved designs', { count: mockDesigns.length });
-    } catch (err) {
-      const error = err as Error;
-      setError(error);
-      logger.error('Failed to load saved designs', { error });
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  }, [canvas, hasUnsavedChanges, designId, autoSaveInterval]);
 
   // Save canvas state
   const saveCanvasState = useCallback(async (
     name?: string,
     tags?: string[],
-    isPublic?: boolean
+    isPublic = false
   ): Promise<string | null> => {
-    if (!canvas) return null;
+    if (!canvas) {
+      logger.warn('Cannot save canvas state: canvas is null');
+      return null;
+    }
 
     setIsLoading(true);
     setError(null);
 
     try {
-      const canvasData = canvas.toJSON();
-      const designName = name || `Design ${Date.now()}`;
+      const canvasData = JSON.stringify(canvas.toJSON());
       
-      // Save to local storage as backup
-      saveToLocalStorage(canvasData, designName);
-      
-      // Mock save to database
+      // For now, we'll use localStorage as a fallback since the table doesn't exist
       const savedDesign: SavedDesign = {
-        id: currentDesignId || Date.now().toString(),
-        name: designName,
-        canvas_data: canvasData,
+        id: designId || `design-${Date.now()}`,
+        name: name || `Design ${new Date().toLocaleDateString()}`,
+        data: canvasData,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-        tags: tags || [],
-        is_public: isPublic || false
+        tags,
+        is_public: isPublic
       };
 
-      setSavedDesigns(prev => {
-        const existing = prev.find(d => d.id === savedDesign.id);
-        if (existing) {
-          return prev.map(d => d.id === savedDesign.id ? savedDesign : d);
-        }
-        return [...prev, savedDesign];
-      });
+      if (enableLocalBackup) {
+        localStorage.setItem(`canvas-design-${savedDesign.id}`, JSON.stringify(savedDesign));
+      }
 
-      setCurrentDesignId(savedDesign.id);
       setLastSaved(new Date());
       setHasUnsavedChanges(false);
-
-      logger.info('Canvas state saved', { designId: savedDesign.id, name: designName });
+      
+      logger.info('Canvas state saved successfully', { designId: savedDesign.id });
       return savedDesign.id;
     } catch (err) {
       const error = err as Error;
       setError(error);
-      logger.error('Failed to save canvas state', { error });
+      logger.error('Failed to save canvas state', { error, designId });
       return null;
     } finally {
       setIsLoading(false);
     }
-  }, [canvas, currentDesignId, saveToLocalStorage]);
+  }, [canvas, designId, enableLocalBackup]);
 
   // Load canvas state
-  const loadCanvasState = useCallback(async (designId: string): Promise<boolean> => {
-    if (!canvas) return false;
+  const loadCanvasState = useCallback(async (loadDesignId: string): Promise<boolean> => {
+    if (!canvas) {
+      logger.warn('Cannot load canvas state: canvas is null');
+      return false;
+    }
 
     setIsLoading(true);
     setError(null);
 
     try {
-      const design = savedDesigns.find(d => d.id === designId);
-      if (!design) {
-        throw new Error('Design not found');
+      // Try localStorage first
+      const savedData = localStorage.getItem(`canvas-design-${loadDesignId}`);
+      if (savedData) {
+        const savedDesign: SavedDesign = JSON.parse(savedData);
+        await canvas.loadFromJSON(savedDesign.data);
+        canvas.renderAll();
+        
+        setLastSaved(new Date(savedDesign.updated_at));
+        setHasUnsavedChanges(false);
+        
+        logger.info('Canvas state loaded successfully', { designId: loadDesignId });
+        return true;
       }
 
-      await new Promise<void>((resolve, reject) => {
-        canvas.loadFromJSON(design.canvas_data, () => {
-          canvas.renderAll();
-          setCurrentDesignId(designId);
-          setHasUnsavedChanges(false);
-          setLastSaved(new Date(design.updated_at));
-          resolve();
-        });
-      });
-
-      logger.info('Canvas state loaded', { designId, name: design.name });
-      return true;
+      logger.warn('No saved design found', { designId: loadDesignId });
+      return false;
     } catch (err) {
       const error = err as Error;
       setError(error);
-      logger.error('Failed to load canvas state', { designId, error });
+      logger.error('Failed to load canvas state', { error, designId: loadDesignId });
       return false;
     } finally {
       setIsLoading(false);
     }
-  }, [canvas, savedDesigns]);
+  }, [canvas]);
 
   // Delete design
-  const deleteDesign = useCallback(async (designId: string): Promise<boolean> => {
+  const deleteDesign = useCallback(async (deleteDesignId: string): Promise<boolean> => {
     setIsLoading(true);
     setError(null);
 
     try {
-      setSavedDesigns(prev => prev.filter(d => d.id !== designId));
+      // Remove from localStorage
+      localStorage.removeItem(`canvas-design-${deleteDesignId}`);
       
-      if (currentDesignId === designId) {
-        setCurrentDesignId(null);
-      }
-
-      logger.info('Design deleted', { designId });
+      logger.info('Design deleted successfully', { designId: deleteDesignId });
       return true;
     } catch (err) {
       const error = err as Error;
       setError(error);
-      logger.error('Failed to delete design', { designId, error });
+      logger.error('Failed to delete design', { error, designId: deleteDesignId });
       return false;
     } finally {
       setIsLoading(false);
     }
-  }, [currentDesignId]);
+  }, []);
 
-  // Initialize
-  useEffect(() => {
-    loadSavedDesigns();
-  }, [loadSavedDesigns]);
+  // Get all saved designs
+  const getSavedDesigns = useCallback(async (): Promise<SavedDesign[]> => {
+    try {
+      const designs: SavedDesign[] = [];
+      
+      // Get from localStorage
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key?.startsWith('canvas-design-')) {
+          const data = localStorage.getItem(key);
+          if (data) {
+            designs.push(JSON.parse(data));
+          }
+        }
+      }
+      
+      return designs.sort((a, b) => 
+        new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
+      );
+    } catch (err) {
+      logger.error('Failed to get saved designs', { error: err });
+      return [];
+    }
+  }, []);
 
   return {
-    // State
     isLoading,
-    savedDesigns,
-    currentDesignId,
     lastSaved,
     hasUnsavedChanges,
     error,
-    
-    // Actions
     saveCanvasState,
     loadCanvasState,
     deleteDesign,
-    loadSavedDesigns,
-    
-    // Utils
-    clearError: () => setError(null)
+    getSavedDesigns
   };
 };

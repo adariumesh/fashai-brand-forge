@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Canvas, FabricObject } from 'fabric';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -69,15 +70,15 @@ export const LayerManager: React.FC<LayerManagerProps> = ({
       'object:modified',
       'selection:created',
       'selection:cleared'
-    ];
+    ] as const;
 
     events.forEach(event => {
-      canvas.on(event as any, updateLayers);
+      canvas.on(event, updateLayers);
     });
 
     return () => {
       events.forEach(event => {
-        canvas.off(event as any, updateLayers);
+        canvas.off(event, updateLayers);
       });
     };
   }, [canvas]);
@@ -117,10 +118,11 @@ export const LayerManager: React.FC<LayerManagerProps> = ({
   const duplicateLayer = (layer: LayerInfo) => {
     if (!canvas) return;
     
-    layer.object.clone((cloned: FabricObject) => {
+    // Use the correct clone method signature for Fabric.js v6
+    layer.object.clone().then((cloned: FabricObject) => {
       cloned.set({
-        left: cloned.left + 10,
-        top: cloned.top + 10,
+        left: (cloned.left || 0) + 10,
+        top: (cloned.top || 0) + 10,
       });
       canvas.add(cloned);
       canvas.renderAll();
