@@ -1,10 +1,7 @@
 
 // Stripe Payment Provider Implementation
-<<<<<<< Updated upstream
-=======
 import Stripe from 'stripe';
 import { logger } from '@/utils/logger';
->>>>>>> Stashed changes
 import { 
   PaymentProvider, 
   PaymentOrder, 
@@ -12,7 +9,6 @@ import {
   CreatorPayout,
   PayoutResult 
 } from './paymentService';
-import { logger } from '@/utils/logger';
 
 interface StripeConfig {
   secretKey: string;
@@ -23,11 +19,7 @@ interface StripeConfig {
 export class StripeProvider implements PaymentProvider {
   public readonly name = 'Stripe';
   private config: StripeConfig;
-<<<<<<< Updated upstream
-  private stripe: unknown;
-=======
   private stripe: Stripe;
->>>>>>> Stashed changes
 
   constructor(config: StripeConfig) {
     this.config = config;
@@ -70,20 +62,6 @@ export class StripeProvider implements PaymentProvider {
   }
 
   async capturePayment(orderId: string, paymentData?: unknown): Promise<PaymentResult> {
-<<<<<<< Updated upstream
-    logger.info('StripeProvider: capturePayment (placeholder)');
-    // In a real implementation, this would confirm the PaymentIntent
-    return {
-      success: true,
-      orderId: orderId,
-      paymentId: `ch_mock_${Date.now()}`,
-      status: 'completed',
-      amount: 0, // Placeholder
-      currency: 'USD',
-      customerEmail: (paymentData as any)?.customerEmail,
-      rawResponse: {}
-    };
-=======
     logger.info('StripeProvider: capturePayment', { orderId });
     
     try {
@@ -116,7 +94,6 @@ export class StripeProvider implements PaymentProvider {
         errorMessage: error.message
       };
     }
->>>>>>> Stashed changes
   }
 
   async getOrderStatus(orderId: string): Promise<PaymentResult> {
