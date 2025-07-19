@@ -1,4 +1,3 @@
-
 import { logger } from '@/utils/logger';
 
 export interface PromptEnhancementResult {
@@ -10,6 +9,7 @@ export interface PromptEnhancementResult {
   estimatedDifficulty: 'beginner' | 'intermediate' | 'advanced';
   style: string;
   mood: string;
+  reasoning?: string;
   technicalParams: {
     aspectRatio: string;
     resolution: string;
@@ -17,6 +17,23 @@ export interface PromptEnhancementResult {
     lighting: string;
     composition: string;
   };
+}
+
+export interface PromptAnalysis {
+  style: string;
+  mood: string;
+  hasSubject: boolean;
+  hasStyle: boolean;
+  hasComposition: boolean;
+  aspectRatio?: string;
+  resolution?: string;
+  lighting?: string;
+  composition?: string;
+  designIntent: string;
+  suggestedStyle: string;
+  targetAudience: string;
+  confidence: number;
+  emotionalTone: string;
 }
 
 export class AIPromptEngineer {
@@ -38,6 +55,12 @@ export class AIPromptEngineer {
       'symmetrical', 'asymmetrical', 'close-up', 'wide shot', 'portrait'
     ]
   };
+
+  private successPatterns: Array<{
+    originalPrompt: string;
+    enhancedPrompt: string;
+    successScore: number;
+  }> = [];
 
   async enhancePrompt(originalPrompt: string): Promise<PromptEnhancementResult> {
     logger.info('Starting prompt enhancement', { originalPrompt });
@@ -67,6 +90,7 @@ export class AIPromptEngineer {
         estimatedDifficulty: this.estimateDifficulty(enhancedPrompt),
         style: analysis.style,
         mood: analysis.mood,
+        reasoning: `Enhanced based on detected style: ${analysis.style}, mood: ${analysis.mood}`,
         technicalParams: {
           aspectRatio: analysis.aspectRatio || '16:9',
           resolution: analysis.resolution || '4K',
@@ -89,17 +113,7 @@ export class AIPromptEngineer {
     }
   }
 
-  private analyzePrompt(prompt: string): {
-    style: string;
-    mood: string;
-    hasSubject: boolean;
-    hasStyle: boolean;
-    hasComposition: boolean;
-    aspectRatio?: string;
-    resolution?: string;
-    lighting?: string;
-    composition?: string;
-  } {
+  public analyzePrompt(prompt: string): PromptAnalysis {
     const lowerPrompt = prompt.toLowerCase();
     
     // Detect style
@@ -117,6 +131,12 @@ export class AIPromptEngineer {
     const hasStyle = this.enhancementRules.style.some(style => lowerPrompt.includes(style));
     const hasComposition = this.enhancementRules.composition.some(comp => lowerPrompt.includes(comp));
     
+    // Determine design intent
+    const designIntent = this.extractDesignIntent(prompt);
+    const suggestedStyle = detectedStyle;
+    const targetAudience = this.determineTargetAudience(prompt);
+    const emotionalTone = detectedMood;
+    
     return {
       style: detectedStyle,
       mood: detectedMood,
@@ -126,11 +146,73 @@ export class AIPromptEngineer {
       aspectRatio: this.detectAspectRatio(lowerPrompt),
       resolution: this.detectResolution(lowerPrompt),
       lighting: this.detectLighting(lowerPrompt),
-      composition: this.detectComposition(lowerPrompt)
+      composition: this.detectComposition(lowerPrompt),
+      designIntent,
+      suggestedStyle,
+      targetAudience,
+      confidence: 0.8,
+      emotionalTone
     };
   }
 
-  private generateEnhancedPrompt(originalPrompt: string, analysis: any): string {
+  public getPatternInsights(prompt: string): string[] {
+    const insights: string[] = [];
+    
+    // Check against successful patterns
+    for (const pattern of this.successPatterns) {
+      if (this.calculateSimilarity(prompt, pattern.originalPrompt) > 0.7) {
+        insights.push(`Similar pattern found with ${Math.round(pattern.successScore * 100)}% success rate`);
+      }
+    }
+    
+    return insights;
+  }
+
+  public recordSuccess(originalPrompt: string, enhancedPrompt: string, successScore: number): void {
+    this.successPatterns.push({
+      originalPrompt,
+      enhancedPrompt,
+      successScore
+    });
+    
+    // Keep only the most recent 100 patterns
+    if (this.successPatterns.length > 100) {
+      this.successPatterns.shift();
+    }
+  }
+
+  private extractDesignIntent(prompt: string): string {
+    const lowerPrompt = prompt.toLowerCase();
+    
+    if (lowerPrompt.includes('logo')) return 'branding and identity';
+    if (lowerPrompt.includes('poster') || lowerPrompt.includes('banner')) return 'promotional material';
+    if (lowerPrompt.includes('t-shirt') || lowerPrompt.includes('shirt')) return 't-shirt design';
+    if (lowerPrompt.includes('illustration')) return 'artistic illustration';
+    if (lowerPrompt.includes('pattern')) return 'decorative pattern';
+    
+    return 'creative design';
+  }
+
+  private determineTargetAudience(prompt: string): string {
+    const lowerPrompt = prompt.toLowerCase();
+    
+    if (lowerPrompt.includes('kids') || lowerPrompt.includes('children')) return 'children';
+    if (lowerPrompt.includes('business') || lowerPrompt.includes('corporate')) return 'professionals';
+    if (lowerPrompt.includes('gaming') || lowerPrompt.includes('game')) return 'gamers';
+    if (lowerPrompt.includes('art') || lowerPrompt.includes('creative')) return 'art enthusiasts';
+    
+    return 'general audience';
+  }
+
+  private calculateSimilarity(prompt1: string, prompt2: string): number {
+    const words1 = prompt1.toLowerCase().split(' ');
+    const words2 = prompt2.toLowerCase().split(' ');
+    
+    const commonWords = words1.filter(word => words2.includes(word));
+    return commonWords.length / Math.max(words1.length, words2.length);
+  }
+
+  private generateEnhancedPrompt(originalPrompt: string, analysis: PromptAnalysis): string {
     let enhanced = originalPrompt;
     
     // Add style if missing
@@ -171,7 +253,7 @@ export class AIPromptEngineer {
     return Math.round(baseConfidence * 100);
   }
 
-  private generateSuggestions(analysis: any): string[] {
+  private generateSuggestions(analysis: PromptAnalysis): string[] {
     const suggestions: string[] = [];
     
     if (!analysis.hasStyle) {

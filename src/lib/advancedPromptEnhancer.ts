@@ -1,630 +1,317 @@
-// Advanced Prompt Enhancement System for Beautiful, Viral-Worthy Designs
-// Transforms simple user prompts into sophisticated commercial art prompts
+import { logger } from '@/utils/logger';
 
-export interface PromptEnhancementConfig {
-  userPrompt: string
-  style?: CommercialStyle
-  category?: DesignCategory
-  target?: TargetAudience
-  viralBoost?: boolean
-  qualityLevel?: 'standard' | 'premium' | 'ultra'
-}
-
+// Define types without conflicts
 export type CommercialStyle = 
-  | 'photorealistic' | 'digital-art' | 'anime-pop' | 'street-art'
-  | 'minimalist-luxury' | 'vintage-retro' | 'cyberpunk-neon' 
-  | 'watercolor-artistic' | 'vector-clean' | 'grunge-edgy'
-  | 'fantasy-mystical' | 'geometric-modern' | 'hand-drawn-organic'
-  | 'pop-art-bold' | 'gothic-dark' | 'synthwave-80s'
+  | 'minimalist' 
+  | 'vintage' 
+  | 'modern' 
+  | 'artistic' 
+  | 'bold' 
+  | 'grunge' 
+  | 'geometric' 
+  | 'watercolor' 
+  | 'typography';
 
 export type DesignCategory = 
-  | 'animals' | 'nature' | 'abstract' | 'typography' | 'characters'
-  | 'vehicles' | 'food' | 'sports' | 'music' | 'gaming'
-  | 'spiritual' | 'motivational' | 'humor' | 'vintage' | 'tech'
+  | 'apparel' 
+  | 'stickers' 
+  | 'posters' 
+  | 'logos' 
+  | 'illustrations' 
+  | 'patterns' 
+  | 'quotes' 
+  | 'abstract';
 
 export type TargetAudience = 
-  | 'gen-z' | 'millennials' | 'gen-x' | 'teens' | 'adults'
-  | 'gamers' | 'artists' | 'professionals' | 'fitness' | 'parents'
+  | 'general' 
+  | 'teens' 
+  | 'adults' 
+  | 'professionals' 
+  | 'creatives' 
+  | 'gamers' 
+  | 'fitness' 
+  | 'music' 
+  | 'nature';
 
-export interface EnhancementResult {
-  enhancedPrompt: string
-  negativePrompt: string
-  suggestedParams: {
-    size: '1024x1024' | '1024x1792' | '1792x1024'
-    quality: 'standard' | 'hd'
-    style: 'vivid' | 'natural'
-  }
-  confidenceScore: number
-  marketingTags: string[]
+interface EnhancementResult {
+  prompt: string;
+  enhancedPrompt: string;
+  imageUrl: string;
+  style: CommercialStyle;
+  confidence: number;
+  marketingTags: string[];
 }
 
-class AdvancedPromptEnhancer {
-  
-  // Quality and appeal enhancers based on successful commercial designs
-  private readonly QUALITY_ENHANCERS = {
-    visual: [
-      'masterpiece', 'award-winning design', 'trending on ArtStation',
-      'ultra-detailed', '8K quality', 'professional illustration',
-      'stunning visual', 'breathtaking artwork', 'eye-catching design',
-      'premium quality', 'gallery-worthy', 'viral-ready'
-    ],
-    lighting: [
-      'cinematic lighting', 'dramatic shadows', 'golden hour lighting',
-      'studio lighting', 'perfect illumination', 'atmospheric lighting',
-      'soft natural light', 'rim lighting', 'volumetric lighting'
-    ],
-    composition: [
-      'perfect composition', 'balanced design', 'dynamic pose',
-      'powerful visual impact', 'striking composition', 'artistic layout',
-      'rule of thirds', 'centered composition', 'creative framing'
-    ],
-    technical: [
-      'sharp focus', 'crisp details', 'perfect clarity',
-      'high contrast', 'vibrant colors', 'rich saturation',
-      'color graded', 'professional color palette', 'visual excellence'
-    ]
-  }
+export class AdvancedPromptEnhancer {
+  private styleKeywords: Record<CommercialStyle, string[]> = {
+    minimalist: ['clean', 'simple', 'minimal', 'sleek', 'modern'],
+    vintage: ['retro', 'vintage', 'classic', 'aged', 'nostalgic'],
+    modern: ['contemporary', 'fresh', 'current', 'trendy', 'stylish'],
+    artistic: ['creative', 'expressive', 'artistic', 'painterly', 'abstract'],
+    bold: ['strong', 'powerful', 'dramatic', 'striking', 'intense'],
+    grunge: ['rough', 'distressed', 'edgy', 'raw', 'textured'],
+    geometric: ['geometric', 'angular', 'structured', 'mathematical', 'precise'],
+    watercolor: ['soft', 'flowing', 'organic', 'fluid', 'dreamy'],
+    typography: ['text', 'lettering', 'font', 'words', 'quote']
+  };
 
-  // Commercial appeal modifiers for viral potential
-  private readonly COMMERCIAL_ENHANCERS = {
-    viral: [
-      'trending design', 'social media ready', 'Instagram-worthy',
-      'shareable content', 'viral potential', 'meme-ready',
-      'culturally relevant', 'zeitgeist capture'
-    ],
-    premium: [
-      'luxury aesthetic', 'high-end design', 'designer quality',
-      'premium feel', 'boutique style', 'exclusive look',
-      'sophisticated appeal', 'upscale vibe'
-    ],
-    emotion: [
-      'emotionally compelling', 'heartwarming', 'inspiring',
-      'powerful message', 'mood-boosting', 'feel-good vibes',
-      'positive energy', 'uplifting spirit', 'joyful expression'
-    ],
-    engagement: [
-      'conversation starter', 'attention-grabbing', 'memorable design',
-      'iconic imagery', 'instantly recognizable', 'brand-worthy',
-      'statement piece', 'bold expression'
-    ]
-  }
+  private categoryKeywords: Record<DesignCategory, string[]> = {
+    apparel: ['t-shirt', 'shirt', 'clothing', 'wear', 'fashion'],
+    stickers: ['sticker', 'decal', 'label', 'badge', 'icon'],
+    posters: ['poster', 'print', 'wall art', 'decoration', 'display'],
+    logos: ['logo', 'brand', 'identity', 'company', 'business'],
+    illustrations: ['illustration', 'drawing', 'artwork', 'graphic', 'design'],
+    patterns: ['pattern', 'repeat', 'texture', 'background', 'seamless'],
+    quotes: ['quote', 'saying', 'text', 'message', 'words'],
+    abstract: ['abstract', 'conceptual', 'non-representational', 'experimental']
+  };
 
-  // Style-specific enhancement templates
-  private readonly STYLE_TEMPLATES = {
-    'photorealistic': {
-      prefix: 'Photorealistic, hyperdetailed',
-      modifiers: ['professional photography', 'DSLR quality', 'realistic textures', 'natural lighting'],
-      technical: ['shallow depth of field', 'bokeh effect', 'crisp focus']
-    },
-    'digital-art': {
-      prefix: 'Digital artwork, concept art style',
-      modifiers: ['digital painting', 'brush strokes', 'artistic rendering', 'creative interpretation'],
-      technical: ['detailed illustration', 'artistic composition', 'digital mastery']
-    },
-    'anime-pop': {
-      prefix: 'Anime style, vibrant pop art',
-      modifiers: ['Japanese animation style', 'bright colors', 'expressive features', 'dynamic energy'],
-      technical: ['cel shading', 'clean lineart', 'manga influence']
-    },
-    'street-art': {
-      prefix: 'Urban street art, graffiti style',
-      modifiers: ['spray paint effect', 'urban culture', 'rebellious spirit', 'raw energy'],
-      technical: ['textured surfaces', 'bold contrasts', 'street aesthetic']
-    },
-    'minimalist-luxury': {
-      prefix: 'Minimalist luxury design',
-      modifiers: ['clean elegance', 'sophisticated simplicity', 'premium materials', 'refined aesthetic'],
-      technical: ['negative space', 'subtle details', 'perfect balance']
-    },
-    'vintage-retro': {
-      prefix: 'Vintage retro style',
-      modifiers: ['70s 80s aesthetic', 'nostalgic feel', 'classic design', 'timeless appeal'],
-      technical: ['aged textures', 'retro color palette', 'vintage typography']
-    },
-    'cyberpunk-neon': {
-      prefix: 'Cyberpunk neon aesthetic',
-      modifiers: ['futuristic design', 'glowing neon', 'tech noir', 'sci-fi elements'],
-      technical: ['neon lighting', 'digital effects', 'futuristic composition']
-    },
-    'watercolor-artistic': {
-      prefix: 'Watercolor artistic style',
-      modifiers: ['flowing paint', 'organic textures', 'soft edges', 'artistic expression'],
-      technical: ['paint bleeds', 'color mixing', 'artistic medium']
-    },
-    'vector-clean': {
-      prefix: 'Vector art, clean geometric style',
-      modifiers: ['geometric shapes', 'clean lines', 'modern design', 'scalable graphics'],
-      technical: ['vector graphics', 'precise geometry', 'flat design']
-    },
-    'grunge-edgy': {
-      prefix: 'Grunge edgy style',
-      modifiers: ['distressed textures', 'rebellious attitude', 'alternative culture', 'raw expression'],
-      technical: ['rough textures', 'worn effects', 'gritty aesthetic']
-    },
-    'fantasy-mystical': {
-      prefix: 'Fantasy mystical artwork',
-      modifiers: ['magical elements', 'enchanted atmosphere', 'mythical creatures', 'otherworldly beauty'],
-      technical: ['magical lighting', 'fantasy composition', 'mystical effects']
-    },
-    'geometric-modern': {
-      prefix: 'Modern geometric design',
-      modifiers: ['contemporary style', 'abstract shapes', 'architectural influence', 'structural beauty'],
-      technical: ['geometric precision', 'modern aesthetics', 'clean geometry']
-    },
-    'hand-drawn-organic': {
-      prefix: 'Hand-drawn organic illustration',
-      modifiers: ['natural sketching', 'artistic imperfections', 'human touch', 'organic flow'],
-      technical: ['hand-drawn quality', 'sketch aesthetics', 'artistic lines']
-    },
-    'pop-art-bold': {
-      prefix: 'Pop art, bold colors',
-      modifiers: ['Andy Warhol style', 'bold contrasts', 'iconic imagery', 'mass culture'],
-      technical: ['screen print effect', 'bold graphics', 'pop culture']
-    },
-    'gothic-dark': {
-      prefix: 'Gothic dark aesthetic',
-      modifiers: ['medieval influence', 'dark romance', 'ornate details', 'mysterious atmosphere'],
-      technical: ['dark tones', 'gothic elements', 'dramatic contrasts']
-    },
-    'synthwave-80s': {
-      prefix: 'Synthwave 80s retro-futuristic',
-      modifiers: ['neon grids', 'retro-futuristic', 'Miami Vice aesthetic', 'electronic music culture'],
-      technical: ['neon glow', 'gradient effects', '80s nostalgia']
+  private audienceKeywords: Record<TargetAudience, string[]> = {
+    general: ['everyone', 'all ages', 'universal', 'broad appeal'],
+    teens: ['teen', 'youth', 'young', 'teenage', 'adolescent'],
+    adults: ['adult', 'mature', 'grown-up', 'professional'],
+    professionals: ['business', 'corporate', 'professional', 'office'],
+    creatives: ['artist', 'designer', 'creative', 'artistic'],
+    gamers: ['gaming', 'gamer', 'video game', 'esports'],
+    fitness: ['fitness', 'gym', 'workout', 'sports', 'athletic'],
+    music: ['music', 'band', 'concert', 'musical', 'sound'],
+    nature: ['nature', 'outdoor', 'environment', 'eco', 'green']
+  };
+
+  async enhancePrompt(
+    originalPrompt: string,
+    targetStyle?: CommercialStyle,
+    targetCategory?: DesignCategory,
+    targetAudience?: TargetAudience
+  ): Promise<EnhancementResult> {
+    try {
+      logger.info('Starting advanced prompt enhancement', { originalPrompt, targetStyle, targetCategory, targetAudience });
+
+      // Analyze the prompt
+      const detectedStyle = targetStyle || this.detectStyle(originalPrompt);
+      const detectedCategory = targetCategory || this.detectCategory(originalPrompt);
+      const detectedAudience = targetAudience || this.detectAudience(originalPrompt);
+
+      // Build enhanced prompt
+      const enhancedPrompt = this.buildEnhancedPrompt(
+        originalPrompt,
+        detectedStyle,
+        detectedCategory,
+        detectedAudience
+      );
+
+      // Calculate confidence
+      const confidence = this.calculateConfidence(originalPrompt, enhancedPrompt);
+
+      // Generate marketing tags
+      const marketingTags = this.generateMarketingTags(
+        originalPrompt,
+        detectedStyle,
+        detectedCategory,
+        detectedAudience
+      );
+
+      // For now, return a placeholder image URL
+      const imageUrl = `https://via.placeholder.com/512x512/6366f1/ffffff?text=${encodeURIComponent(originalPrompt.slice(0, 20))}`;
+
+      const result: EnhancementResult = {
+        prompt: originalPrompt,
+        enhancedPrompt,
+        imageUrl,
+        style: detectedStyle,
+        confidence,
+        marketingTags
+      };
+
+      logger.info('Advanced prompt enhancement complete', { confidence, style: detectedStyle, category: detectedCategory });
+      
+      return result;
+    } catch (error) {
+      logger.error('Advanced prompt enhancement failed', { error: error instanceof Error ? error.message : 'Unknown error' });
+      throw error;
     }
   }
 
-  // Category-specific enhancements for better results
-  private readonly CATEGORY_ENHANCERS = {
-    animals: {
-      descriptors: ['majestic', 'expressive eyes', 'natural habitat', 'wildlife photography'],
-      technical: ['fur/feather texture', 'animal anatomy', 'natural pose']
-    },
-    nature: {
-      descriptors: ['breathtaking landscape', 'natural beauty', 'environmental harmony', 'scenic vista'],
-      technical: ['natural lighting', 'organic composition', 'environmental details']
-    },
-    abstract: {
-      descriptors: ['flowing forms', 'creative interpretation', 'artistic expression', 'visual metaphor'],
-      technical: ['abstract composition', 'color harmony', 'form and space']
-    },
-    typography: {
-      descriptors: ['impactful lettering', 'readable design', 'typographic hierarchy', 'visual communication'],
-      technical: ['font selection', 'letter spacing', 'text layout']
-    },
-    characters: {
-      descriptors: ['character design', 'personality expression', 'memorable features', 'emotional connection'],
-      technical: ['character anatomy', 'facial expressions', 'pose and gesture']
-    },
-    vehicles: {
-      descriptors: ['sleek design', 'mechanical precision', 'speed and power', 'engineering beauty'],
-      technical: ['mechanical details', 'reflective surfaces', 'dynamic angles']
-    },
-    food: {
-      descriptors: ['appetizing presentation', 'fresh ingredients', 'culinary artistry', 'mouth-watering'],
-      technical: ['food photography', 'texture details', 'appetizing lighting']
-    },
-    sports: {
-      descriptors: ['athletic performance', 'dynamic action', 'competitive spirit', 'physical excellence'],
-      technical: ['motion capture', 'action pose', 'sports equipment']
-    },
-    music: {
-      descriptors: ['rhythmic energy', 'musical expression', 'sound visualization', 'artistic performance'],
-      technical: ['musical instruments', 'performance lighting', 'concert atmosphere']
-    },
-    gaming: {
-      descriptors: ['game-ready design', 'interactive elements', 'player engagement', 'digital culture'],
-      technical: ['gaming aesthetics', 'UI elements', 'interactive design']
-    },
-    spiritual: {
-      descriptors: ['peaceful energy', 'spiritual symbolism', 'inner harmony', 'transcendent beauty'],
-      technical: ['symbolic elements', 'meditative composition', 'spiritual lighting']
-    },
-    motivational: {
-      descriptors: ['inspiring message', 'empowering energy', 'success mindset', 'achievement focus'],
-      technical: ['motivational typography', 'uplifting composition', 'success imagery']
-    },
-    humor: {
-      descriptors: ['comedic timing', 'playful expression', 'witty concept', 'smile-inducing'],
-      technical: ['cartoon style', 'exaggerated features', 'humorous composition']
-    },
-    vintage: {
-      descriptors: ['nostalgic charm', 'classic appeal', 'timeless design', 'heritage style'],
-      technical: ['aged effects', 'vintage color palette', 'retro styling']
-    },
-    tech: {
-      descriptors: ['cutting-edge design', 'innovation showcase', 'digital excellence', 'future-ready'],
-      technical: ['tech aesthetics', 'digital interfaces', 'modern technology']
-    }
-  }
-
-  // Audience-specific targeting for better commercial appeal
-  private readonly AUDIENCE_TARGETING = {
-    'gen-z': {
-      keywords: ['trendy', 'viral', 'aesthetic', 'social media ready', 'TikTok worthy'],
-      styles: ['anime-pop', 'street-art', 'cyberpunk-neon', 'minimalist-luxury']
-    },
-    'millennials': {
-      keywords: ['nostalgic', 'authentic', 'mindful', 'sustainable', 'craft-inspired'],
-      styles: ['vintage-retro', 'hand-drawn-organic', 'watercolor-artistic', 'minimalist-luxury']
-    },
-    'gen-x': {
-      keywords: ['classic', 'quality-focused', 'sophisticated', 'timeless', 'professional'],
-      styles: ['vintage-retro', 'minimalist-luxury', 'photorealistic', 'geometric-modern']
-    },
-    'teens': {
-      keywords: ['cool', 'edgy', 'fun', 'expressive', 'rebellious'],
-      styles: ['anime-pop', 'street-art', 'grunge-edgy', 'pop-art-bold']
-    },
-    'adults': {
-      keywords: ['refined', 'elegant', 'mature', 'sophisticated', 'premium'],
-      styles: ['minimalist-luxury', 'photorealistic', 'geometric-modern', 'digital-art']
-    },
-    'gamers': {
-      keywords: ['epic', 'legendary', 'power-up', 'achievement', 'boss-level'],
-      styles: ['cyberpunk-neon', 'fantasy-mystical', 'anime-pop', 'digital-art']
-    },
-    'artists': {
-      keywords: ['creative', 'innovative', 'expressive', 'artistic', 'inspiring'],
-      styles: ['watercolor-artistic', 'hand-drawn-organic', 'digital-art', 'abstract']
-    },
-    'professionals': {
-      keywords: ['polished', 'executive', 'corporate-ready', 'success-minded', 'leadership'],
-      styles: ['minimalist-luxury', 'geometric-modern', 'photorealistic', 'vector-clean']
-    },
-    'fitness': {
-      keywords: ['strong', 'powerful', 'motivational', 'energy', 'performance'],
-      styles: ['geometric-modern', 'photorealistic', 'minimalist-luxury', 'street-art']
-    },
-    'parents': {
-      keywords: ['wholesome', 'family-friendly', 'heartwarming', 'caring', 'nurturing'],
-      styles: ['hand-drawn-organic', 'watercolor-artistic', 'photorealistic', 'minimalist-luxury']
-    }
-  }
-
-  /**
-   * Main enhancement function - transforms simple prompts into commercial masterpieces
-   */
-  enhancePrompt(config: PromptEnhancementConfig): EnhancementResult {
-    const {
-      userPrompt,
-      style = 'digital-art',
-      category,
-      target = 'millennials',
-      viralBoost = true,
-      qualityLevel = 'premium'
-    } = config
-
-    // Analyze user prompt for automatic enhancement
-    const analysis = this.analyzePrompt(userPrompt)
-    const detectedCategory = category || analysis.category
-    const detectedStyle = style || analysis.suggestedStyle
-
-    // Build enhanced prompt components
-    const components = this.buildPromptComponents({
-      userPrompt,
-      style: detectedStyle,
-      category: detectedCategory,
-      target,
-      viralBoost,
-      qualityLevel,
-      analysis
-    })
-
-    // Construct final enhanced prompt
-    const enhancedPrompt = this.assemblePrompt(components)
+  private detectStyle(prompt: string): CommercialStyle {
+    const lowerPrompt = prompt.toLowerCase();
     
-    // Generate negative prompt for quality
-    const negativePrompt = this.generateNegativePrompt(detectedStyle, detectedCategory)
-    
-    // Suggest optimal parameters
-    const suggestedParams = this.getSuggestedParameters(detectedStyle, detectedCategory)
-    
-    // Calculate confidence score
-    const confidenceScore = this.calculateConfidenceScore(analysis, components)
-    
-    // Generate marketing tags
-    const marketingTags = this.generateMarketingTags(detectedStyle, detectedCategory, target)
-
-    return {
-      enhancedPrompt,
-      negativePrompt,
-      suggestedParams,
-      confidenceScore,
-      marketingTags
-    }
-  }
-
-  /**
-   * Analyze user prompt to understand intent and suggest enhancements
-   */
-  private analyzePrompt(prompt: string): {
-    category: DesignCategory
-    suggestedStyle: CommercialStyle
-    keywords: string[]
-    complexity: 'simple' | 'moderate' | 'complex'
-    sentiment: 'positive' | 'neutral' | 'edgy'
-  } {
-    const lowerPrompt = prompt.toLowerCase()
-    
-    // Detect category
-    let category: DesignCategory = 'abstract'
-    for (const [cat, enhancer] of Object.entries(this.CATEGORY_ENHANCERS)) {
-      if (enhancer.descriptors.some(desc => lowerPrompt.includes(desc.toLowerCase())) ||
-          lowerPrompt.includes(cat)) {
-        category = cat as DesignCategory
-        break
+    for (const [style, keywords] of Object.entries(this.styleKeywords)) {
+      if (keywords.some(keyword => lowerPrompt.includes(keyword))) {
+        return style as CommercialStyle;
       }
     }
-
-    // Animal detection
-    const animals = ['cat', 'dog', 'lion', 'eagle', 'wolf', 'dragon', 'tiger', 'bear', 'elephant', 'bird']
-    if (animals.some(animal => lowerPrompt.includes(animal))) {
-      category = 'animals'
-    }
-
-    // Nature detection
-    const nature = ['mountain', 'forest', 'ocean', 'sunset', 'tree', 'flower', 'landscape', 'sky']
-    if (nature.some(word => lowerPrompt.includes(word))) {
-      category = 'nature'
-    }
-
-    // Suggest style based on content
-    let suggestedStyle: CommercialStyle = 'digital-art'
-    if (lowerPrompt.includes('cartoon') || lowerPrompt.includes('anime')) {
-      suggestedStyle = 'anime-pop'
-    } else if (lowerPrompt.includes('photo') || lowerPrompt.includes('realistic')) {
-      suggestedStyle = 'photorealistic'
-    } else if (lowerPrompt.includes('minimal') || lowerPrompt.includes('simple')) {
-      suggestedStyle = 'minimalist-luxury'
-    } else if (lowerPrompt.includes('street') || lowerPrompt.includes('urban')) {
-      suggestedStyle = 'street-art'
-    } else if (lowerPrompt.includes('vintage') || lowerPrompt.includes('retro')) {
-      suggestedStyle = 'vintage-retro'
-    }
-
-    // Extract keywords
-    const keywords = prompt.split(' ').filter(word => word.length > 2)
-
-    // Determine complexity
-    const complexity = prompt.split(' ').length > 8 ? 'complex' : 
-                      prompt.split(' ').length > 4 ? 'moderate' : 'simple'
-
-    // Determine sentiment
-    const positiveWords = ['beautiful', 'amazing', 'awesome', 'cool', 'love', 'happy', 'bright']
-    const edgyWords = ['dark', 'scary', 'evil', 'death', 'gothic', 'grunge', 'rebel']
     
-    let sentiment: 'positive' | 'neutral' | 'edgy' = 'neutral'
-    if (positiveWords.some(word => lowerPrompt.includes(word))) {
-      sentiment = 'positive'
-    } else if (edgyWords.some(word => lowerPrompt.includes(word))) {
-      sentiment = 'edgy'
-    }
-
-    return {
-      category,
-      suggestedStyle,
-      keywords,
-      complexity,
-      sentiment
-    }
+    return 'modern'; // default
   }
 
-  /**
-   * Build comprehensive prompt components
-   */
-  private buildPromptComponents(params: {
-    userPrompt: string
-    style: CommercialStyle
-    category: DesignCategory
-    target: TargetAudience
-    viralBoost: boolean
-    qualityLevel: 'standard' | 'premium' | 'ultra'
-    analysis: any
-  }) {
-    const {
-      userPrompt,
-      style,
-      category,
-      target,
-      viralBoost,
-      qualityLevel,
-      analysis
-    } = params
-
-    const styleTemplate = this.STYLE_TEMPLATES[style]
-    const categoryEnhancer = this.CATEGORY_ENHANCERS[category]
-    const targetingInfo = this.AUDIENCE_TARGETING[target]
-
-    return {
-      coreSubject: userPrompt,
-      stylePrefix: styleTemplate.prefix,
-      styleModifiers: styleTemplate.modifiers,
-      categoryDescriptors: categoryEnhancer.descriptors,
-      technicalSpecs: styleTemplate.technical.concat(categoryEnhancer.technical),
-      qualityEnhancers: this.selectQualityEnhancers(qualityLevel),
-      commercialBoosts: viralBoost ? this.selectCommercialEnhancers(target) : [],
-      audienceKeywords: targetingInfo.keywords,
-      tShirtOptimization: this.getTShirtOptimization()
-    }
-  }
-
-  /**
-   * Select appropriate quality enhancers based on level
-   */
-  private selectQualityEnhancers(level: 'standard' | 'premium' | 'ultra'): string[] {
-    const counts = { standard: 2, premium: 4, ultra: 6 }
-    const count = counts[level]
+  private detectCategory(prompt: string): DesignCategory {
+    const lowerPrompt = prompt.toLowerCase();
     
-    const allEnhancers = [
-      ...this.QUALITY_ENHANCERS.visual.slice(0, Math.ceil(count/2)),
-      ...this.QUALITY_ENHANCERS.lighting.slice(0, 1),
-      ...this.QUALITY_ENHANCERS.composition.slice(0, 1),
-      ...this.QUALITY_ENHANCERS.technical.slice(0, Math.floor(count/2))
-    ]
+    for (const [category, keywords] of Object.entries(this.categoryKeywords)) {
+      if (keywords.some(keyword => lowerPrompt.includes(keyword))) {
+        return category as DesignCategory;
+      }
+    }
     
-    return allEnhancers.slice(0, count)
+    return 'illustrations'; // default
   }
 
-  /**
-   * Select commercial enhancers for viral potential
-   */
-  private selectCommercialEnhancers(target: TargetAudience): string[] {
-    const isYounger = ['gen-z', 'teens', 'gamers'].includes(target)
-    const isProfessional = ['professionals', 'adults'].includes(target)
+  private detectAudience(prompt: string): TargetAudience {
+    const lowerPrompt = prompt.toLowerCase();
     
-    if (isYounger) {
-      return [
-        ...this.COMMERCIAL_ENHANCERS.viral.slice(0, 2),
-        ...this.COMMERCIAL_ENHANCERS.engagement.slice(0, 1)
-      ]
-    } else if (isProfessional) {
-      return [
-        ...this.COMMERCIAL_ENHANCERS.premium.slice(0, 2),
-        ...this.COMMERCIAL_ENHANCERS.emotion.slice(0, 1)
-      ]
-    } else {
-      return [
-        ...this.COMMERCIAL_ENHANCERS.engagement.slice(0, 1),
-        ...this.COMMERCIAL_ENHANCERS.emotion.slice(0, 1),
-        ...this.COMMERCIAL_ENHANCERS.viral.slice(0, 1)
-      ]
+    for (const [audience, keywords] of Object.entries(this.audienceKeywords)) {
+      if (keywords.some(keyword => lowerPrompt.includes(keyword))) {
+        return audience as TargetAudience;
+      }
     }
+    
+    return 'general'; // default
   }
 
-  /**
-   * Get t-shirt specific optimization requirements
-   */
-  private getTShirtOptimization(): string[] {
-    return [
-      'perfect for t-shirt printing',
-      'isolated design element',
-      'transparent background',
-      'print-ready quality',
-      'scalable from small to large sizes',
-      'high contrast for any fabric color',
-      'commercial printing optimized'
-    ]
+  private buildEnhancedPrompt(
+    original: string,
+    style: CommercialStyle,
+    category: DesignCategory,
+    audience: TargetAudience
+  ): string {
+    let enhanced = original;
+
+    // Add style enhancements
+    const styleEnhancements = this.getStyleEnhancements(style);
+    enhanced += `, ${styleEnhancements}`;
+
+    // Add category-specific enhancements
+    const categoryEnhancements = this.getCategoryEnhancements(category);
+    enhanced += `, ${categoryEnhancements}`;
+
+    // Add audience-specific enhancements
+    const audienceEnhancements = this.getAudienceEnhancements(audience);
+    enhanced += `, ${audienceEnhancements}`;
+
+    // Add technical quality improvements
+    enhanced += ', high quality, professional design, commercial use, print ready';
+
+    return enhanced;
   }
 
-  /**
-   * Assemble all components into final enhanced prompt
-   */
-  private assemblePrompt(components: any): string {
-    const sections = [
-      components.stylePrefix,
-      components.coreSubject,
-      components.styleModifiers.slice(0, 2).join(', '),
-      components.categoryDescriptors.slice(0, 2).join(', '),
-      components.qualityEnhancers.join(', '),
-      components.commercialBoosts.join(', '),
-      components.audienceKeywords.slice(0, 2).join(', '),
-      components.technicalSpecs.slice(0, 3).join(', '),
-      components.tShirtOptimization.slice(0, 3).join(', ')
-    ].filter(section => section && section.trim())
+  private getStyleEnhancements(style: CommercialStyle): string {
+    const enhancements: Record<CommercialStyle, string> = {
+      minimalist: 'clean lines, white space, simple color palette, elegant simplicity',
+      vintage: 'retro colors, aged textures, classic typography, nostalgic feel',
+      modern: 'contemporary design, current trends, fresh aesthetics, innovative',
+      artistic: 'creative expression, artistic flair, unique composition, expressive',
+      bold: 'strong visual impact, high contrast, dramatic colors, eye-catching',
+      grunge: 'distressed textures, rough edges, urban aesthetic, alternative style',
+      geometric: 'precise shapes, mathematical patterns, structured composition',
+      watercolor: 'soft gradients, organic flow, artistic brushstrokes, gentle colors',
+      typography: 'beautiful lettering, font hierarchy, text-focused design'
+    };
 
-    return sections.join(', ')
+    return enhancements[style];
   }
 
-  /**
-   * Generate optimized negative prompt
-   */
-  private generateNegativePrompt(style: CommercialStyle, category: DesignCategory): string {
-    const baseNegatives = [
-      'background', 'backdrop', 'environment', 'setting', 'scenery',
-      'low quality', 'blurry', 'pixelated', 'distorted', 'watermark',
-      'text overlay', 'logo', 'signature', 'border', 'frame'
-    ]
+  private getCategoryEnhancements(category: DesignCategory): string {
+    const enhancements: Record<DesignCategory, string> = {
+      apparel: 'suitable for clothing, fabric printing, wearable design',
+      stickers: 'sticker format, die-cut ready, adhesive application',
+      posters: 'poster layout, wall display, large format printing',
+      logos: 'brand identity, scalable design, business application',
+      illustrations: 'detailed artwork, graphic illustration, visual storytelling',
+      patterns: 'repeatable design, seamless pattern, decorative motif',
+      quotes: 'typography focus, readable text, inspirational message',
+      abstract: 'conceptual design, non-literal interpretation, artistic expression'
+    };
 
-    const styleSpecificNegatives = {
-      'photorealistic': ['cartoon', 'anime', 'illustration'],
-      'anime-pop': ['photorealistic', 'photograph'],
-      'minimalist-luxury': ['cluttered', 'busy', 'complex', 'detailed'],
-      'street-art': ['clean', 'minimal', 'corporate'],
-      'vintage-retro': ['modern', 'futuristic', 'contemporary']
-    }
-
-    const negatives = [
-      ...baseNegatives,
-      ...(styleSpecificNegatives[style] || [])
-    ]
-
-    return negatives.join(', ')
+    return enhancements[category];
   }
 
-  /**
-   * Suggest optimal generation parameters
-   */
-  private getSuggestedParameters(style: CommercialStyle, category: DesignCategory) {
-    // High detail styles benefit from HD quality
-    const hdStyles: CommercialStyle[] = [
-      'photorealistic', 'digital-art', 'fantasy-mystical', 'watercolor-artistic'
-    ]
+  private getAudienceEnhancements(audience: TargetAudience): string {
+    const enhancements: Record<TargetAudience, string> = {
+      general: 'broad appeal, universal design, accessible to all',
+      teens: 'youthful energy, trendy aesthetics, teen culture',
+      adults: 'mature design, sophisticated appeal, adult interests',
+      professionals: 'business appropriate, corporate style, professional look',
+      creatives: 'artistic community, designer appeal, creative inspiration',
+      gamers: 'gaming culture, digital aesthetics, gamer community',
+      fitness: 'athletic motivation, sports culture, fitness lifestyle',
+      music: 'musical themes, sound visualization, music culture',
+      nature: 'natural elements, eco-friendly, outdoor lifestyle'
+    };
 
-    // Vibrant styles work better with vivid setting
-    const vividStyles: CommercialStyle[] = [
-      'anime-pop', 'pop-art-bold', 'cyberpunk-neon', 'street-art'
-    ]
-
-    return {
-      size: '1024x1024' as const,
-      quality: hdStyles.includes(style) ? 'hd' as const : 'standard' as const,
-      style: vividStyles.includes(style) ? 'vivid' as const : 'natural' as const
-    }
+    return enhancements[audience];
   }
 
-  /**
-   * Calculate confidence score for the enhancement
-   */
-  private calculateConfidenceScore(analysis: any, components: any): number {
-    let score = 0.7 // Base score
-
-    // Boost for clear category detection
-    if (analysis.category !== 'abstract') score += 0.1
-
-    // Boost for appropriate complexity
-    if (analysis.complexity === 'moderate') score += 0.1
-
-    // Boost for positive sentiment
-    if (analysis.sentiment === 'positive') score += 0.1
-
-    return Math.min(score, 1.0)
+  private calculateConfidence(original: string, enhanced: string): number {
+    const originalLength = original.length;
+    const enhancedLength = enhanced.length;
+    const enhancement = enhancedLength - originalLength;
+    
+    // Base confidence on enhancement ratio and keyword coverage
+    const baseConfidence = Math.min(0.7 + (enhancement / originalLength), 0.95);
+    
+    return Math.round(baseConfidence * 100) / 100;
   }
 
-  /**
-   * Generate marketing tags for the design
-   */
-  private generateMarketingTags(style: CommercialStyle, category: DesignCategory, target: TargetAudience): string[] {
-    const styleTags = {
-      'photorealistic': ['realistic', 'photography', 'professional'],
-      'anime-pop': ['anime', 'japanese', 'pop-culture'],
-      'street-art': ['urban', 'street', 'graffiti'],
-      'minimalist-luxury': ['minimal', 'luxury', 'elegant'],
-      'vintage-retro': ['vintage', 'retro', 'nostalgic']
-    }
+  private generateMarketingTags(
+    prompt: string,
+    style: CommercialStyle,
+    category: DesignCategory,
+    audience: TargetAudience
+  ): string[] {
+    const tags: string[] = [];
+    
+    // Add style tags
+    tags.push(style, `${style} design`);
+    
+    // Add category tags
+    tags.push(category, `${category} design`);
+    
+    // Add audience tags
+    tags.push(`for ${audience}`, `${audience} appeal`);
+    
+    // Add keyword-based tags from prompt
+    const words = prompt.toLowerCase().split(/\s+/);
+    const relevantWords = words.filter(word => 
+      word.length > 3 && 
+      !['the', 'and', 'with', 'for', 'are', 'but', 'not'].includes(word)
+    );
+    
+    tags.push(...relevantWords.slice(0, 5));
+    
+    // Add commercial tags
+    tags.push('commercial use', 'print ready', 'high quality');
+    
+    return [...new Set(tags)]; // Remove duplicates
+  }
 
-    const categoryTags = {
-      'animals': ['wildlife', 'nature', 'pets'],
-      'nature': ['landscape', 'outdoor', 'natural'],
-      'abstract': ['modern', 'artistic', 'creative']
-    }
+  // Utility methods
+  getAvailableStyles(): CommercialStyle[] {
+    return Object.keys(this.styleKeywords) as CommercialStyle[];
+  }
 
-    const audienceTags = {
-      'gen-z': ['trendy', 'viral', 'social'],
-      'millennials': ['authentic', 'craft', 'mindful'],
-      'professionals': ['corporate', 'executive', 'success']
-    }
+  getAvailableCategories(): DesignCategory[] {
+    return Object.keys(this.categoryKeywords) as DesignCategory[];
+  }
 
-    return [
-      ...(styleTags[style] || []),
-      ...(categoryTags[category] || []),
-      ...(audienceTags[target] || []),
-      'ai-generated', 't-shirt', 'apparel'
-    ]
+  getAvailableAudiences(): TargetAudience[] {
+    return Object.keys(this.audienceKeywords) as TargetAudience[];
+  }
+
+  async batchEnhance(prompts: string[]): Promise<EnhancementResult[]> {
+    const results: EnhancementResult[] = [];
+    
+    for (const prompt of prompts) {
+      try {
+        const result = await this.enhancePrompt(prompt);
+        results.push(result);
+      } catch (error) {
+        logger.error('Batch enhancement failed for prompt', { prompt, error: error instanceof Error ? error.message : 'Unknown error' });
+        // Continue with other prompts even if one fails
+      }
+    }
+    
+    return results;
   }
 }
 
-// Export singleton instance
-export const advancedPromptEnhancer = new AdvancedPromptEnhancer()
-
-// Export types and utilities
-export type { CommercialStyle, DesignCategory, TargetAudience }
+export const advancedPromptEnhancer = new AdvancedPromptEnhancer();

@@ -1,108 +1,109 @@
-// Design Service - Real database integration for saving/loading designs
+
 import { supabase } from '@/integrations/supabase/client';
-import { User } from '@supabase/supabase-js';
 import { logger } from '@/utils/logger';
 
 export interface SavedDesign {
   id: string;
   user_id: string;
+  title: string;
+  description: string;
   prompt: string;
   enhanced_prompt: string;
   asset_url: string;
   style: string;
   confidence_score: number;
   marketing_tags: string[];
-  canvas_data?: string; // Serialized Fabric.js canvas
-  created_at: string;
-  updated_at: string;
+  category: string;
+  mockups: any;
+  ai_metadata: any;
+  design_metadata: any;
+  cost_estimate: number;
   is_favorite: boolean;
   view_count: number;
-  share_count: number;
+  created_at: string;
+  updated_at: string;
+  last_viewed_at: string;
 }
 
-export interface CreateDesignRequest {
-  prompt: string;
-  enhancedPrompt: string;
-  imageUrl: string;
-  style: string;
-  confidence: number;
-  marketingTags: string[];
-  canvasData?: string;
-}
-
-class DesignService {
-  /**
-   * Save a new design to the database
-   */
-  async saveDesign(user: User | null, designData: CreateDesignRequest): Promise<SavedDesign | null> {
-    if (!user) {
-      console.warn('Cannot save design: user not authenticated');
-      return null;
-    }
-
+export class DesignService {
+  async saveDesign(designData: {
+    title: string;
+    description: string;
+    prompt: string;
+    enhanced_prompt: string;
+    asset_url: string;
+    style: string;
+    confidence_score: number;
+    marketing_tags: string[];
+    category?: string;
+    mockups?: any;
+    ai_metadata?: any;
+    design_metadata?: any;
+    cost_estimate?: number;
+  }): Promise<SavedDesign> {
     try {
+      logger.info('Saving design', { title: designData.title });
+
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+
       const { data, error } = await supabase
         .from('designs')
         .insert({
           user_id: user.id,
+          title: designData.title,
+          description: designData.description,
           prompt: designData.prompt,
-          enhanced_prompt: designData.enhancedPrompt,
-          asset_url: designData.imageUrl,
+          enhanced_prompt: designData.enhanced_prompt,
+          asset_url: designData.asset_url,
           style: designData.style,
-          confidence_score: designData.confidence,
-          marketing_tags: designData.marketingTags,
-          canvas_data: designData.canvasData,
+          confidence_score: designData.confidence_score,
+          marketing_tags: designData.marketing_tags,
+          category: designData.category || 'general',
+          mockups: designData.mockups || null,
+          ai_metadata: designData.ai_metadata || null,
+          design_metadata: designData.design_metadata || null,
+          cost_estimate: designData.cost_estimate || 0,
           is_favorite: false,
-          view_count: 0,
-          share_count: 0
+          view_count: 0
         })
         .select()
         .single();
 
-      if (error) {
-        console.error('Error saving design:', error);
-        throw error;
-      }
+      if (error) throw error;
 
-      logger.info('✅ Design saved successfully:', data.id);
+      logger.info('Design saved successfully', { designId: data.id });
       return data as SavedDesign;
     } catch (error) {
-      console.error('❌ Failed to save design:', error);
+      logger.error('Failed to save design', { error: error instanceof Error ? error.message : 'Unknown error' });
       throw error;
     }
   }
 
-  /**
-   * Get all designs for a user
-   */
-  async getUserDesigns(user: User | null, limit: number = 50): Promise<SavedDesign[]> {
-    if (!user) {
-      return [];
-    }
-
+  async getUserDesigns(): Promise<SavedDesign[]> {
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+
       const { data, error } = await supabase
         .from('designs')
         .select('*')
         .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(limit);
+        .order('created_at', { ascending: false });
 
-      if (error) {
-        console.error('Error fetching user designs:', error);
-        throw error;
-      }
+      if (error) throw error;
 
-      return data || [];
+      return (data || []) as SavedDesign[];
     } catch (error) {
-      console.error('❌ Failed to fetch user designs:', error);
+      logger.error('Failed to fetch user designs', { error: error instanceof Error ? error.message : 'Unknown error' });
       return [];
     }
   }
 
-  /**
-   * Get a specific design by ID
-   */
   async getDesignById(designId: string): Promise<SavedDesign | null> {
     try {
       const { data, error } = await supabase
@@ -111,100 +112,93 @@ class DesignService {
         .eq('id', designId)
         .single();
 
-      if (error) {
-        console.error('Error fetching design:', error);
-        return null;
-      }
+      if (error) throw error;
 
-      // Increment view count
-      await this.incrementViewCount(designId);
+      // Update view count
+      await supabase
+        .from('designs')
+        .update({ 
+          view_count: (data.view_count || 0) + 1,
+          last_viewed_at: new Date().toISOString()
+        })
+        .eq('id', designId);
 
       return data as SavedDesign;
     } catch (error) {
-      console.error('❌ Failed to fetch design:', error);
+      logger.error('Failed to fetch design', { error: error instanceof Error ? error.message : 'Unknown error', designId });
       return null;
     }
   }
 
-  /**
-   * Toggle favorite status for a design
-   */
-  async toggleFavorite(designId: string, isFavorite: boolean): Promise<boolean> {
+  async updateDesign(designId: string, updates: Partial<SavedDesign>): Promise<SavedDesign | null> {
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('designs')
-        .update({ is_favorite: isFavorite })
-        .eq('id', designId);
-
-      if (error) {
-        console.error('Error toggling favorite:', error);
-        return false;
-      }
-
-      return true;
-    } catch (error) {
-      console.error('❌ Failed to toggle favorite:', error);
-      return false;
-    }
-  }
-
-  /**
-   * Update canvas data for a design
-   */
-  async updateCanvasData(designId: string, canvasData: string): Promise<boolean> {
-    try {
-      const { error } = await supabase
-        .from('designs')
-        .update({ 
-          canvas_data: canvasData,
+        .update({
+          ...updates,
           updated_at: new Date().toISOString()
         })
-        .eq('id', designId);
+        .eq('id', designId)
+        .select()
+        .single();
 
-      if (error) {
-        console.error('Error updating canvas data:', error);
-        return false;
-      }
+      if (error) throw error;
 
-      return true;
+      logger.info('Design updated successfully', { designId });
+      return data as SavedDesign;
     } catch (error) {
-      console.error('❌ Failed to update canvas data:', error);
-      return false;
+      logger.error('Failed to update design', { error: error instanceof Error ? error.message : 'Unknown error', designId });
+      return null;
     }
   }
 
-  /**
-   * Delete a design
-   */
-  async deleteDesign(designId: string, userId: string): Promise<boolean> {
+  async deleteDesign(designId: string): Promise<boolean> {
     try {
       const { error } = await supabase
         .from('designs')
         .delete()
-        .eq('id', designId)
-        .eq('user_id', userId); // Ensure user owns the design
+        .eq('id', designId);
 
-      if (error) {
-        console.error('Error deleting design:', error);
-        return false;
-      }
+      if (error) throw error;
 
+      logger.info('Design deleted successfully', { designId });
       return true;
     } catch (error) {
-      console.error('❌ Failed to delete design:', error);
+      logger.error('Failed to delete design', { error: error instanceof Error ? error.message : 'Unknown error', designId });
       return false;
     }
   }
 
-  /**
-   * Get favorite designs for a user
-   */
-  async getFavoriteDesigns(user: User | null): Promise<SavedDesign[]> {
-    if (!user) {
-      return [];
-    }
-
+  async toggleFavorite(designId: string): Promise<boolean> {
     try {
+      // First get current state
+      const design = await this.getDesignById(designId);
+      if (!design) return false;
+
+      const newFavoriteState = !design.is_favorite;
+
+      const { error } = await supabase
+        .from('designs')
+        .update({ is_favorite: newFavoriteState })
+        .eq('id', designId);
+
+      if (error) throw error;
+
+      logger.info('Design favorite status toggled', { designId, is_favorite: newFavoriteState });
+      return newFavoriteState;
+    } catch (error) {
+      logger.error('Failed to toggle favorite', { error: error instanceof Error ? error.message : 'Unknown error', designId });
+      return false;
+    }
+  }
+
+  async getFavoriteDesigns(): Promise<SavedDesign[]> {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+
       const { data, error } = await supabase
         .from('designs')
         .select('*')
@@ -212,149 +206,99 @@ class DesignService {
         .eq('is_favorite', true)
         .order('created_at', { ascending: false });
 
-      if (error) {
-        console.error('Error fetching favorite designs:', error);
-        throw error;
-      }
+      if (error) throw error;
 
-      return data || [];
+      return (data || []) as SavedDesign[];
     } catch (error) {
-      console.error('❌ Failed to fetch favorite designs:', error);
+      logger.error('Failed to fetch favorite designs', { error: error instanceof Error ? error.message : 'Unknown error' });
       return [];
     }
   }
 
-  /**
-   * Increment view count for a design
-   */
-  private async incrementViewCount(designId: string): Promise<void> {
+  async searchDesigns(query: string): Promise<SavedDesign[]> {
     try {
-      const { error } = await supabase.rpc('increment_design_views', {
-        design_id: designId
-      });
-
-      if (error) {
-        console.error('Error incrementing view count:', error);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error('User not authenticated');
       }
-    } catch (error) {
-      console.error('❌ Failed to increment view count:', error);
-    }
-  }
 
-  /**
-   * Increment share count for a design
-   */
-  async incrementShareCount(designId: string): Promise<void> {
-    try {
-      const { error } = await supabase.rpc('increment_design_shares', {
-        design_id: designId
-      });
-
-      if (error) {
-        console.error('Error incrementing share count:', error);
-      }
-    } catch (error) {
-      console.error('❌ Failed to increment share count:', error);
-    }
-  }
-
-  /**
-   * Search designs by prompt or tags
-   */
-  async searchDesigns(user: User | null, query: string, limit: number = 20): Promise<SavedDesign[]> {
-    if (!user) {
-      return [];
-    }
-
-    try {
       const { data, error } = await supabase
         .from('designs')
         .select('*')
         .eq('user_id', user.id)
-        .or(`prompt.ilike.%${query}%,enhanced_prompt.ilike.%${query}%`)
-        .order('created_at', { ascending: false })
-        .limit(limit);
+        .or(`title.ilike.%${query}%,description.ilike.%${query}%,prompt.ilike.%${query}%`)
+        .order('created_at', { ascending: false });
 
-      if (error) {
-        console.error('Error searching designs:', error);
-        throw error;
-      }
+      if (error) throw error;
 
-      return data || [];
+      return (data || []) as SavedDesign[];
     } catch (error) {
-      console.error('❌ Failed to search designs:', error);
+      logger.error('Failed to search designs', { error: error instanceof Error ? error.message : 'Unknown error', query });
       return [];
     }
   }
 
-  /**
-   * Get design analytics for user
-   */
-  async getDesignAnalytics(user: User | null): Promise<{
-    totalDesigns: number;
-    totalFavorites: number;
-    totalViews: number;
-    totalShares: number;
-    averageConfidence: number;
-  }> {
-    if (!user) {
-      return {
-        totalDesigns: 0,
-        totalFavorites: 0,
-        totalViews: 0,
-        totalShares: 0,
-        averageConfidence: 0
-      };
-    }
-
+  async getDesignsByCategory(category: string): Promise<SavedDesign[]> {
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+
       const { data, error } = await supabase
         .from('designs')
-        .select('confidence_score, view_count, share_count, is_favorite')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('category', category)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      return (data || []) as SavedDesign[];
+    } catch (error) {
+      logger.error('Failed to fetch designs by category', { error: error instanceof Error ? error.message : 'Unknown error', category });
+      return [];
+    }
+  }
+
+  async getDesignStats(): Promise<{
+    total: number;
+    favorites: number;
+    categories: Record<string, number>;
+    totalViews: number;
+  }> {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+
+      const { data, error } = await supabase
+        .from('designs')
+        .select('category, is_favorite, view_count')
         .eq('user_id', user.id);
 
-      if (error) {
-        console.error('Error fetching design analytics:', error);
-        throw error;
-      }
+      if (error) throw error;
 
-      const analytics = data.reduce(
-        (acc, design) => ({
-          totalDesigns: acc.totalDesigns + 1,
-          totalFavorites: acc.totalFavorites + (design.is_favorite ? 1 : 0),
-          totalViews: acc.totalViews + design.view_count,
-          totalShares: acc.totalShares + design.share_count,
-          averageConfidence: acc.averageConfidence + design.confidence_score
-        }),
-        {
-          totalDesigns: 0,
-          totalFavorites: 0,
-          totalViews: 0,
-          totalShares: 0,
-          averageConfidence: 0
-        }
-      );
-
-      if (analytics.totalDesigns > 0) {
-        analytics.averageConfidence = analytics.averageConfidence / analytics.totalDesigns;
-      }
-
-      return analytics;
-    } catch (error) {
-      console.error('❌ Failed to fetch design analytics:', error);
-      return {
-        totalDesigns: 0,
-        totalFavorites: 0,
-        totalViews: 0,
-        totalShares: 0,
-        averageConfidence: 0
+      const stats = {
+        total: data?.length || 0,
+        favorites: data?.filter(d => d.is_favorite).length || 0,
+        categories: {} as Record<string, number>,
+        totalViews: data?.reduce((sum, d) => sum + (d.view_count || 0), 0) || 0
       };
+
+      // Count by category
+      data?.forEach(design => {
+        const category = design.category || 'general';
+        stats.categories[category] = (stats.categories[category] || 0) + 1;
+      });
+
+      return stats;
+    } catch (error) {
+      logger.error('Failed to fetch design stats', { error: error instanceof Error ? error.message : 'Unknown error' });
+      return { total: 0, favorites: 0, categories: {}, totalViews: 0 };
     }
   }
 }
 
-// Export singleton instance
 export const designService = new DesignService();
-
-// Export types
-export type { SavedDesign, CreateDesignRequest };

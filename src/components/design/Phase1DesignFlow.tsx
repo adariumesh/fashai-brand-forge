@@ -8,7 +8,7 @@ import { Sparkles, Zap, ArrowLeft, Download, RefreshCw, Clock, Palette } from 'l
 import { toast } from 'sonner';
 import { logger } from '@/utils/logger';
 import { openaiService } from '@/lib/openaiService';
-import { aiPromptEngineer } from '@/lib/aiPromptEngineer';
+import { aiPromptEngineer, type PromptAnalysis } from '@/lib/aiPromptEngineer';
 import { supabase } from '@/integrations/supabase/client';
 
 interface StyleOption {
@@ -36,7 +36,7 @@ export const Phase1DesignFlow = () => {
   const [generatedImageUrl, setGeneratedImageUrl] = useState<string>('');
   const [generationStep, setGenerationStep] = useState<'input' | 'generating' | 'result'>('input');
   const [user, setUser] = useState<any>(null);
-  const [aiAnalysis, setAiAnalysis] = useState<any>(null);
+  const [aiAnalysis, setAiAnalysis] = useState<PromptAnalysis | null>(null);
   const [enhancementInsights, setEnhancementInsights] = useState<string[]>([]);
 
   useEffect(() => {
@@ -69,7 +69,7 @@ export const Phase1DesignFlow = () => {
     try {
       // Step 1: AI Analysis of user intent
       logger.info('🧠 Phase 1: AI analyzing prompt for semantic understanding...');
-      const analysis = await aiPromptEngineer.analyzePrompt(prompt, user?.id);
+      const analysis = aiPromptEngineer.analyzePrompt(prompt);
       setAiAnalysis(analysis);
       
       // Get pattern insights from learned successes
@@ -85,7 +85,7 @@ export const Phase1DesignFlow = () => {
 
       // Step 2: AI-driven prompt enhancement
       logger.info('🚀 Phase 2: AI generating contextual prompt enhancement...');
-      const enhancement = await aiPromptEngineer.enhancePrompt(prompt, analysis, user?.id);
+      const enhancement = await aiPromptEngineer.enhancePrompt(prompt);
       
       logger.info('✅ AI Enhancement complete:', {
         originalLength: prompt.length,
@@ -115,7 +115,7 @@ export const Phase1DesignFlow = () => {
         prompt: enhancement.enhancedPrompt,
         userId: user?.id || 'anonymous',
         size: '1024x1024',
-        quality: enhancement.confidence > 0.8 ? 'hd' : 'standard',
+        quality: enhancement.confidence > 80 ? 'hd' : 'standard',
         style: analysis.emotionalTone === 'edgy' || analysis.suggestedStyle.includes('street') ? 'vivid' : 'natural'
       });
 
@@ -126,7 +126,7 @@ export const Phase1DesignFlow = () => {
         // Record this as a successful pattern for learning
         aiPromptEngineer.recordSuccess(prompt, enhancement.enhancedPrompt, 0.8);
         
-        toast.success(`🧠 AI-Enhanced design created! Style: ${analysis.suggestedStyle}, Confidence: ${Math.round(enhancement.confidence * 100)}%`);
+        toast.success(`🧠 AI-Enhanced design created! Style: ${analysis.suggestedStyle}, Confidence: ${Math.round(enhancement.confidence)}%`);
         logger.info('✅ Phase 1 AI-enhanced generation complete:', {
           imageUrl: result.imageUrl,
           style: analysis.suggestedStyle,
