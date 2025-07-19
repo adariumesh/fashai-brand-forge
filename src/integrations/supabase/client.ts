@@ -7,7 +7,9 @@ const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
 
 // Validate environment
 if (!supabaseUrl || !supabaseAnonKey) {
-  console.error('Supabase configuration missing')
+  if (process.env.NODE_ENV === 'development') {
+    console.error('Supabase configuration missing');
+  }
 }
 
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
@@ -25,8 +27,15 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
 
 // Test connection on initialization (for development)
 if (typeof window !== 'undefined') {
-  supabase.from('designs').select('count', { count: 'exact' }).limit(0).then(
-    () => console.log('✅ Supabase connected'),
-    (error) => console.warn('⚠️ Supabase connection issue:', error.message)
-  )
+  // Only test connection in development, not in preview environments
+  const isPreview = window.location.hostname.includes('lovable') || 
+                   window.location.hostname.includes('preview') ||
+                   window.location.hostname.includes('staging');
+  
+  if (!isPreview && process.env.NODE_ENV === 'development') {
+    supabase.from('designs').select('count', { count: 'exact' }).limit(0).then(
+      () => console.log('✅ Supabase connected'),
+      (error) => console.warn('⚠️ Supabase connection issue:', error.message)
+    );
+  }
 }
