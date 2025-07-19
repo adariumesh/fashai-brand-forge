@@ -1,5 +1,6 @@
+
 import React from 'react';
-import { Canvas, Rect, Circle, Triangle, Path, Object as FabricObject } from 'fabric';
+import { Canvas, Rect, Circle, Triangle, Path, FabricObject } from 'fabric';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
@@ -116,8 +117,22 @@ export const VectorShapeTools: React.FC<VectorShapeToolsProps> = ({
   // Update selected object properties
   React.useEffect(() => {
     if (selectedObject && canvas) {
-      setFillColor(selectedObject.fill || '#3b82f6');
-      setStrokeColor(selectedObject.stroke || '#1e40af');
+      const fill = selectedObject.fill;
+      const stroke = selectedObject.stroke;
+      
+      // Handle different fill types safely
+      if (typeof fill === 'string') {
+        setFillColor(fill);
+      } else {
+        setFillColor('#3b82f6');
+      }
+      
+      if (typeof stroke === 'string') {
+        setStrokeColor(stroke);
+      } else {
+        setStrokeColor('#1e40af');
+      }
+      
       setStrokeWidth([selectedObject.strokeWidth || 2]);
       setOpacity([(selectedObject.opacity || 1) * 100]);
     }

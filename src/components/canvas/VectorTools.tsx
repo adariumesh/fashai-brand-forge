@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-// import { Separator } from '@/components/ui/separator';
 import { 
   PenTool, 
   Square, 
@@ -15,7 +14,7 @@ import {
   Palette,
   Move3D
 } from 'lucide-react';
-import { Canvas, Object as FabricObject } from 'fabric';
+import { Canvas, FabricObject } from 'fabric';
 import { createVector, createVectorPath } from '@/utils/vectorGraphics';
 import { logger } from '@/utils/logger';
 
@@ -83,7 +82,7 @@ export const VectorTools: React.FC<VectorToolsProps> = ({ canvas, onShapeCreate 
     
     if (canvas) {
       // Add click handler for shape placement
-      const handleCanvasClick = (e: fabric.TEvent) => {
+      const handleCanvasClick = (e: any) => {
         if (e.e && e.pointer) {
           createShape(tool, e.pointer.x, e.pointer.y);
           canvas.off('mouse:down', handleCanvasClick);
@@ -157,8 +156,6 @@ export const VectorTools: React.FC<VectorToolsProps> = ({ canvas, onShapeCreate 
           </div>
         </div>
 
-        {/* <Separator /> */}
-
         {/* Custom Paths */}
         <div className="space-y-2">
           <h4 className="text-sm font-medium text-[var(--color-text-primary)] flex items-center gap-2">
@@ -176,8 +173,6 @@ export const VectorTools: React.FC<VectorToolsProps> = ({ canvas, onShapeCreate 
             Heart Shape (Demo)
           </Button>
         </div>
-
-        {/* <Separator /> */}
 
         {/* Shape Properties */}
         <div className="space-y-3">

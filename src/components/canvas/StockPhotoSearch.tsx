@@ -64,15 +64,53 @@ export const StockPhotoSearch: React.FC<StockPhotoSearchProps> = ({
   const [showFilters, setShowFilters] = useState(false);
   const [downloadingIds, setDownloadingIds] = useState<Set<string>>(new Set());
 
-  // Load initial data
-  useEffect(() => {
-    loadInitialData();
-  }, []);
+  // Define performSearch function first
+  const performSearch = useCallback(async (page = 1) => {
+    if (!searchQuery.trim()) return;
 
+    try {
+      setSearchLoading(true);
+      
+      const params = {
+        ...searchParams,
+        query: searchQuery,
+        page
+      };
+
+      const results = await stockPhotoService.searchMultipleServices(params);
+      
+      if (page === 1) {
+        setPhotos(results.results);
+      } else {
+        setPhotos(prev => [...prev, ...results.results]);
+      }
+      
+      setCurrentPage(page);
+      setTotalPages(results.total_pages);
+      setActiveTab('search');
+
+    } catch (error) {
+      console.error('Error performing search:', error);
+      toast({
+        title: "Search Error",
+        description: "Failed to search photos. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setSearchLoading(false);
+    }
+  }, [searchQuery, searchParams]);
+
+  // Now define debouncedSearch using performSearch
   const debouncedSearch = useDebouncedCallback(
     performSearch,
     500
   );
+
+  // Load initial data
+  useEffect(() => {
+    loadInitialData();
+  }, []);
 
   // Search with debounce
   useEffect(() => {
@@ -118,42 +156,6 @@ export const StockPhotoSearch: React.FC<StockPhotoSearchProps> = ({
       setLoading(false);
     }
   };
-
-  const performSearch = useCallback(async (page = 1) => {
-    if (!searchQuery.trim()) return;
-
-    try {
-      setSearchLoading(true);
-      
-      const params = {
-        ...searchParams,
-        query: searchQuery,
-        page
-      };
-
-      const results = await stockPhotoService.searchMultipleServices(params);
-      
-      if (page === 1) {
-        setPhotos(results.results);
-      } else {
-        setPhotos(prev => [...prev, ...results.results]);
-      }
-      
-      setCurrentPage(page);
-      setTotalPages(results.total_pages);
-      setActiveTab('search');
-
-    } catch (error) {
-      console.error('Error performing search:', error);
-      toast({
-        title: "Search Error",
-        description: "Failed to search photos. Please try again.",
-        variant: "destructive"
-      });
-    } finally {
-      setSearchLoading(false);
-    }
-  }, [searchQuery, searchParams]);
 
   const handleImageSelect = async (photo: StockPhoto) => {
     try {
@@ -400,7 +402,7 @@ export const StockPhotoSearch: React.FC<StockPhotoSearchProps> = ({
 
       {/* Content */}
       <div className="flex-1 overflow-hidden">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
+        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'search' | 'trending' | 'curated' | 'recommended')} className="h-full flex flex-col">
           <TabsList className="mx-4 mt-4 grid w-full grid-cols-4">
             <TabsTrigger value="search">Search</TabsTrigger>
             <TabsTrigger value="trending">Trending</TabsTrigger>

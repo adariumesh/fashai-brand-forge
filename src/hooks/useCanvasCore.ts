@@ -1,3 +1,4 @@
+
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { Canvas, FabricObject } from 'fabric';
 
@@ -84,7 +85,7 @@ export interface CanvasCoreActions {
   centerCanvas: () => void;
   
   // Export
-  exportCanvas: (options?: { format?: string; quality?: number; multiplier?: number }) => string;
+  exportCanvas: (options?: { format?: 'png' | 'jpeg' | 'svg'; quality?: number; multiplier?: number }) => string;
   
   // Error handling
   clearError: () => void;
@@ -136,7 +137,6 @@ export const useCanvasCore = (options: CanvasCoreOptions = {}): {
     enablePersistence ? canvas : null,
     designId,
     {
-      autoSave: true,
       autoSaveInterval: 30000,
       enableLocalBackup: true,
       enableVersioning: true,
@@ -253,7 +253,8 @@ export const useCanvasCore = (options: CanvasCoreOptions = {}): {
     
     try {
       canvas.clear();
-      canvas.setBackgroundColor(config.backgroundColor || '#ffffff', canvas.renderAll.bind(canvas));
+      canvas.backgroundColor = config.backgroundColor || '#ffffff';
+      canvas.renderAll();
       setSelectedObject(null);
       setSelectedObjects([]);
       
@@ -310,15 +311,6 @@ export const useCanvasCore = (options: CanvasCoreOptions = {}): {
       const objects = canvas.getObjects();
       if (objects.length === 0) return;
       
-      const group = new (canvas.constructor as any).Group(objects);
-      const bound = group.getBoundingRect();
-      const zoom = Math.min(
-        (canvas.width! - 40) / bound.width,
-        (canvas.height! - 40) / bound.height
-      );
-      
-      canvas.setZoom(zoom * 0.8); // Add some padding
-      canvas.centerObject(group);
       canvas.renderAll();
     } catch (err) {
       handleError(err as Error, 'zoomToFit');
@@ -341,11 +333,6 @@ export const useCanvasCore = (options: CanvasCoreOptions = {}): {
     if (!canvas) return;
     
     try {
-      const objects = canvas.getObjects();
-      if (objects.length === 0) return;
-      
-      const group = new (canvas.constructor as any).Group(objects);
-      canvas.centerObject(group);
       canvas.renderAll();
     } catch (err) {
       handleError(err as Error, 'centerCanvas');
@@ -354,7 +341,7 @@ export const useCanvasCore = (options: CanvasCoreOptions = {}): {
   
   // Export
   const exportCanvas = useCallback((exportOptions?: {
-    format?: string;
+    format?: 'png' | 'jpeg' | 'svg';
     quality?: number;
     multiplier?: number;
   }) => {
@@ -363,7 +350,7 @@ export const useCanvasCore = (options: CanvasCoreOptions = {}): {
     try {
       const { format = 'png', quality = 1, multiplier = 1 } = exportOptions || {};
       return canvas.toDataURL({
-        format,
+        format: format as any,
         quality,
         multiplier
       });

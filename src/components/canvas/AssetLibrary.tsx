@@ -17,7 +17,7 @@ import {
   Folder,
   Image,
   Sparkles,
-  Trending
+  TrendingUp
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -263,7 +263,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
               <Search className="w-3 h-3" />
             </TabsTrigger>
             <TabsTrigger value="popular" className="text-xs">
-              <Trending className="w-3 h-3" />
+              <TrendingUp className="w-3 h-3" />
             </TabsTrigger>
             <TabsTrigger value="collections" className="text-xs">
               <Folder className="w-3 h-3" />
@@ -404,7 +404,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
 
           <TabsContent value="popular">
             <div className="text-center py-8 text-gray-500">
-              <Trending className="w-12 h-12 mx-auto mb-4 opacity-50" />
+              <TrendingUp className="w-12 h-12 mx-auto mb-4 opacity-50" />
               <p>Popular assets coming soon</p>
             </div>
           </TabsContent>

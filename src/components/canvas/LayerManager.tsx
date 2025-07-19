@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Canvas } from 'fabric';
+import { Canvas, FabricObject } from 'fabric';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -48,8 +48,8 @@ export const LayerManager: React.FC<LayerManagerProps> = ({
     const updateLayers = () => {
       const objects = canvas.getObjects();
       const layerInfos: LayerInfo[] = objects.map((obj, index) => ({
-        id: obj.id || `layer-${index}`,
-        name: obj.name || `${obj.type} ${index + 1}`,
+        id: (obj as any).id || `layer-${index}`,
+        name: (obj as any).name || `${obj.type} ${index + 1}`,
         type: obj.type || 'object',
         visible: obj.visible !== false,
         locked: obj.selectable === false,
@@ -72,12 +72,12 @@ export const LayerManager: React.FC<LayerManagerProps> = ({
     ];
 
     events.forEach(event => {
-      canvas.on(event, updateLayers);
+      canvas.on(event as any, updateLayers);
     });
 
     return () => {
       events.forEach(event => {
-        canvas.off(event, updateLayers);
+        canvas.off(event as any, updateLayers);
       });
     };
   }, [canvas]);
@@ -131,9 +131,9 @@ export const LayerManager: React.FC<LayerManagerProps> = ({
     if (!canvas) return;
     
     if (direction === 'up') {
-      canvas.bringForward(layer.object);
+      canvas.bringObjectForward(layer.object);
     } else {
-      canvas.sendBackwards(layer.object);
+      canvas.sendObjectBackwards(layer.object);
     }
     canvas.renderAll();
   };
@@ -146,7 +146,7 @@ export const LayerManager: React.FC<LayerManagerProps> = ({
   const saveLayerName = (layer: LayerInfo) => {
     if (!canvas) return;
     
-    (layer.object as FabricObject).name = editingName;
+    (layer.object as any).name = editingName;
     setEditingLayer(null);
     setEditingName('');
   };
