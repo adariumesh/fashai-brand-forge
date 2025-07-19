@@ -1,781 +1,543 @@
+
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
-import { Canvas } from 'fabric';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Switch } from '@/components/ui/switch';
 import { 
-  Brain, 
   Sparkles, 
   Wand2, 
-  RefreshCw, 
-  Star, 
-  Palette,
-  Eye,
-  Heart,
-  Download,
-  Settings,
-  Lightbulb,
-  Zap,
-  Shuffle,
+  Brain, 
+  Palette, 
+  Target, 
   TrendingUp,
-  ChevronRight,
-  ChevronDown,
-  X,
-  Check,
-  Clock,
-  AlertCircle,
+  Settings,
+  RefreshCw,
+  Download,
+  Eye,
   ThumbsUp,
-  ThumbsDown
+  ThumbsDown,
+  Lightbulb,
+  Zap
 } from 'lucide-react';
-
-interface UserAIPreferences {
-  favorite_styles?: string[];
-  quality_preference?: string;
-  auto_enhance_prompts?: boolean;
-  successful_generations?: number;
-  total_generations?: number;
-}
-
-interface AIGenerationRecord {
-  id: string;
-  prompt: string;
-  service_used: string;
-  created_at: string;
-  feedback_rating?: number;
-  feedback_comment?: string;
-}
-
-interface AIGenerationRequest {
-  action: 'surprise-me' | 'style-variation' | 'enhance-prompt' | 'smart-suggestions';
-  prompt?: string;
-  style?: string;
-  originalDesign?: string;
-  variationType?: string;
-  userPreferences?: UserAIPreferences;
-}
-
-interface AIGenerationResponse {
-  success: boolean;
-  image?: {
-    url: string;
-    width: number;
-    height: number;
-    service: string;
-  };
-  suggestions?: Array<{
-    category: string;
-    prompt: string;
-    enhanced: string;
-  }>;
-  metadata?: {
-    prompt: string;
-    service: string;
-    category: string;
-    action: string;
-  };
-  error?: string;
-}
+import { useToast } from '@/hooks/use-toast';
+import { Canvas } from 'fabric';
 
 interface StyleCategory {
   id: string;
   name: string;
   display_name: string;
-  description: string;
   icon_name: string;
-  preview_image_url?: string;
   base_prompts: string[];
-  style_modifiers: string[];
   popularity_score: number;
+  example_tags: string[];
+}
+
+interface UserAIPreferences {
+  id: string;
+  user_id: string;
+  preferred_styles: string[];
+  complexity_level: 'simple' | 'moderate' | 'complex';
+  color_preferences: string[];
+  avoid_themes: string[];
+  generation_history: any[];
+  learning_data: any;
+}
+
+interface AIGeneration {
+  id: string;
+  user_id: string;
+  original_prompt: string;
+  enhanced_prompt: string;
+  style_applied: string;
+  generation_params: any;
+  result_url: string;
+  quality_score: number;
+  user_rating: number | null;
+  created_at: string;
 }
 
 interface EnhancedMultiModelAIProps {
   canvas: Canvas | null;
-  onAIGenerate: (imageUrl: string, metadata?: AIGenerationResponse['metadata']) => void;
-  currentDesign?: string;
-  isVisible?: boolean;
+  onImageGenerated?: (imageUrl: string, prompt: string) => void;
 }
 
-export const EnhancedMultiModelAI: React.FC<EnhancedMultiModelAIProps> = ({ 
-  canvas, 
-  onAIGenerate, 
-  currentDesign,
-  isVisible = true 
+// Mock data for development
+const mockStyleCategories: StyleCategory[] = [
+  {
+    id: '1',
+    name: 'minimalist',
+    display_name: 'Minimalist',
+    icon_name: 'Circle',
+    base_prompts: ['clean', 'simple', 'modern'],
+    popularity_score: 85,
+    example_tags: ['clean', 'simple', 'modern']
+  },
+  {
+    id: '2', 
+    name: 'vintage',
+    display_name: 'Vintage',
+    icon_name: 'Clock',
+    base_prompts: ['retro', 'classic', 'aged'],
+    popularity_score: 70,
+    example_tags: ['retro', 'classic', 'aged']
+  },
+  {
+    id: '3',
+    name: 'abstract',
+    display_name: 'Abstract',
+    icon_name: 'Shapes',
+    base_prompts: ['artistic', 'creative', 'unique'],
+    popularity_score: 65,
+    example_tags: ['artistic', 'creative', 'unique']
+  }
+];
+
+const mockUserPreferences: UserAIPreferences = {
+  id: '1',
+  user_id: '1',
+  preferred_styles: ['minimalist', 'modern'],
+  complexity_level: 'moderate',
+  color_preferences: ['blue', 'white', 'gray'],
+  avoid_themes: ['dark', 'gothic'],
+  generation_history: [],
+  learning_data: {}
+};
+
+export const EnhancedMultiModelAI: React.FC<EnhancedMultiModelAIProps> = ({
+  canvas,
+  onImageGenerated
 }) => {
-  const { user } = useAuth();
   const { toast } = useToast();
   
-  const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState('surprise-me');
+  // State management
   const [prompt, setPrompt] = useState('');
+  const [enhancedPrompt, setEnhancedPrompt] = useState('');
   const [selectedStyle, setSelectedStyle] = useState('');
-  const [variationType, setVariationType] = useState('color-shift');
-  const [styleCategories, setStyleCategories] = useState<StyleCategory[]>([]);
-  const [userPreferences, setUserPreferences] = useState<UserAIPreferences | null>(null);
-  const [generationHistory, setGenerationHistory] = useState<AIGenerationRecord[]>([]);
-  const [smartSuggestions, setSmartSuggestions] = useState<AIGenerationResponse['suggestions']>([]);
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [complexityLevel, setComplexityLevel] = useState<'simple' | 'moderate' | 'complex'>('moderate');
+  const [isGenerating, setIsGenerating] = useState(false);
   const [generationProgress, setGenerationProgress] = useState(0);
-  const [currentService, setCurrentService] = useState('');
+  const [currentModel, setCurrentModel] = useState('dall-e-3');
+  
+  // Data states with mock data
+  const [styleCategories, setStyleCategories] = useState<StyleCategory[]>(mockStyleCategories);
+  const [userPreferences, setUserPreferences] = useState<UserAIPreferences>(mockUserPreferences);
+  const [recentGenerations, setRecentGenerations] = useState<AIGeneration[]>([]);
+  const [isLearningMode, setIsLearningMode] = useState(true);
+  
+  // Advanced settings
+  const [customParameters, setCustomParameters] = useState({
+    creativity: 0.7,
+    coherence: 0.8,
+    style_strength: 0.6,
+    color_harmony: 0.9
+  });
 
-  // Load style categories and user preferences
+  // Load user data on component mount (using mock data for now)
   useEffect(() => {
-    if (user && isVisible) {
-      loadStyleCategories();
-      loadUserPreferences();
-      loadGenerationHistory();
-    }
-  }, [user, isVisible]);
+    loadUserData();
+    loadStyleCategories();
+    loadRecentGenerations();
+  }, []);
 
-  const loadStyleCategories = async () => {
+  const loadUserData = async () => {
     try {
-      const { data, error } = await supabase
-        .from('ai_style_categories')
-        .select('*')
-        .eq('is_active', true)
-        .order('sort_order', { ascending: true });
-
-      if (error) throw error;
-      setStyleCategories(data || []);
-    } catch (error) {
-      console.error('Error loading style categories:', error);
-    }
-  };
-
-  const loadUserPreferences = async () => {
-    if (!user) return;
-
-    try {
-      const { data, error } = await supabase
-        .from('user_ai_preferences')
-        .select('*')
-        .eq('user_id', user.id)
-        .single();
-
-      if (error && error.code !== 'PGRST116') throw error;
-      setUserPreferences(data);
+      // Mock loading user preferences
+      console.log('Loading user AI preferences...');
+      // Using mock data instead of database query
+      setUserPreferences(mockUserPreferences);
     } catch (error) {
       console.error('Error loading user preferences:', error);
     }
   };
 
-  const loadGenerationHistory = async () => {
-    if (!user) return;
-
+  const loadStyleCategories = async () => {
     try {
-      const { data, error } = await supabase
-        .from('ai_generations')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('status', 'completed')
-        .order('created_at', { ascending: false })
-        .limit(10);
-
-      if (error) throw error;
-      setGenerationHistory(data || []);
+      // Mock loading style categories
+      console.log('Loading style categories...');
+      // Using mock data instead of database query
+      setStyleCategories(mockStyleCategories);
     } catch (error) {
-      console.error('Error loading generation history:', error);
+      console.error('Error loading style categories:', error);
     }
   };
 
-  const generateAI = async (request: AIGenerationRequest) => {
-    if (!user) {
-      toast({
-        title: "Authentication Required",
-        description: "Please sign in to use AI generation features",
-        variant: "destructive"
-      });
-      return;
+  const loadRecentGenerations = async () => {
+    try {
+      // Mock loading recent generations
+      console.log('Loading recent generations...');
+      // Using mock data instead of database query
+      setRecentGenerations([]);
+    } catch (error) {
+      console.error('Error loading recent generations:', error);
     }
+  };
 
-    setLoading(true);
-    setGenerationProgress(0);
+  const enhancePrompt = async () => {
+    if (!prompt.trim()) return;
 
     try {
-      // Simulate progress updates
-      const progressInterval = setInterval(() => {
-        setGenerationProgress(prev => {
-          if (prev >= 90) {
-            clearInterval(progressInterval);
-            return prev;
-          }
-          return prev + Math.random() * 10;
-        });
-      }, 500);
+      setIsGenerating(true);
+      setGenerationProgress(25);
 
-      const response = await fetch('/api/v1/ai-surprise-me', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${user.session?.access_token}`
-        },
-        body: JSON.stringify(request)
-      });
+      // Simulate AI enhancement process
+      const styleContext = selectedStyle ? 
+        styleCategories.find(s => s.name === selectedStyle)?.base_prompts.join(', ') || '' : '';
+      
+      const userStyleContext = userPreferences.preferred_styles.join(', ');
+      const avoidContext = userPreferences.avoid_themes.join(', ');
 
-      clearInterval(progressInterval);
+      let enhanced = prompt;
+      
+      // Add style context
+      if (styleContext) {
+        enhanced = `${enhanced}, ${styleContext} style`;
+      }
+
+      // Add user preferences
+      if (userStyleContext && isLearningMode) {
+        enhanced = `${enhanced}, incorporating ${userStyleContext} elements`;
+      }
+
+      // Add complexity adjustments
+      switch (complexityLevel) {
+        case 'simple':
+          enhanced = `${enhanced}, clean and simple composition`;
+          break;
+        case 'complex':
+          enhanced = `${enhanced}, rich details and intricate composition`;
+          break;
+        default:
+          enhanced = `${enhanced}, balanced composition`;
+      }
+
+      setGenerationProgress(75);
+      
+      // Simulate processing delay
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      setEnhancedPrompt(enhanced);
       setGenerationProgress(100);
-
-      if (!response.ok) {
-        throw new Error(`Generation failed: ${response.status}`);
-      }
-
-      const data: AIGenerationResponse = await response.json();
-
-      if (!data.success) {
-        throw new Error(data.error || 'Generation failed');
-      }
-
-      if (data.image) {
-        setCurrentService(data.image.service);
-        onAIGenerate(data.image.url, data.metadata);
-        
-        toast({
-          title: "AI Generation Complete!",
-          description: `Generated with ${data.image.service}`,
-          duration: 3000
-        });
-
-        // Refresh history
-        loadGenerationHistory();
-      }
-
-      if (data.suggestions) {
-        setSmartSuggestions(data.suggestions);
-      }
+      
+      toast({
+        title: "Prompt Enhanced! ✨",
+        description: "Your prompt has been optimized with AI suggestions.",
+      });
 
     } catch (error) {
-      console.error('AI Generation error:', error);
+      console.error('Prompt enhancement failed:', error);
       toast({
-        title: "Generation Failed",
-        description: error.message || "An unexpected error occurred",
-        variant: "destructive"
+        title: "Enhancement Failed",
+        description: "Could not enhance the prompt. Please try again.",
+        variant: "destructive",
       });
     } finally {
-      setLoading(false);
+      setIsGenerating(false);
+      setTimeout(() => setGenerationProgress(0), 2000);
+    }
+  };
+
+  const generateImage = async () => {
+    const finalPrompt = enhancedPrompt || prompt;
+    if (!finalPrompt.trim()) return;
+
+    try {
+      setIsGenerating(true);
+      setGenerationProgress(0);
+
+      // Simulate generation process
+      const progressSteps = [10, 30, 50, 70, 85, 100];
+      for (const step of progressSteps) {
+        setGenerationProgress(step);
+        await new Promise(resolve => setTimeout(resolve, 800));
+      }
+
+      // Mock successful generation
+      const mockImageUrl = `https://picsum.photos/512/512?random=${Date.now()}`;
+      
+      // Record generation
+      const newGeneration: AIGeneration = {
+        id: Date.now().toString(),
+        user_id: '1',
+        original_prompt: prompt,
+        enhanced_prompt: enhancedPrompt,
+        style_applied: selectedStyle,
+        generation_params: customParameters,
+        result_url: mockImageUrl,
+        quality_score: Math.random() * 100,
+        user_rating: null,
+        created_at: new Date().toISOString()
+      };
+
+      setRecentGenerations(prev => [newGeneration, ...prev.slice(0, 9)]);
+
+      if (onImageGenerated) {
+        onImageGenerated(mockImageUrl, finalPrompt);
+      }
+
+      toast({
+        title: "Image Generated! 🎨",
+        description: "Your AI-generated image is ready.",
+      });
+
+    } catch (error) {
+      console.error('Image generation failed:', error);
+      toast({
+        title: "Generation Failed",
+        description: "Could not generate the image. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGenerating(false);
       setGenerationProgress(0);
     }
   };
 
-  const handleSurpriseMe = async (style?: string) => {
-    await generateAI({
-      action: 'surprise-me',
-      style: style || selectedStyle,
-      userPreferences
-    });
-  };
-
-  const handleStyleVariation = async (type: string) => {
-    if (!currentDesign) {
-      toast({
-        title: "No Design Selected",
-        description: "Please select a design to create variations",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    await generateAI({
-      action: 'style-variation',
-      originalDesign: currentDesign,
-      variationType: type,
-      userPreferences
-    });
-  };
-
-  const handleEnhancePrompt = async () => {
-    if (!prompt.trim()) {
-      toast({
-        title: "Prompt Required",
-        description: "Please enter a prompt to enhance",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    await generateAI({
-      action: 'enhance-prompt',
-      prompt: prompt.trim(),
-      style: selectedStyle,
-      userPreferences
-    });
-  };
-
-  const handleSmartSuggestions = async () => {
-    await generateAI({
-      action: 'smart-suggestions',
-      userPreferences
-    });
-  };
-
-  const updateUserPreferences = async (updates: Partial<UserAIPreferences>) => {
-    if (!user) return;
-
+  const rateGeneration = async (generationId: string, rating: number) => {
     try {
-      const { error } = await supabase
-        .from('user_ai_preferences')
-        .upsert({
-          user_id: user.id,
-          ...updates
-        });
+      setRecentGenerations(prev => 
+        prev.map(gen => 
+          gen.id === generationId 
+            ? { ...gen, user_rating: rating }
+            : gen
+        )
+      );
 
-      if (error) throw error;
+      // In a real implementation, this would update the database
+      console.log('Rating saved:', { generationId, rating });
       
-      setUserPreferences(prev => ({ ...prev, ...updates }));
-    } catch (error) {
-      console.error('Error updating preferences:', error);
-    }
-  };
-
-  const addToFavoriteStyles = (style: string) => {
-    const favoriteStyles = userPreferences?.favorite_styles || [];
-    if (!favoriteStyles.includes(style)) {
-      updateUserPreferences({
-        favorite_styles: [...favoriteStyles, style]
-      });
-    }
-  };
-
-  const provideFeedback = async (generationId: string, rating: number, comment?: string) => {
-    try {
-      const { error } = await supabase
-        .from('ai_generations')
-        .update({
-          feedback_rating: rating,
-          feedback_comment: comment
-        })
-        .eq('id', generationId);
-
-      if (error) throw error;
-
       toast({
-        title: "Feedback Submitted",
-        description: "Thank you for helping us improve!",
-        duration: 2000
+        title: "Rating Saved",
+        description: "Thank you for your feedback!",
       });
-
-      loadGenerationHistory();
     } catch (error) {
-      console.error('Error submitting feedback:', error);
+      console.error('Failed to save rating:', error);
     }
   };
-
-  const getStyleIcon = (iconName: string) => {
-    const icons = {
-      'Minus': <Sparkles className="w-4 h-4" />,
-      'Palette': <Palette className="w-4 h-4" />,
-      'Leaf': <Lightbulb className="w-4 h-4" />,
-      'Building': <TrendingUp className="w-4 h-4" />,
-      'Clock': <Clock className="w-4 h-4" />,
-      'Cpu': <Zap className="w-4 h-4" />
-    };
-    return icons[iconName as keyof typeof icons] || <Star className="w-4 h-4" />;
-  };
-
-  const variationTypes = [
-    { id: 'color-shift', name: 'Color Shift', description: 'Change colors while keeping the design' },
-    { id: 'style-transfer', name: 'Style Transfer', description: 'Apply a different artistic style' },
-    { id: 'composition-adjust', name: 'Composition', description: 'Adjust layout and composition' },
-    { id: 'detail-enhance', name: 'Enhance Details', description: 'Add more details and refinement' },
-    { id: 'mood-change', name: 'Mood Change', description: 'Change the overall mood and feel' },
-    { id: 'texture-variation', name: 'Texture Effects', description: 'Apply different textures and effects' }
-  ];
-
-  if (!isVisible) return null;
 
   return (
-    <Card className="w-full max-w-2xl mx-auto">
+    <Card className="h-full">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Brain className="w-5 h-5 text-purple-600" />
-          AI Creative Assistant
-          <Badge variant="secondary" className="ml-2">
-            {currentService || 'Multi-Service'}
-          </Badge>
+          <Brain className="w-5 h-5" />
+          Enhanced AI Studio
+          {isLearningMode && <Badge variant="secondary">Learning Mode</Badge>}
         </CardTitle>
       </CardHeader>
-
-      <CardContent className="space-y-6">
-        {loading && (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sm text-gray-600">
-              <RefreshCw className="w-4 h-4 animate-spin" />
-              Generating with AI...
-            </div>
-            <Progress value={generationProgress} className="h-2" />
-          </div>
-        )}
-
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="surprise-me">Surprise Me</TabsTrigger>
-            <TabsTrigger value="variations">Variations</TabsTrigger>
-            <TabsTrigger value="enhance">Enhance</TabsTrigger>
-            <TabsTrigger value="smart">Smart</TabsTrigger>
+      <CardContent>
+        <Tabs defaultValue="generate" className="space-y-4">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="generate">Generate</TabsTrigger>
+            <TabsTrigger value="history">History</TabsTrigger>
+            <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>
 
-          {/* Surprise Me Tab */}
-          <TabsContent value="surprise-me" className="space-y-4">
-            <div className="text-center space-y-4">
-              <div className="space-y-2">
-                <h3 className="text-lg font-semibold">Generate Random Design</h3>
-                <p className="text-sm text-gray-600">
-                  Let AI surprise you with a creative design based on your preferences
-                </p>
-              </div>
-
-              {/* Style Selection */}
-              <div className="space-y-3">
-                <Label>Choose a Style Category (Optional)</Label>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                  {styleCategories.map(category => (
-                    <Button
-                      key={category.id}
-                      variant={selectedStyle === category.name ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setSelectedStyle(category.name)}
-                      className="flex items-center gap-2 justify-start"
-                    >
-                      {getStyleIcon(category.icon_name)}
-                      <span className="text-xs">{category.display_name}</span>
-                    </Button>
-                  ))}
-                  <Button
-                    variant={selectedStyle === '' ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setSelectedStyle('')}
-                    className="flex items-center gap-2 justify-start"
-                  >
-                    <Shuffle className="w-4 h-4" />
-                    <span className="text-xs">Random</span>
-                  </Button>
-                </div>
-              </div>
-
-              {/* Quick Style Buttons */}
-              <div className="flex flex-wrap gap-2 justify-center">
-                {userPreferences?.favorite_styles?.slice(0, 3).map((style: string) => (
-                  <Button
-                    key={style}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleSurpriseMe(style)}
-                    disabled={loading}
-                    className="flex items-center gap-1"
-                  >
-                    <Heart className="w-3 h-3" />
-                    {style}
-                  </Button>
-                ))}
-              </div>
-
-              {/* Main Surprise Me Button */}
-              <Button
-                size="lg"
-                onClick={() => handleSurpriseMe()}
-                disabled={loading}
-                className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
-              >
-                <Sparkles className="w-5 h-5 mr-2" />
-                Surprise Me!
-              </Button>
+          <TabsContent value="generate" className="space-y-4">
+            {/* Prompt Input */}
+            <div className="space-y-2">
+              <Label>Your Creative Prompt</Label>
+              <Textarea
+                placeholder="Describe what you want to create..."
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                className="min-h-[80px]"
+              />
             </div>
-          </TabsContent>
 
-          {/* Variations Tab */}
-          <TabsContent value="variations" className="space-y-4">
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <h3 className="text-lg font-semibold">Create Design Variations</h3>
-                <p className="text-sm text-gray-600">
-                  Generate variations of your current design with different styles and effects
-                </p>
-              </div>
-
-              {!currentDesign && (
-                <div className="text-center p-6 bg-gray-50 rounded-lg">
-                  <Eye className="w-12 h-12 mx-auto mb-2 text-gray-400" />
-                  <p className="text-sm text-gray-600">
-                    No design selected. Please select a design to create variations.
-                  </p>
-                </div>
-              )}
-
-              {currentDesign && (
-                <div className="space-y-3">
-                  <Label>Select Variation Type</Label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {variationTypes.map(type => (
-                      <Button
-                        key={type.id}
-                        variant={variationType === type.id ? "default" : "outline"}
-                        onClick={() => setVariationType(type.id)}
-                        className="flex-col items-start p-3 h-auto"
-                      >
-                        <div className="font-medium">{type.name}</div>
-                        <div className="text-xs text-gray-600 mt-1">
-                          {type.description}
-                        </div>
-                      </Button>
-                    ))}
-                  </div>
-
-                  <Button
-                    size="lg"
-                    onClick={() => handleStyleVariation(variationType)}
-                    disabled={loading}
-                    className="w-full"
-                  >
-                    <Wand2 className="w-5 h-5 mr-2" />
-                    Generate Variation
-                  </Button>
-                </div>
-              )}
-            </div>
-          </TabsContent>
-
-          {/* Enhance Tab */}
-          <TabsContent value="enhance" className="space-y-4">
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <h3 className="text-lg font-semibold">Enhance Your Prompt</h3>
-                <p className="text-sm text-gray-600">
-                  Let AI enhance your prompt with creative suggestions and improvements
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                <Label htmlFor="prompt">Your Prompt</Label>
-                <Textarea
-                  id="prompt"
-                  placeholder="Enter your design prompt here..."
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  className="min-h-[100px]"
-                />
-              </div>
-
-              <div className="space-y-3">
-                <Label>Style Enhancement</Label>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                  {styleCategories.slice(0, 6).map(category => (
-                    <Button
-                      key={category.id}
-                      variant={selectedStyle === category.name ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setSelectedStyle(category.name)}
-                      className="flex items-center gap-1 text-xs"
-                    >
-                      {getStyleIcon(category.icon_name)}
-                      {category.display_name}
-                    </Button>
+            {/* Style Selection */}
+            <div className="space-y-2">
+              <Label>Style Category</Label>
+              <Select value={selectedStyle} onValueChange={setSelectedStyle}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose a style..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {styleCategories.map((style) => (
+                    <SelectItem key={style.id} value={style.name}>
+                      <div className="flex items-center gap-2">
+                        <span>{style.display_name}</span>
+                        <Badge variant="outline" className="text-xs">
+                          {style.popularity_score}% popular
+                        </Badge>
+                      </div>
+                    </SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Complexity Level */}
+            <div className="space-y-2">
+              <Label>Complexity Level</Label>
+              <Select value={complexityLevel} onValueChange={(value: any) => setComplexityLevel(value)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="simple">Simple & Clean</SelectItem>
+                  <SelectItem value="moderate">Balanced Detail</SelectItem>
+                  <SelectItem value="complex">Rich & Detailed</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Enhanced Prompt Display */}
+            {enhancedPrompt && (
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4" />
+                  AI-Enhanced Prompt
+                </Label>
+                <div className="bg-blue-50 p-3 rounded-lg border">
+                  <p className="text-sm">{enhancedPrompt}</p>
                 </div>
               </div>
+            )}
 
-              <Button
-                size="lg"
-                onClick={handleEnhancePrompt}
-                disabled={loading || !prompt.trim()}
-                className="w-full"
+            {/* Progress Bar */}
+            {isGenerating && (
+              <div className="space-y-2">
+                <Label>Generation Progress</Label>
+                <Progress value={generationProgress} className="w-full" />
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex gap-2">
+              <Button 
+                onClick={enhancePrompt}
+                disabled={!prompt.trim() || isGenerating}
+                variant="outline"
+                className="flex-1"
               >
-                <Lightbulb className="w-5 h-5 mr-2" />
+                <Wand2 className="w-4 h-4 mr-2" />
                 Enhance Prompt
               </Button>
+              <Button 
+                onClick={generateImage}
+                disabled={!prompt.trim() || isGenerating}
+                className="flex-1"
+              >
+                <Zap className="w-4 h-4 mr-2" />
+                {isGenerating ? 'Generating...' : 'Generate Image'}
+              </Button>
             </div>
           </TabsContent>
 
-          {/* Smart Suggestions Tab */}
-          <TabsContent value="smart" className="space-y-4">
+          <TabsContent value="history" className="space-y-4">
             <div className="space-y-4">
-              <div className="space-y-2">
-                <h3 className="text-lg font-semibold">Smart Suggestions</h3>
-                <p className="text-sm text-gray-600">
-                  Get personalized design suggestions based on your preferences and trends
-                </p>
+              <div className="flex items-center justify-between">
+                <Label>Recent Generations</Label>
+                <Button variant="outline" size="sm" onClick={loadRecentGenerations}>
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                  Refresh
+                </Button>
               </div>
 
-              {smartSuggestions.length === 0 ? (
-                <div className="text-center space-y-4">
-                  <Button
-                    size="lg"
-                    onClick={handleSmartSuggestions}
-                    disabled={loading}
-                    className="w-full"
-                  >
-                    <Brain className="w-5 h-5 mr-2" />
-                    Get Smart Suggestions
-                  </Button>
+              {recentGenerations.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <Lightbulb className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                  <p>No generations yet. Create your first AI image!</p>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {smartSuggestions.map((suggestion, index) => (
-                    <Card key={index} className="p-4">
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            <Badge variant="outline">{suggestion.category}</Badge>
+                  {recentGenerations.map((generation) => (
+                    <Card key={generation.id} className="p-3">
+                      <div className="flex items-start gap-3">
+                        <img 
+                          src={generation.result_url} 
+                          alt="Generated" 
+                          className="w-16 h-16 rounded object-cover"
+                        />
+                        <div className="flex-1 space-y-1">
+                          <p className="text-sm font-medium">{generation.original_prompt}</p>
+                          <p className="text-xs text-gray-500">
+                            Style: {generation.style_applied || 'None'}
+                          </p>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => rateGeneration(generation.id, 1)}
+                              className={generation.user_rating === 1 ? 'text-green-600' : ''}
+                            >
+                              <ThumbsUp className="w-3 h-3" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => rateGeneration(generation.id, -1)}
+                              className={generation.user_rating === -1 ? 'text-red-600' : ''}
+                            >
+                              <ThumbsDown className="w-3 h-3" />
+                            </Button>
                           </div>
-                          <p className="text-sm text-gray-600 mb-2">{suggestion.prompt}</p>
-                          <p className="text-xs text-gray-500">{suggestion.enhanced}</p>
                         </div>
-                        <Button
-                          size="sm"
-                          onClick={() => generateAI({
-                            action: 'enhance-prompt',
-                            prompt: suggestion.enhanced,
-                            style: suggestion.category
-                          })}
-                          disabled={loading}
-                        >
-                          <Zap className="w-4 h-4" />
-                        </Button>
                       </div>
                     </Card>
                   ))}
-                  
-                  <Button
-                    variant="outline"
-                    onClick={handleSmartSuggestions}
-                    disabled={loading}
-                    className="w-full"
-                  >
-                    <RefreshCw className="w-4 h-4 mr-2" />
-                    Get New Suggestions
-                  </Button>
                 </div>
               )}
             </div>
           </TabsContent>
+
+          <TabsContent value="settings" className="space-y-4">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <Label>Learning Mode</Label>
+                <Switch
+                  checked={isLearningMode}
+                  onCheckedChange={setIsLearningMode}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>AI Model</Label>
+                <Select value={currentModel} onValueChange={setCurrentModel}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="dall-e-3">DALL-E 3 (Highest Quality)</SelectItem>
+                    <SelectItem value="dall-e-2">DALL-E 2 (Faster)</SelectItem>
+                    <SelectItem value="stable-diffusion">Stable Diffusion</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-3">
+                <Label>Advanced Parameters</Label>
+                
+                {Object.entries(customParameters).map(([key, value]) => (
+                  <div key={key} className="space-y-1">
+                    <div className="flex justify-between">
+                      <span className="text-sm capitalize">{key.replace('_', ' ')}</span>
+                      <span className="text-xs text-gray-500">{value}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.1"
+                      value={value}
+                      onChange={(e) => setCustomParameters(prev => ({
+                        ...prev,
+                        [key]: parseFloat(e.target.value)
+                      }))}
+                      className="w-full"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </TabsContent>
         </Tabs>
-
-        {/* Advanced Settings */}
-        <div className="border-t pt-4">
-          <Button
-            variant="ghost"
-            onClick={() => setShowAdvanced(!showAdvanced)}
-            className="w-full flex items-center justify-between"
-          >
-            <span className="flex items-center gap-2">
-              <Settings className="w-4 h-4" />
-              Advanced Settings
-            </span>
-            {showAdvanced ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-          </Button>
-
-          {showAdvanced && (
-            <div className="mt-4 p-4 bg-gray-50 rounded-lg space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-sm font-medium">Quality Preference</Label>
-                  <div className="mt-1 grid grid-cols-3 gap-1">
-                    {['fast', 'balanced', 'high_quality'].map(quality => (
-                      <Button
-                        key={quality}
-                        variant={userPreferences?.quality_preference === quality ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => updateUserPreferences({ quality_preference: quality })}
-                        className="text-xs"
-                      >
-                        {quality.replace('_', ' ')}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <Label className="text-sm font-medium">Auto-enhance Prompts</Label>
-                  <div className="mt-1">
-                    <Button
-                      variant={userPreferences?.auto_enhance_prompts ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => updateUserPreferences({ 
-                        auto_enhance_prompts: !userPreferences?.auto_enhance_prompts 
-                      })}
-                      className="text-xs"
-                    >
-                      {userPreferences?.auto_enhance_prompts ? 'Enabled' : 'Disabled'}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <Label className="text-sm font-medium">Favorite Styles</Label>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {userPreferences?.favorite_styles?.map((style: string) => (
-                    <Badge key={style} variant="secondary" className="text-xs">
-                      {style}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Generation History */}
-        {generationHistory.length > 0 && (
-          <div className="border-t pt-4">
-            <h4 className="font-medium mb-3 flex items-center gap-2">
-              <Clock className="w-4 h-4" />
-              Recent Generations
-            </h4>
-            <div className="space-y-2 max-h-32 overflow-y-auto">
-              {generationHistory.slice(0, 3).map((generation, index) => (
-                <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded text-sm">
-                  <div className="flex-1">
-                    <p className="font-medium truncate">{generation.prompt}</p>
-                    <p className="text-xs text-gray-500">
-                      {generation.service_used} • {new Date(generation.created_at).toLocaleDateString()}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    {!generation.feedback_rating && (
-                      <>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => provideFeedback(generation.id, 5)}
-                          className="p-1"
-                        >
-                          <ThumbsUp className="w-3 h-3" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => provideFeedback(generation.id, 1)}
-                          className="p-1"
-                        >
-                          <ThumbsDown className="w-3 h-3" />
-                        </Button>
-                      </>
-                    )}
-                    {generation.feedback_rating && (
-                      <Badge variant="secondary" className="text-xs">
-                        {generation.feedback_rating}★
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Usage Stats */}
-        {userPreferences && (
-          <div className="text-xs text-gray-500 text-center pt-2 border-t">
-            {userPreferences.successful_generations} successful generations • 
-            {userPreferences.total_generations} total attempts
-          </div>
-        )}
       </CardContent>
     </Card>
   );

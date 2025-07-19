@@ -1,31 +1,24 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+
+import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import * as fabric from 'fabric';
-import { Canvas, Path, Line, Rect, Circle, Triangle, PencilBrush, CircleBrush, SprayBrush, PatternBrush, Object as FabricObject, TEvent } from 'fabric';
+import { Canvas, Path, Line, Rect, Circle, Triangle, PencilBrush, FabricObject } from 'fabric';
 import { useToast } from '@/hooks/use-toast';
 import { 
   PenTool,
   Brush,
-  Eraser,
   Palette,
   Undo,
   Redo,
   Trash2,
   Download,
-  Settings,
-  Eye,
-  EyeOff,
-  Move,
   Hand,
   CircleDot,
   Square,
   Triangle as TriangleIcon,
   Minus,
-  Plus,
-  Layers,
   MousePointer
 } from 'lucide-react';
 
@@ -34,103 +27,52 @@ interface DrawingToolProps {
   onPathCreate?: (path: Path) => void;
 }
 
-type DrawingMode = 'free' | 'line' | 'arrow' | 'rectangle' | 'circle' | 'triangle';
-type BrushType = 'pencil' | 'circle' | 'spray' | 'pattern' | 'texture';
-
-interface DrawingState {
-  isDrawing: boolean;
-  startPoint: { x: number; y: number } | null;
-  currentPath: Path | null;
-  pathData: string;
-  strokeHistory: string[];
-}
+type DrawingMode = 'free' | 'line' | 'rectangle' | 'circle' | 'triangle';
 
 export const DrawingTool: React.FC<DrawingToolProps> = ({
   canvas,
   onPathCreate
 }) => {
   const { toast } = useToast();
-  const drawingStateRef = useRef<DrawingState>({
-    isDrawing: false,
-    startPoint: null,
-    currentPath: null,
-    pathData: '',
-    strokeHistory: []
-  });
 
   // Drawing settings
   const [drawingMode, setDrawingMode] = useState<DrawingMode>('free');
-  const [brushType, setBrushType] = useState<BrushType>('pencil');
   const [brushSize, setBrushSize] = useState(5);
   const [brushColor, setBrushColor] = useState('#000000');
   const [brushOpacity, setBrushOpacity] = useState(1);
-  const [smoothing, setSmoothing] = useState(0.7);
-  const [pressureSensitive, setPressureSensitive] = useState(false);
-  
-  // Eraser settings
-  const [eraserSize, setEraserSize] = useState(10);
-  const [eraserMode, setEraserMode] = useState<'path' | 'object'>('path');
   
   // Drawing state
   const [isDrawingActive, setIsDrawingActive] = useState(false);
-  const [showBrushPreview, setShowBrushPreview] = useState(true);
   const [pathCount, setPathCount] = useState(0);
   const [undoStack, setUndoStack] = useState<string[]>([]);
   const [redoStack, setRedoStack] = useState<string[]>([]);
+  
+  // Drawing state for shapes
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [startPoint, setStartPoint] = useState<{ x: number; y: number } | null>(null);
 
+  // Setup brush when canvas or settings change
   useEffect(() => {
     if (!canvas) return;
 
-    // Set up drawing mode
-    canvas.isDrawingMode = drawingMode === 'free';
+    canvas.isDrawingMode = drawingMode === 'free' && isDrawingActive;
     
     if (canvas.freeDrawingBrush) {
       canvas.freeDrawingBrush.width = brushSize;
       canvas.freeDrawingBrush.color = brushColor;
-      canvas.freeDrawingBrush.opacity = brushOpacity;
+      // Note: opacity property may not exist on all brush types in v6
+      if ('opacity' in canvas.freeDrawingBrush) {
+        (canvas.freeDrawingBrush as any).opacity = brushOpacity;
+      }
     }
+  }, [canvas, drawingMode, brushSize, brushColor, brushOpacity, isDrawingActive]);
 
-    // Set up brush based on type
-    setupBrushType();
+  // Handle path creation
+  useEffect(() => {
+    if (!canvas) return;
 
-    const handleMouseDown = (e: TEvent) => {
-      if (!isDrawingActive || drawingMode === 'free') return;
-      
-      const pointer = canvas.getPointer(e.e);
-      drawingStateRef.current.isDrawing = true;
-      drawingStateRef.current.startPoint = { x: pointer.x, y: pointer.y };
-      
-      if (drawingMode === 'line' || drawingMode === 'arrow') {
-        startLineDrawing(pointer);
-      } else {
-        startShapeDrawing(pointer);
-      }
-    };
-
-    const handleMouseMove = (e: TEvent) => {
-      if (!isDrawingActive || !drawingStateRef.current.isDrawing || drawingMode === 'free') return;
-      
-      const pointer = canvas.getPointer(e.e);
-      
-      if (drawingMode === 'line' || drawingMode === 'arrow') {
-        updateLineDrawing(pointer);
-      } else {
-        updateShapeDrawing(pointer);
-      }
-    };
-
-    const handleMouseUp = (e: TEvent) => {
-      if (!isDrawingActive || !drawingStateRef.current.isDrawing || drawingMode === 'free') return;
-      
-      const pointer = canvas.getPointer(e.e);
-      finishDrawing(pointer);
-      drawingStateRef.current.isDrawing = false;
-      drawingStateRef.current.startPoint = null;
-    };
-
-    const handlePathCreated = (e: TEvent) => {
-      if (drawingMode === 'free') {
-        const path = e.path;
+    const handlePathCreated = (e: any) => {
+      if (drawingMode === 'free' && e.path) {
         setPathCount(prev => prev + 1);
         
         // Add to undo stack
@@ -138,165 +80,74 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
         setRedoStack([]);
         
         if (onPathCreate) {
-          onPathCreate(path);
+          onPathCreate(e.path);
         }
       }
     };
 
-    canvas.on('mouse:down', handleMouseDown);
-    canvas.on('mouse:move', handleMouseMove);
-    canvas.on('mouse:up', handleMouseUp);
     canvas.on('path:created', handlePathCreated);
 
     return () => {
-      canvas.off('mouse:down', handleMouseDown);
-      canvas.off('mouse:move', handleMouseMove);
-      canvas.off('mouse:up', handleMouseUp);
       canvas.off('path:created', handlePathCreated);
     };
-  }, [canvas, drawingMode, brushSize, brushColor, brushOpacity, isDrawingActive, onPathCreate, setupBrushType, startLineDrawing, updateLineDrawing, updateShapeDrawing, finishDrawing]);
+  }, [canvas, drawingMode, onPathCreate]);
 
-  const setupBrushType = () => {
+  // Handle mouse events for shape drawing
+  useEffect(() => {
+    if (!canvas || drawingMode === 'free') return;
+
+    const handleMouseDown = (e: any) => {
+      if (!isDrawingActive) return;
+      
+      const pointer = canvas.getPointer(e.e);
+      setIsDrawing(true);
+      setStartPoint({ x: pointer.x, y: pointer.y });
+    };
+
+    const handleMouseUp = (e: any) => {
+      if (!isDrawingActive || !isDrawing || !startPoint) return;
+      
+      const pointer = canvas.getPointer(e.e);
+      createShape(startPoint, pointer);
+      setIsDrawing(false);
+      setStartPoint(null);
+    };
+
+    canvas.on('mouse:down', handleMouseDown);
+    canvas.on('mouse:up', handleMouseUp);
+
+    return () => {
+      canvas.off('mouse:down', handleMouseDown);
+      canvas.off('mouse:up', handleMouseUp);
+    };
+  }, [canvas, drawingMode, isDrawingActive, isDrawing, startPoint, brushColor, brushSize, brushOpacity]);
+
+  const createShape = (start: { x: number; y: number }, end: { x: number; y: number }) => {
     if (!canvas) return;
 
-    switch (brushType) {
-      case 'pencil':
-        canvas.freeDrawingBrush = new PencilBrush(canvas);
-        break;
-      case 'circle':
-        canvas.freeDrawingBrush = new CircleBrush(canvas);
-        break;
-      case 'spray':
-        canvas.freeDrawingBrush = new SprayBrush(canvas);
-        if (canvas.freeDrawingBrush) {
-          (canvas.freeDrawingBrush as SprayBrush).width = brushSize * 2;
-          (canvas.freeDrawingBrush as SprayBrush).density = 20;
-        }
-        break;
-      case 'pattern': {
-        // Custom pattern brush
-        const patternBrush = new PatternBrush(canvas);
-        const patternCanvas = document.createElement('canvas');
-        patternCanvas.width = patternCanvas.height = 10;
-        const patternCtx = patternCanvas.getContext('2d')!;
-        patternCtx.fillStyle = brushColor;
-        patternCtx.fillRect(0, 0, 5, 5);
-        patternCtx.fillRect(5, 5, 5, 5);
-        patternBrush.source = patternCanvas;
-        canvas.freeDrawingBrush = patternBrush;
-        break;
-      }
-      default:
-        canvas.freeDrawingBrush = new PencilBrush(canvas);
-    }
-
-    if (canvas.freeDrawingBrush) {
-      canvas.freeDrawingBrush.width = brushSize;
-      canvas.freeDrawingBrush.color = brushColor;
-      canvas.freeDrawingBrush.opacity = brushOpacity;
-    }
-  };
-
-  const startLineDrawing = (pointer: { x: number; y: number }) => {
-    if (!canvas || !drawingStateRef.current.startPoint) return;
-
-    const line = new Line([
-      drawingStateRef.current.startPoint.x,
-      drawingStateRef.current.startPoint.y,
-      pointer.x,
-      pointer.y
-    ], {
-      stroke: brushColor,
-      strokeWidth: brushSize,
-      opacity: brushOpacity,
-      selectable: false,
-      strokeLineCap: 'round'
-    });
-
-    (line as FabricObject).set('isDrawingPreview', true);
-    drawingStateRef.current.currentPath = line;
-    canvas.add(line);
-    canvas.renderAll();
-  };
-
-  const updateLineDrawing = (pointer: { x: number; y: number }) => {
-    if (!canvas || !drawingStateRef.current.currentPath || !drawingStateRef.current.startPoint) return;
-
-    canvas.remove(drawingStateRef.current.currentPath);
-    
-    let line;
-    if (drawingMode === 'arrow') {
-      // Create arrow by combining line with arrowhead
-      const angle = Math.atan2(
-        pointer.y - drawingStateRef.current.startPoint.y,
-        pointer.x - drawingStateRef.current.startPoint.x
-      );
-      
-      const arrowLength = 15;
-      const arrowAngle = Math.PI / 6;
-      
-      const x1 = pointer.x - arrowLength * Math.cos(angle - arrowAngle);
-      const y1 = pointer.y - arrowLength * Math.sin(angle - arrowAngle);
-      const x2 = pointer.x - arrowLength * Math.cos(angle + arrowAngle);
-      const y2 = pointer.y - arrowLength * Math.sin(angle + arrowAngle);
-      
-      const pathData = `M ${drawingStateRef.current.startPoint.x} ${drawingStateRef.current.startPoint.y} L ${pointer.x} ${pointer.y} M ${x1} ${y1} L ${pointer.x} ${pointer.y} L ${x2} ${y2}`;
-      
-      line = new Path(pathData, {
-        stroke: brushColor,
-        strokeWidth: brushSize,
-        opacity: brushOpacity,
-        selectable: false,
-        fill: '',
-        strokeLineCap: 'round',
-        strokeLineJoin: 'round'
-      });
-    } else {
-      line = new Line([
-        drawingStateRef.current.startPoint.x,
-        drawingStateRef.current.startPoint.y,
-        pointer.x,
-        pointer.y
-      ], {
-        stroke: brushColor,
-        strokeWidth: brushSize,
-        opacity: brushOpacity,
-        selectable: false,
-        strokeLineCap: 'round'
-      });
-    }
-
-    (line as FabricObject).set('isDrawingPreview', true);
-    drawingStateRef.current.currentPath = line;
-    canvas.add(line);
-    canvas.renderAll();
-  };
-
-  const startShapeDrawing = (pointer: { x: number; y: number }) => {
-    // Implementation for shape drawing start
-  };
-
-  const updateShapeDrawing = (pointer: { x: number; y: number }) => {
-    if (!canvas || !drawingStateRef.current.currentPath || !drawingStateRef.current.startPoint) return;
-
-    canvas.remove(drawingStateRef.current.currentPath);
-    
-    const width = Math.abs(pointer.x - drawingStateRef.current.startPoint.x);
-    const height = Math.abs(pointer.y - drawingStateRef.current.startPoint.y);
-    const left = Math.min(drawingStateRef.current.startPoint.x, pointer.x);
-    const top = Math.min(drawingStateRef.current.startPoint.y, pointer.y);
+    const width = Math.abs(end.x - start.x);
+    const height = Math.abs(end.y - start.y);
+    const left = Math.min(start.x, end.x);
+    const top = Math.min(start.y, end.y);
 
     let shape: FabricObject;
 
     switch (drawingMode) {
+      case 'line':
+        shape = new Line([start.x, start.y, end.x, end.y], {
+          stroke: brushColor,
+          strokeWidth: brushSize,
+          opacity: brushOpacity,
+          strokeLineCap: 'round'
+        });
+        break;
       case 'rectangle':
         shape = new Rect({
           left, top, width, height,
           stroke: brushColor,
           strokeWidth: brushSize,
           fill: 'transparent',
-          opacity: brushOpacity,
-          selectable: false
+          opacity: brushOpacity
         });
         break;
       case 'circle':
@@ -309,7 +160,6 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
           strokeWidth: brushSize,
           fill: 'transparent',
           opacity: brushOpacity,
-          selectable: false,
           originX: 'center',
           originY: 'center'
         });
@@ -320,32 +170,15 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
           stroke: brushColor,
           strokeWidth: brushSize,
           fill: 'transparent',
-          opacity: brushOpacity,
-          selectable: false
+          opacity: brushOpacity
         });
         break;
       default:
         return;
     }
 
-    (shape as any).isDrawingPreview = true;
-    drawingStateRef.current.currentPath = shape;
     canvas.add(shape);
-    canvas.renderAll();
-  };
-
-  const finishDrawing = (pointer: { x: number; y: number }) => {
-    if (!canvas || !drawingStateRef.current.currentPath) return;
-
-    // Remove preview
-    canvas.remove(drawingStateRef.current.currentPath);
-    
-    // Create final object
-    (drawingStateRef.current.currentPath as any).selectable = true;
-    delete (drawingStateRef.current.currentPath as any).isDrawingPreview;
-    
-    canvas.add(drawingStateRef.current.currentPath);
-    canvas.setActiveObject(drawingStateRef.current.currentPath);
+    canvas.setActiveObject(shape);
     canvas.renderAll();
 
     // Add to undo stack
@@ -353,15 +186,9 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
     setRedoStack([]);
     setPathCount(prev => prev + 1);
 
-    if (onPathCreate && drawingStateRef.current.currentPath instanceof Path) {
-      onPathCreate(drawingStateRef.current.currentPath);
-    }
-
-    drawingStateRef.current.currentPath = null;
-
     toast({
-      title: "Drawing Complete",
-      description: `${drawingMode} has been created`,
+      title: "Shape Created",
+      description: `${drawingMode} has been added to canvas`,
       duration: 2000
     });
   };
@@ -496,15 +323,6 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
               <span className="text-xs">Line</span>
             </Button>
             <Button
-              variant={drawingMode === 'arrow' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setDrawingMode('arrow')}
-              className="flex flex-col items-center gap-1 h-12"
-            >
-              <Move className="w-4 h-4" />
-              <span className="text-xs">Arrow</span>
-            </Button>
-            <Button
               variant={drawingMode === 'rectangle' ? 'default' : 'outline'}
               size="sm"
               onClick={() => setDrawingMode('rectangle')}
@@ -533,24 +351,6 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
             </Button>
           </div>
         </div>
-
-        {/* Brush Settings */}
-        {drawingMode === 'free' && (
-          <div>
-            <label className="text-sm font-medium text-gray-700 mb-2 block">Brush Type</label>
-            <Select value={brushType} onValueChange={(value: BrushType) => setBrushType(value)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="pencil">Pencil</SelectItem>
-                <SelectItem value="circle">Circle</SelectItem>
-                <SelectItem value="spray">Spray</SelectItem>
-                <SelectItem value="pattern">Pattern</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        )}
 
         {/* Brush Size */}
         <div>
@@ -601,29 +401,11 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
           />
         </div>
 
-        {/* Smoothing (for free drawing) */}
-        {drawingMode === 'free' && (
-          <div>
-            <label className="text-sm font-medium text-gray-700 mb-2 block">
-              Smoothing: {Math.round(smoothing * 100)}%
-            </label>
-            <Slider
-              value={[smoothing]}
-              onValueChange={(value) => setSmoothing(value[0])}
-              max={1}
-              min={0}
-              step={0.05}
-              className="w-full"
-            />
-          </div>
-        )}
-
         {/* Drawing Info */}
         <div className="bg-gray-50 p-3 rounded-lg">
           <div className="text-sm text-gray-600">
-            <div>Paths: {pathCount}</div>
+            <div>Objects: {pathCount}</div>
             <div>Mode: {drawingMode}</div>
-            {drawingMode === 'free' && <div>Brush: {brushType}</div>}
           </div>
         </div>
 
@@ -665,20 +447,6 @@ export const DrawingTool: React.FC<DrawingToolProps> = ({
             <Download className="w-4 h-4 mr-1" />
             Export
           </Button>
-        </div>
-
-        {/* Settings */}
-        <div className="border-t pt-4">
-          <div className="flex items-center justify-between">
-            <label className="text-sm font-medium text-gray-700">Show Preview</label>
-            <Button
-              variant={showBrushPreview ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setShowBrushPreview(!showBrushPreview)}
-            >
-              {showBrushPreview ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-            </Button>
-          </div>
         </div>
       </CardContent>
     </Card>

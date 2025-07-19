@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Canvas, Line, Group, Object as FabricObject } from 'fabric';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -47,7 +48,7 @@ export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
   const alignLeft = () => {
     if (!canvas || selectedObjects.length < 2) return;
     
-    const leftmost = Math.min(...selectedObjects.map(obj => obj.left));
+    const leftmost = Math.min(...selectedObjects.map(obj => obj.left || 0));
     selectedObjects.forEach(obj => {
       obj.set('left', leftmost);
     });
@@ -60,7 +61,7 @@ export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
     const bounds = getBounds(selectedObjects);
     const centerX = bounds.left + bounds.width / 2;
     selectedObjects.forEach(obj => {
-      obj.set('left', centerX - obj.width / 2);
+      obj.set('left', centerX - (obj.width || 0) / 2);
     });
     canvas.renderAll();
   };
@@ -68,9 +69,9 @@ export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
   const alignRight = () => {
     if (!canvas || selectedObjects.length < 2) return;
     
-    const rightmost = Math.max(...selectedObjects.map(obj => obj.left + obj.width));
+    const rightmost = Math.max(...selectedObjects.map(obj => (obj.left || 0) + (obj.width || 0)));
     selectedObjects.forEach(obj => {
-      obj.set('left', rightmost - obj.width);
+      obj.set('left', rightmost - (obj.width || 0));
     });
     canvas.renderAll();
   };
@@ -78,7 +79,7 @@ export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
   const alignTop = () => {
     if (!canvas || selectedObjects.length < 2) return;
     
-    const topmost = Math.min(...selectedObjects.map(obj => obj.top));
+    const topmost = Math.min(...selectedObjects.map(obj => obj.top || 0));
     selectedObjects.forEach(obj => {
       obj.set('top', topmost);
     });
@@ -91,7 +92,7 @@ export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
     const bounds = getBounds(selectedObjects);
     const centerY = bounds.top + bounds.height / 2;
     selectedObjects.forEach(obj => {
-      obj.set('top', centerY - obj.height / 2);
+      obj.set('top', centerY - (obj.height || 0) / 2);
     });
     canvas.renderAll();
   };
@@ -99,9 +100,9 @@ export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
   const alignBottom = () => {
     if (!canvas || selectedObjects.length < 2) return;
     
-    const bottommost = Math.max(...selectedObjects.map(obj => obj.top + obj.height));
+    const bottommost = Math.max(...selectedObjects.map(obj => (obj.top || 0) + (obj.height || 0)));
     selectedObjects.forEach(obj => {
-      obj.set('top', bottommost - obj.height);
+      obj.set('top', bottommost - (obj.height || 0));
     });
     canvas.renderAll();
   };
@@ -109,13 +110,13 @@ export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
   const distributeHorizontally = () => {
     if (!canvas || selectedObjects.length < 3) return;
     
-    const sortedObjects = [...selectedObjects].sort((a, b) => a.left - b.left);
-    const totalWidth = sortedObjects[sortedObjects.length - 1].left - sortedObjects[0].left;
+    const sortedObjects = [...selectedObjects].sort((a, b) => (a.left || 0) - (b.left || 0));
+    const totalWidth = (sortedObjects[sortedObjects.length - 1].left || 0) - (sortedObjects[0].left || 0);
     const spacing = totalWidth / (sortedObjects.length - 1);
     
     sortedObjects.forEach((obj, index) => {
       if (index > 0 && index < sortedObjects.length - 1) {
-        obj.set('left', sortedObjects[0].left + spacing * index);
+        obj.set('left', (sortedObjects[0].left || 0) + spacing * index);
       }
     });
     canvas.renderAll();
@@ -124,13 +125,13 @@ export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
   const distributeVertically = () => {
     if (!canvas || selectedObjects.length < 3) return;
     
-    const sortedObjects = [...selectedObjects].sort((a, b) => a.top - b.top);
-    const totalHeight = sortedObjects[sortedObjects.length - 1].top - sortedObjects[0].top;
+    const sortedObjects = [...selectedObjects].sort((a, b) => (a.top || 0) - (b.top || 0));
+    const totalHeight = (sortedObjects[sortedObjects.length - 1].top || 0) - (sortedObjects[0].top || 0);
     const spacing = totalHeight / (sortedObjects.length - 1);
     
     sortedObjects.forEach((obj, index) => {
       if (index > 0 && index < sortedObjects.length - 1) {
-        obj.set('top', sortedObjects[0].top + spacing * index);
+        obj.set('top', (sortedObjects[0].top || 0) + spacing * index);
       }
     });
     canvas.renderAll();
@@ -155,8 +156,8 @@ export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
 
   const getBounds = (objects: FabricObject[]) => {
     const positions = objects.map(obj => ({
-      left: obj.left,
-      top: obj.top,
+      left: obj.left || 0,
+      top: obj.top || 0,
       right: (obj.left || 0) + (obj.width || 0),
       bottom: (obj.top || 0) + (obj.height || 0)
     }));
@@ -180,7 +181,8 @@ export const AlignmentTools: React.FC<AlignmentToolsProps> = ({
       // Add grid to canvas
       const grid = createGrid(canvas.width!, canvas.height!, gridSize[0]);
       canvas.add(grid);
-      canvas.sendToBack(grid);
+      // Use sendObjectToBack instead of sendToBack
+      canvas.sendObjectToBack(grid);
     } else {
       // Remove grid from canvas
       const objects = canvas.getObjects();

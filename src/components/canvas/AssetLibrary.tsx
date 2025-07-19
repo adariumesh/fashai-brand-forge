@@ -1,158 +1,138 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useDebouncedCallback } from 'use-debounce';
-import { Card, CardContent } from '@/components/ui/card';
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/hooks/useAuth';
-import { assetLibraryService, AssetItem, AssetCollection, AssetSearchParams } from '@/services/assetLibraryService';
+import { Canvas, FabricImage } from 'fabric';
 import { 
   Search, 
   Upload, 
-  Image, 
-  Download, 
+  Star, 
   Heart, 
-  Grid, 
-  List, 
-  Filter, 
-  Star,
-  FolderOpen,
-  Plus,
-  Loader2,
-  Tag,
-  Palette,
-  Shapes,
-  FileImage,
-  Move3D,
-  Eye,
-  MoreVertical,
-  Trash2,
-  Edit,
-  Copy,
-  Share2
+  Download,
+  Filter,
+  Grid3x3,
+  List,
+  Folder,
+  Image,
+  Sparkles,
+  Trending
 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
-interface AssetLibraryProps {
-  onAssetSelect: (assetData: {
-    url: string;
-    type: string;
-    dimensions: { width: number; height: number };
-    metadata: AssetItem['metadata'];
-  }) => void;
-  onClose?: () => void;
-  canvasColors?: string[];
-  canvasStyle?: string;
-  usedAssets?: string[];
+interface Asset {
+  id: string;
+  name: string;
+  url: string;
+  thumbnail_url?: string;
+  type: 'image' | 'svg' | 'icon' | 'template';
+  category: string;
+  tags: string[];
+  is_public: boolean;
+  usage_count: number;
+  size?: number;
+  dimensions?: { width: number; height: number };
 }
 
+interface AssetLibraryProps {
+  canvas: Canvas | null;
+  onAssetAdd?: (asset: Asset) => void;
+}
+
+type TabValue = "search" | "popular" | "collections" | "uploads" | "recommended";
+
 export const AssetLibrary: React.FC<AssetLibraryProps> = ({
-  onAssetSelect,
-  onClose,
-  canvasColors = [],
-  canvasStyle,
-  usedAssets = []
+  canvas,
+  onAssetAdd
 }) => {
-  const { user } = useAuth();
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // State management
+  
   const [searchQuery, setSearchQuery] = useState('');
-  const [assets, setAssets] = useState<AssetItem[]>([]);
-  const [featuredCollections, setFeaturedCollections] = useState<AssetCollection[]>([]);
-  const [popularAssets, setPopularAssets] = useState<AssetItem[]>([]);
-  const [userAssets, setUserAssets] = useState<AssetItem[]>([]);
-  const [recommendedAssets, setRecommendedAssets] = useState<AssetItem[]>([]);
-  const [categories, setCategories] = useState<{ category: string; count: number }[]>([]);
-  
-  const [loading, setLoading] = useState(false);
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [uploadLoading, setUploadLoading] = useState(false);
-  
-  const [activeTab, setActiveTab] = useState<'search' | 'popular' | 'collections' | 'uploads' | 'recommended'>('popular');
+  const [selectedCategory, setSelectedCategory] = useState('all');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedType, setSelectedType] = useState<AssetItem['type'] | 'all'>('all');
-  const [sortBy, setSortBy] = useState<'popular' | 'recent' | 'name'>('popular');
-  const [showFilters, setShowFilters] = useState(false);
-  
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [downloadingIds, setDownloadingIds] = useState<Set<string>>(new Set());
-  const [selectedAssets, setSelectedAssets] = useState<Set<string>>(new Set());
+  const [activeTab, setActiveTab] = useState<TabValue>("search");
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [favoriteAssets, setFavoriteAssets] = useState<string[]>([]);
 
-  // Use proper debouncing hook instead of manual setTimeout
-
-  // Load initial data
-  useEffect(() => {
-    loadInitialData();
-  }, []);
-
-  // Debounced search with proper hook
-  const debouncedSearch = useDebouncedCallback(
-    () => {
-      if (searchQuery.trim() || selectedCategory !== 'all' || selectedType !== 'all') {
-        performSearch();
-      } else {
-        setAssets([]);
-        setCurrentPage(1);
-        setTotalPages(1);
-      }
+  // Mock asset data for development
+  const mockAssets: Asset[] = [
+    {
+      id: '1',
+      name: 'Abstract Shape',
+      url: 'https://picsum.photos/200/200?random=1',
+      type: 'image',
+      category: 'shapes',
+      tags: ['abstract', 'geometric', 'modern'],
+      is_public: true,
+      usage_count: 25
     },
-    500
-  );
+    {
+      id: '2', 
+      name: 'Vintage Logo',
+      url: 'https://picsum.photos/200/200?random=2',
+      type: 'svg',
+      category: 'logos',
+      tags: ['vintage', 'retro', 'classic'],
+      is_public: true,
+      usage_count: 15
+    },
+    {
+      id: '3',
+      name: 'Minimalist Icon',
+      url: 'https://picsum.photos/200/200?random=3', 
+      type: 'icon',
+      category: 'icons',
+      tags: ['minimalist', 'clean', 'simple'],
+      is_public: true,
+      usage_count: 30
+    }
+  ];
 
-  // Trigger debounced search when parameters change
   useEffect(() => {
-    debouncedSearch();
-  }, [searchQuery, selectedCategory, selectedType, sortBy, debouncedSearch]);
+    loadAssets();
+  }, [activeTab, searchQuery, selectedCategory]);
 
-  const loadInitialData = async () => {
+  const loadAssets = async () => {
+    setLoading(true);
     try {
-      setLoading(true);
-
-      const [
-        collectionsResult,
-        popularResult,
-        categoriesResult,
-        userAssetsResult,
-        recommendedResult
-      ] = await Promise.allSettled([
-        assetLibraryService.getFeaturedCollections(),
-        assetLibraryService.getPopularAssets(30),
-        assetLibraryService.getCategories(),
-        user ? assetLibraryService.getUserAssets() : Promise.resolve([]),
-        assetLibraryService.getAssetRecommendations(canvasColors, canvasStyle, usedAssets)
-      ]);
-
-      if (collectionsResult.status === 'fulfilled') {
-        setFeaturedCollections(collectionsResult.value);
+      // Mock loading delay
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      let filteredAssets = mockAssets;
+      
+      // Filter by search query
+      if (searchQuery) {
+        filteredAssets = filteredAssets.filter(asset =>
+          asset.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          asset.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
+        );
       }
-
-      if (popularResult.status === 'fulfilled') {
-        setPopularAssets(popularResult.value);
+      
+      // Filter by category
+      if (selectedCategory !== 'all') {
+        filteredAssets = filteredAssets.filter(asset => asset.category === selectedCategory);
       }
-
-      if (categoriesResult.status === 'fulfilled') {
-        setCategories(categoriesResult.value);
+      
+      // Sort based on tab
+      switch (activeTab) {
+        case 'popular':
+          filteredAssets.sort((a, b) => b.usage_count - a.usage_count);
+          break;
+        case 'recommended':
+          filteredAssets.sort(() => Math.random() - 0.5); // Random for demo
+          break;
+        default:
+          break;
       }
-
-      if (userAssetsResult.status === 'fulfilled') {
-        setUserAssets(userAssetsResult.value);
-      }
-
-      if (recommendedResult.status === 'fulfilled') {
-        setRecommendedAssets(recommendedResult.value);
-      }
-
+      
+      setAssets(filteredAssets);
     } catch (error) {
-      console.error('Error loading initial data:', error);
+      console.error('Failed to load assets:', error);
       toast({
-        title: "Loading Error",
-        description: "Failed to load asset library. Please try again.",
+        title: "Loading Failed",
+        description: "Could not load assets. Please try again.",
         variant: "destructive"
       });
     } finally {
@@ -160,389 +140,114 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
     }
   };
 
-  const performSearch = async (page = 1) => {
-    try {
-      setSearchLoading(true);
-      
-      const params: AssetSearchParams = {
-        query: searchQuery || undefined,
-        category: selectedCategory !== 'all' ? selectedCategory : undefined,
-        type: selectedType !== 'all' ? selectedType : undefined,
-        sort_by: sortBy,
-        page,
-        per_page: 30
-      };
-
-      const results = await assetLibraryService.searchAssets(params);
-      
-      if (page === 1) {
-        setAssets(results.assets);
-      } else {
-        setAssets(prev => [...prev, ...results.assets]);
-      }
-      
-      setCurrentPage(page);
-      setTotalPages(results.total_pages);
-      setActiveTab('search');
-
-    } catch (error) {
-      console.error('Error performing search:', error);
-      toast({
-        title: "Search Error",
-        description: "Failed to search assets. Please try again.",
-        variant: "destructive"
-      });
-    } finally {
-      setSearchLoading(false);
-    }
-  };
-
-  const handleAssetSelect = async (asset: AssetItem) => {
-    try {
-      setDownloadingIds(prev => new Set(prev).add(asset.id));
-      
-      const assetData = await assetLibraryService.downloadAsset(asset.id);
-      onAssetSelect(assetData);
-      
-      toast({
-        title: "Asset Added",
-        description: `Added "${asset.name}" to canvas`,
-        duration: 3000
-      });
-
-    } catch (error) {
-      console.error('Error selecting asset:', error);
-      toast({
-        title: "Error",
-        description: "Failed to add asset to canvas. Please try again.",
-        variant: "destructive"
-      });
-    } finally {
-      setDownloadingIds(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(asset.id);
-        return newSet;
-      });
-    }
-  };
-
-  const handleFileUpload = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
+  const handleAssetClick = async (asset: Asset) => {
+    if (!canvas) return;
 
     try {
-      setUploadLoading(true);
-
-      // Security validation
-      const { FileUploadSecurity, useSecureFileUpload } = await import('@/utils/fileUploadSecurity');
-      const { validateAndUpload } = useSecureFileUpload();
-
-      const fileArray = Array.from(files);
-      const validationResult = await validateAndUpload(fileArray, 'images', user?.id);
-
-      if (!validationResult.success) {
-        const errors = validationResult.errors || [];
-        toast({
-          title: "Upload Failed",
-          description: errors[0]?.message || "File validation failed",
-          variant: "destructive"
-        });
-        return;
-      }
-
-      const secureFiles = validationResult.files || [];
-
-      for (const secureFile of secureFiles) {
-        const metadata = {
-          name: secureFile.sanitizedName.replace(/\.[^/.]+$/, ""),
-          category: 'uploaded',
-          tags: ['user-upload'],
-          type: 'uploaded' as const,
-          is_public: false,
-          original_name: secureFile.originalName,
-          file_hash: secureFile.hash,
-          file_size: secureFile.size
-        };
-
-        await assetLibraryService.uploadAsset(secureFile.file, metadata);
-      }
-
-      // Refresh user assets
-      if (user) {
-        const updatedUserAssets = await assetLibraryService.getUserAssets();
-        setUserAssets(updatedUserAssets);
-      }
-
-      toast({
-        title: "Upload Successful",
-        description: `Uploaded ${secureFiles.length} asset(s) successfully.`,
-        duration: 3000
+      const img = await FabricImage.fromURL(asset.url);
+      
+      // Scale image to reasonable size
+      const maxSize = 200;
+      const scale = Math.min(maxSize / img.width!, maxSize / img.height!);
+      img.scale(scale);
+      
+      // Position in center of canvas
+      img.set({
+        left: canvas.width! / 2,
+        top: canvas.height! / 2,
+        originX: 'center',
+        originY: 'center'
       });
-
-    } catch (error) {
-      console.error('Error uploading files:', error);
+      
+      canvas.add(img);
+      canvas.setActiveObject(img);
+      canvas.renderAll();
+      
+      if (onAssetAdd) {
+        onAssetAdd(asset);
+      }
+      
       toast({
-        title: "Upload Error",
-        description: "Failed to upload files. Please try again.",
+        title: "Asset Added! 🎨",
+        description: `${asset.name} has been added to your canvas.`,
+      });
+      
+    } catch (error) {
+      console.error('Failed to add asset:', error);
+      toast({
+        title: "Failed to Add Asset",
+        description: "Could not add the asset to canvas. Please try again.",
         variant: "destructive"
       });
-    } finally {
-      setUploadLoading(false);
     }
   };
 
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-  }, []);
-
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    handleFileUpload(e.dataTransfer.files);
-  }, []);
-
-  const handleLoadMore = () => {
-    if (currentPage < totalPages && !searchLoading) {
-      performSearch(currentPage + 1);
-    }
-  };
-
-  const getAssetTypeIcon = (type: AssetItem['type']) => {
-    switch (type) {
-      case 'icon':
-        return <Star className="w-4 h-4" />;
-      case 'graphic':
-        return <FileImage className="w-4 h-4" />;
-      case 'shape':
-        return <Shapes className="w-4 h-4" />;
-      case 'vector':
-        return <Move3D className="w-4 h-4" />;
-      case 'uploaded':
-        return <Upload className="w-4 h-4" />;
-      default:
-        return <Image className="w-4 h-4" />;
-    }
-  };
-
-  const renderAssetGrid = (assetList: AssetItem[]) => (
-    <div className={`grid gap-3 ${viewMode === 'grid' ? 'grid-cols-3' : 'grid-cols-1'}`}>
-      {assetList.map((asset) => (
-        <Card key={asset.id} className="group hover:shadow-lg transition-all duration-200 cursor-pointer">
-          <div className="relative">
-            <div className={`${viewMode === 'grid' ? 'aspect-square' : 'aspect-video'} bg-gray-100 rounded-t-lg overflow-hidden`}>
-              <img
-                src={asset.thumbnail_url}
-                alt={asset.name}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                loading="lazy"
-              />
-              
-              {/* Hover overlay */}
-              <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 transition-opacity duration-200 flex items-center justify-center">
-                <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    onClick={() => handleAssetSelect(asset)}
-                    disabled={downloadingIds.has(asset.id)}
-                    className="bg-white text-gray-900 hover:bg-gray-100"
-                  >
-                    {downloadingIds.has(asset.id) ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Download className="w-4 h-4" />
-                    )}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="bg-white/90 hover:bg-white"
-                  >
-                    <Eye className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-
-              {/* Asset type badge */}
-              <div className="absolute top-2 left-2">
-                <Badge variant="secondary" className="bg-white/90 text-gray-700">
-                  {getAssetTypeIcon(asset.type)}
-                  <span className="ml-1 text-xs">{asset.type}</span>
-                </Badge>
-              </div>
-            </div>
-            
-            {/* Asset info */}
-            <CardContent className="p-3">
-              <div className="flex items-start justify-between mb-2">
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900 truncate">
-                    {asset.name}
-                  </p>
-                  <p className="text-xs text-gray-500 truncate">
-                    {asset.category}
-                  </p>
-                </div>
-                <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
-                  <MoreVertical className="w-3 h-3" />
-                </Button>
-              </div>
-              
-              <div className="flex items-center justify-between text-xs text-gray-500">
-                <div className="flex items-center gap-3">
-                  <span className="flex items-center gap-1">
-                    <Download className="w-3 h-3" />
-                    {asset.download_count}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Heart className="w-3 h-3" />
-                    {asset.like_count}
-                  </span>
-                </div>
-                <span className="text-xs text-gray-400">
-                  {asset.dimensions.width}×{asset.dimensions.height}
-                </span>
-              </div>
-
-              {/* Tags */}
-              {asset.tags.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {asset.tags.slice(0, 3).map((tag, index) => (
-                    <Badge key={index} variant="outline" className="text-xs px-1 py-0">
-                      {tag}
-                    </Badge>
-                  ))}
-                  {asset.tags.length > 3 && (
-                    <Badge variant="outline" className="text-xs px-1 py-0">
-                      +{asset.tags.length - 3}
-                    </Badge>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </div>
-        </Card>
-      ))}
-    </div>
-  );
-
-  const renderCollections = () => (
-    <div className="space-y-6">
-      {featuredCollections.map((collection) => (
-        <div key={collection.id}>
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h3 className="text-lg font-semibold text-gray-900">{collection.name}</h3>
-              <p className="text-sm text-gray-600">{collection.description}</p>
-            </div>
-            <Badge variant="outline">
-              {collection.asset_count} assets
-            </Badge>
-          </div>
-          <div className="grid grid-cols-4 gap-2">
-            {collection.assets.slice(0, 8).map((asset) => (
-              <div key={asset.id} className="aspect-square bg-gray-100 rounded-lg overflow-hidden cursor-pointer group">
-                <img
-                  src={asset.thumbnail_url}
-                  alt={asset.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                  onClick={() => handleAssetSelect(asset)}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-
-  const renderUploadArea = () => (
-    <div className="space-y-6">
-      {/* Upload Area */}
-      <div
-        className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gray-400 transition-colors"
-        onDragOver={handleDragOver}
-        onDrop={handleDrop}
-      >
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/gif,image/webp"
-          className="hidden"
-          onChange={(e) => handleFileUpload(e.target.files)}
-        />
-        
-        <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-        
-        <div className="space-y-2">
-          <p className="text-lg font-medium text-gray-900">Upload your assets</p>
-          <p className="text-sm text-gray-600">
-            Drag and drop images here, or click to browse
-          </p>
-        </div>
-        
-        <Button
-          onClick={() => fileInputRef.current?.click()}
-          disabled={uploadLoading}
-          className="mt-4"
-        >
-          {uploadLoading ? (
-            <Loader2 className="w-4 h-4 animate-spin mr-2" />
-          ) : (
-            <Plus className="w-4 h-4 mr-2" />
-          )}
-          Choose Files
-        </Button>
-      </div>
-
-      {/* User Assets */}
-      {userAssets.length > 0 && (
-        <div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-3">Your Assets</h3>
-          {renderAssetGrid(userAssets)}
-        </div>
-      )}
-    </div>
-  );
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-center">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-2" />
-          <p className="text-sm text-gray-600">Loading asset library...</p>
-        </div>
-      </div>
+  const toggleFavorite = (assetId: string) => {
+    setFavoriteAssets(prev => 
+      prev.includes(assetId) 
+        ? prev.filter(id => id !== assetId)
+        : [...prev, assetId]
     );
-  }
+  };
+
+  const handleUpload = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file && canvas) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const imgUrl = event.target?.result as string;
+          FabricImage.fromURL(imgUrl).then((img) => {
+            // Scale to fit canvas
+            const maxSize = 300;
+            const scale = Math.min(maxSize / img.width!, maxSize / img.height!);
+            img.scale(scale);
+            
+            img.set({
+              left: canvas.width! / 2,
+              top: canvas.height! / 2,
+              originX: 'center',
+              originY: 'center'
+            });
+            
+            canvas.add(img);
+            canvas.renderAll();
+            
+            toast({
+              title: "Image Uploaded! 📸",
+              description: "Your image has been added to the canvas.",
+            });
+          });
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+    input.click();
+  };
+
+  const categories = [
+    { id: 'all', name: 'All Assets', count: mockAssets.length },
+    { id: 'shapes', name: 'Shapes', count: mockAssets.filter(a => a.category === 'shapes').length },
+    { id: 'logos', name: 'Logos', count: mockAssets.filter(a => a.category === 'logos').length },
+    { id: 'icons', name: 'Icons', count: mockAssets.filter(a => a.category === 'icons').length },
+    { id: 'templates', name: 'Templates', count: mockAssets.filter(a => a.category === 'templates').length }
+  ];
 
   return (
-    <div className="h-full flex flex-col">
-      {/* Header */}
-      <div className="p-4 border-b border-gray-200">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold text-gray-900">Asset Library</h2>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
-            >
-              {viewMode === 'grid' ? <List className="w-4 h-4" /> : <Grid className="w-4 h-4" />}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowFilters(!showFilters)}
-            >
-              <Filter className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
-
-        {/* Search Input */}
-        <div className="relative mb-3">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Image className="w-5 h-5" />
+          Asset Library
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {/* Search Bar */}
+        <div className="relative">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
           <Input
             placeholder="Search assets..."
             value={searchQuery}
@@ -551,123 +256,174 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
           />
         </div>
 
-        {/* Filters */}
-        {showFilters && (
-          <div className="grid grid-cols-3 gap-3">
-            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-              <SelectTrigger>
-                <SelectValue placeholder="Category" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                {categories.map((cat) => (
-                  <SelectItem key={cat.category} value={cat.category}>
-                    {cat.category} ({cat.count})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select value={selectedType} onValueChange={(value) => setSelectedType(value as AssetItem['type'] | 'all')}>
-              <SelectTrigger>
-                <SelectValue placeholder="Type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="icon">Icons</SelectItem>
-                <SelectItem value="graphic">Graphics</SelectItem>
-                <SelectItem value="shape">Shapes</SelectItem>
-                <SelectItem value="vector">Vectors</SelectItem>
-                <SelectItem value="uploaded">Uploaded</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={sortBy} onValueChange={(value) => setSortBy(value as 'popular' | 'recent' | 'name')}>
-              <SelectTrigger>
-                <SelectValue placeholder="Sort by" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="popular">Popular</SelectItem>
-                <SelectItem value="recent">Recent</SelectItem>
-                <SelectItem value="name">Name</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 overflow-hidden">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
-          <TabsList className="mx-4 mt-4 grid w-full grid-cols-5">
-            <TabsTrigger value="popular">Popular</TabsTrigger>
-            <TabsTrigger value="search">Search</TabsTrigger>
-            <TabsTrigger value="collections">Collections</TabsTrigger>
-            <TabsTrigger value="uploads">Upload</TabsTrigger>
-            <TabsTrigger value="recommended">For You</TabsTrigger>
+        {/* Tabs */}
+        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as TabValue)}>
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="search" className="text-xs">
+              <Search className="w-3 h-3" />
+            </TabsTrigger>
+            <TabsTrigger value="popular" className="text-xs">
+              <Trending className="w-3 h-3" />
+            </TabsTrigger>
+            <TabsTrigger value="collections" className="text-xs">
+              <Folder className="w-3 h-3" />
+            </TabsTrigger>
+            <TabsTrigger value="uploads" className="text-xs">
+              <Upload className="w-3 h-3" />
+            </TabsTrigger>
+            <TabsTrigger value="recommended" className="text-xs">
+              <Sparkles className="w-3 h-3" />
+            </TabsTrigger>
           </TabsList>
 
-          <div className="flex-1 overflow-y-auto">
-            <TabsContent value="popular" className="p-4 m-0">
-              {renderAssetGrid(popularAssets)}
-            </TabsContent>
+          <TabsContent value="search" className="space-y-4">
+            {/* Categories */}
+            <div className="flex flex-wrap gap-2">
+              {categories.map((category) => (
+                <Button
+                  key={category.id}
+                  variant={selectedCategory === category.id ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setSelectedCategory(category.id)}
+                  className="text-xs"
+                >
+                  {category.name}
+                  <Badge variant="secondary" className="ml-1 text-xs">
+                    {category.count}
+                  </Badge>
+                </Button>
+              ))}
+            </div>
 
-            <TabsContent value="search" className="p-4 m-0">
-              {searchQuery || selectedCategory !== 'all' || selectedType !== 'all' ? (
-                <div>
-                  {searchLoading && currentPage === 1 ? (
-                    <div className="flex items-center justify-center h-32">
-                      <Loader2 className="w-6 h-6 animate-spin" />
-                    </div>
-                  ) : (
-                    <>
-                      {renderAssetGrid(assets)}
-                      {assets.length > 0 && currentPage < totalPages && (
-                        <div className="mt-6 text-center">
-                          <Button
-                            onClick={handleLoadMore}
-                            disabled={searchLoading}
-                            variant="outline"
-                          >
-                            {searchLoading ? (
-                              <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                            ) : null}
-                            Load More
-                          </Button>
+            {/* View Controls */}
+            <div className="flex justify-between items-center">
+              <span className="text-sm text-gray-600">
+                {assets.length} assets found
+              </span>
+              <div className="flex gap-1">
+                <Button
+                  variant={viewMode === 'grid' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setViewMode('grid')}
+                >
+                  <Grid3x3 className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant={viewMode === 'list' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setViewMode('list')}
+                >
+                  <List className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Assets Grid/List */}
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+              </div>
+            ) : (
+              <div className={viewMode === 'grid' ? 'grid grid-cols-2 gap-3' : 'space-y-2'}>
+                {assets.map((asset) => (
+                  <div
+                    key={asset.id}
+                    className={`border rounded-lg p-3 hover:bg-gray-50 cursor-pointer transition-colors ${
+                      viewMode === 'list' ? 'flex items-center gap-3' : ''
+                    }`}
+                    onClick={() => handleAssetClick(asset)}
+                  >
+                    <img
+                      src={asset.thumbnail_url || asset.url}
+                      alt={asset.name}
+                      className={`rounded object-cover ${
+                        viewMode === 'grid' ? 'w-full h-24' : 'w-12 h-12'
+                      }`}
+                    />
+                    <div className={`${viewMode === 'grid' ? 'mt-2' : 'flex-1'}`}>
+                      <h4 className="font-medium text-sm">{asset.name}</h4>
+                      <div className="flex items-center gap-2 mt-1">
+                        <Badge variant="outline" className="text-xs">
+                          {asset.type}
+                        </Badge>
+                        <span className="text-xs text-gray-500">
+                          {asset.usage_count} uses
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between mt-2">
+                        <div className="flex flex-wrap gap-1">
+                          {asset.tags.slice(0, 2).map((tag) => (
+                            <Badge key={tag} variant="secondary" className="text-xs">
+                              {tag}
+                            </Badge>
+                          ))}
                         </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              ) : (
-                <div className="text-center py-8">
-                  <Search className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-600">Search for assets to get started</p>
-                </div>
-              )}
-            </TabsContent>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleFavorite(asset.id);
+                          }}
+                          className="p-1"
+                        >
+                          <Heart 
+                            className={`w-4 h-4 ${
+                              favoriteAssets.includes(asset.id) 
+                                ? 'fill-red-500 text-red-500' 
+                                : 'text-gray-400'
+                            }`}
+                          />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
-            <TabsContent value="collections" className="p-4 m-0">
-              {renderCollections()}
-            </TabsContent>
+            {!loading && assets.length === 0 && (
+              <div className="text-center py-8 text-gray-500">
+                <Image className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <p>No assets found</p>
+                <p className="text-sm">Try adjusting your search or category filter</p>
+              </div>
+            )}
+          </TabsContent>
 
-            <TabsContent value="uploads" className="p-4 m-0">
-              {renderUploadArea()}
-            </TabsContent>
+          <TabsContent value="uploads" className="space-y-4">
+            <div className="text-center py-8">
+              <Upload className="w-12 h-12 mx-auto mb-4 text-gray-400" />
+              <p className="text-gray-600 mb-4">Upload your own assets</p>
+              <Button onClick={handleUpload}>
+                <Upload className="w-4 h-4 mr-2" />
+                Choose Files
+              </Button>
+            </div>
+          </TabsContent>
 
-            <TabsContent value="recommended" className="p-4 m-0">
-              {recommendedAssets.length > 0 ? (
-                renderAssetGrid(recommendedAssets)
-              ) : (
-                <div className="text-center py-8">
-                  <Star className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-600">Add elements to your canvas to get personalized recommendations</p>
-                </div>
-              )}
-            </TabsContent>
-          </div>
+          <TabsContent value="popular">
+            <div className="text-center py-8 text-gray-500">
+              <Trending className="w-12 h-12 mx-auto mb-4 opacity-50" />
+              <p>Popular assets coming soon</p>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="collections">
+            <div className="text-center py-8 text-gray-500">
+              <Folder className="w-12 h-12 mx-auto mb-4 opacity-50" />
+              <p>Collections coming soon</p>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="recommended">
+            <div className="text-center py-8 text-gray-500">
+              <Sparkles className="w-12 h-12 mx-auto mb-4 opacity-50" />
+              <p>Recommendations coming soon</p>
+            </div>
+          </TabsContent>
         </Tabs>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 };
