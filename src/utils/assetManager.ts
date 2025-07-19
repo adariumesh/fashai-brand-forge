@@ -1,3 +1,4 @@
+
 import { supabase } from '@/integrations/supabase/client';
 
 export interface AssetMetadata {
@@ -195,3 +196,30 @@ export class AssetManager {
       usage_count: asset.usage_count,
       metadata: asset.metadata || {}
     }));
+  }
+
+  // Helper methods
+  private async getImageDimensions(file: File): Promise<{ width: number; height: number } | undefined> {
+    if (!file.type.startsWith('image/')) return undefined;
+    
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve({ width: img.width, height: img.height });
+      img.onerror = () => resolve(undefined);
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  private determineAssetType(file: File): AssetMetadata['type'] {
+    if (file.type.startsWith('image/')) return 'image';
+    if (file.type === 'image/svg+xml') return 'svg';
+    if (file.type.startsWith('font/')) return 'font';
+    return 'image';
+  }
+
+  private async generateThumbnail(file: File, url: string): Promise<string> {
+    // For now, return the original URL
+    // In production, you'd want to create actual thumbnails
+    return url;
+  }
+}
