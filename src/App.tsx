@@ -17,6 +17,7 @@ import NotFound from "./pages/NotFound";
 // Lazy load all other pages for better performance
 const Auth = React.lazy(() => import("./pages/Auth"));
 const Design = React.lazy(() => import("./pages/Design"));
+const CanvasEditor = React.lazy(() => import("./pages/CanvasEditor"));
 const Catalog = React.lazy(() => import("./pages/Catalog"));
 // Refine page removed - functionality integrated into design flow
 const Place = React.lazy(() => import("./pages/Place"));
@@ -96,7 +97,11 @@ function App() {
           <Design />
         </React.Suspense>
       } />
-      <Route path="/catalog" element={
+      <Route path="/design/canvas" element={
+        <React.Suspense fallback={<LoadingFallback message="Loading canvas editor..." />}>
+          <CanvasEditor />
+        </React.Suspense>
+      } />      <Route path="/catalog" element={
         <React.Suspense fallback={<LoadingFallback message="Loading catalog..." />}>
           <Catalog />
         </React.Suspense>

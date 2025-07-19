@@ -3,6 +3,7 @@ import * as fabric from 'fabric';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { logger } from '@/utils/logger';
+import { optimizeVectorForPrint, convertToSVG, PRINT_SPECS as VECTOR_PRINT_SPECS } from '@/utils/vectorGraphics';
 
 // Import unified canvas system
 import { CanvasProvider, useCanvas, useCanvasState, useCanvasActions, useCanvasHistory, useCanvasResponsive } from '@/contexts/CanvasContext';
@@ -13,6 +14,8 @@ import { PrintifyProductHeader } from './professional/PrintifyProductHeader';
 import { PropertiesPanel } from './PropertiesPanel';
 import { PrecisionCanvas } from './professional/PrecisionCanvas';
 import { ProfessionalMobileView } from './professional/ProfessionalMobileView';
+import { VectorTools } from './VectorTools';
+import { PRINT_SPECS } from './TShirtTemplate';
 
 interface UnifiedCanvasEditorProps {
   initialDesignUrl?: string;
@@ -330,7 +333,12 @@ const CanvasEditorContent: React.FC<UnifiedCanvasEditorProps> = ({
           printArea={printArea}
           onPrintAreaChange={setPrintArea}
         />
-      </div>
+        
+        {/* Vector Tools */}
+        <VectorTools
+          canvas={state.canvas}
+          onShapeCreate={handleObjectAdd}
+        />      </div>
     </div>
   );
 };
