@@ -1,3 +1,4 @@
+
 // OpenAI Service - Server-side generation via Supabase Edge Functions
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
@@ -113,19 +114,18 @@ export class OpenAIService {
           quality: request.quality || 'standard',
           style: request.style || 'vivid',
           response_format: 'url'
-        })
+        }
       });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        logger.error('❌ OpenAI API error:', { errorData });
+      if (error) {
+        logger.error('❌ Edge Function error:', { error });
         
         let errorMessage = 'AI generation failed';
-        if (response.status === 429) {
+        if (error.message?.includes('429')) {
           errorMessage = 'AI service is busy. Please try again in a few minutes.';
-        } else if (response.status === 400) {
+        } else if (error.message?.includes('400')) {
           errorMessage = 'Your prompt violates content policy. Please try a different description.';
-        } else if (response.status === 401) {
+        } else if (error.message?.includes('401')) {
           errorMessage = 'AI service authentication failed. Please try again later.';
         }
 
@@ -143,12 +143,11 @@ export class OpenAIService {
         };
       }
 
-      const data = await response.json();
-      const imageUrl = data.data[0]?.url;
-      const revisedPrompt = data.data[0]?.revised_prompt;
+      const imageUrl = data?.imageUrl;
+      const revisedPrompt = data?.revisedPrompt;
 
       if (!imageUrl) {
-        throw new Error('No image URL returned from OpenAI');
+        throw new Error('No image URL returned from AI service');
       }
 
       // Calculate cost based on model and quality
@@ -179,6 +178,7 @@ export class OpenAIService {
     } catch (error) {
       logger.error('❌ OpenAI generation failed:', { error });
       
+      const userId = request.userId || 'anonymous';
       const usageCheck = await this.checkUsageLimits(userId);
       return {
         success: false,
@@ -309,7 +309,17 @@ export class OpenAIService {
           .single();
 
         if (createError) throw createError;
-        data = created;
+        
+        return {
+          userId: created.user_id,
+          requestsToday: created.requests_count,
+          costToday: created.cost_cents,
+          totalRequests: created.total_requests,
+          totalCost: created.total_cost_cents,
+          lastRequestAt: created.last_request_at,
+          dailyLimit: this.config.maxRequestsPerUser,
+          budgetLimit: this.config.maxDailyCost
+        };
       }
 
       return {
