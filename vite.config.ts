@@ -35,7 +35,10 @@ export default defineConfig(({ mode }) => ({
     }
   },
   optimizeDeps: {
-    include: ['fabric', 'lucide-react'],
-    exclude: ['@supabase/supabase-js']
+    include: ['fabric', 'lucide-react', '@supabase/supabase-js', '@supabase/postgrest-js'],
+    exclude: []
+  },
+  ssr: {
+    noExternal: ['@supabase/supabase-js']
   }
 }));
