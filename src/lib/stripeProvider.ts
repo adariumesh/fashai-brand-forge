@@ -1,12 +1,13 @@
+
 // Stripe Payment Provider Implementation
 import { 
-import { logger } from '@/utils/logger';
   PaymentProvider, 
   PaymentOrder, 
   PaymentResult, 
   CreatorPayout,
   PayoutResult 
 } from './paymentService';
+import { logger } from '@/utils/logger';
 
 interface StripeConfig {
   secretKey: string;
@@ -17,7 +18,7 @@ interface StripeConfig {
 export class StripeProvider implements PaymentProvider {
   public readonly name = 'Stripe';
   private config: StripeConfig;
-  private stripe: unknown; // Placeholder for Stripe SDK instance
+  private stripe: unknown;
 
   constructor(config: StripeConfig) {
     this.config = config;
@@ -45,7 +46,7 @@ export class StripeProvider implements PaymentProvider {
       status: 'completed',
       amount: 0, // Placeholder
       currency: 'USD',
-      customerEmail: paymentData?.customerEmail,
+      customerEmail: (paymentData as any)?.customerEmail,
       rawResponse: {}
     };
   }

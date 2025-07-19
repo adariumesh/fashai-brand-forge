@@ -1,6 +1,5 @@
 // PayPal Payment Provider Implementation
 import { 
-import { logger } from '@/utils/logger';
   PaymentProvider, 
   PaymentOrder, 
   PaymentResult, 
@@ -8,6 +7,7 @@ import { logger } from '@/utils/logger';
   CreatorPayout,
   PayoutResult 
 } from './paymentService';
+import { logger } from '@/utils/logger';
 
 interface PayPalConfig {
   clientId: string;
@@ -89,11 +89,7 @@ export class PayPalProvider implements PaymentProvider {
       : 'https://api-m.sandbox.paypal.com';
   }
 
-  /**
-   * Get or refresh PayPal access token
-   */
   private async getAccessToken(): Promise<string> {
-    // Return cached token if still valid (expires 5 minutes early for safety)
     if (this.accessToken && Date.now() < this.tokenExpiry - 300000) {
       return this.accessToken;
     }
@@ -120,14 +116,11 @@ export class PayPalProvider implements PaymentProvider {
       return this.accessToken;
     } catch (error) {
       console.error('❌ PayPal authentication failed:', error);
-      throw new Error(`PayPal authentication failed: ${error.message}`);
+      throw new Error(`PayPal authentication failed: ${(error as Error).message}`);
     }
   }
 
-  /**
-   * Make authenticated API request to PayPal
-   */
-  private async apiRequest(endpoint: string, options: RequestInit = {}): Promise<unknown> {
+  private async apiRequest(endpoint: string, options: RequestInit = {}): Promise<any> {
     const token = await this.getAccessToken();
     
     const response = await fetch(`${this.baseUrl}${endpoint}`, {
@@ -145,15 +138,12 @@ export class PayPalProvider implements PaymentProvider {
 
     if (!response.ok) {
       console.error('❌ PayPal API error:', responseData);
-      throw new Error(`PayPal API error: ${ (responseData as any).message || response.statusText}`);
+      throw new Error(`PayPal API error: ${responseData.message || response.statusText}`);
     }
 
     return responseData;
   }
 
-  /**
-   * Create PayPal order
-   */
   async createOrder(order: PaymentOrder): Promise<{ orderId: string; approvalUrl?: string }> {
     try {
       const paypalOrder: PayPalOrderRequest = {
@@ -163,7 +153,7 @@ export class PayPalProvider implements PaymentProvider {
           description: `Fashai Brand Forge - ${order.items[0]?.name || 'Custom Design'}`,
           amount: {
             currency_code: order.amount.currency,
-            value: (order.amount.total / 100).toFixed(2), // Convert cents to dollars
+            value: (order.amount.total / 100).toFixed(2),
             breakdown: {
               item_total: {
                 currency_code: order.amount.currency,
@@ -172,7 +162,7 @@ export class PayPalProvider implements PaymentProvider {
             }
           },
           items: order.items.map(item => ({
-            name: item.name.substring(0, 127), // PayPal limits name to 127 chars
+            name: item.name.substring(0, 127),
             description: item.description?.substring(0, 127) || '',
             unit_amount: {
               currency_code: order.amount.currency,
@@ -210,7 +200,6 @@ export class PayPalProvider implements PaymentProvider {
 
       logger.info('✅ PayPal order created:', response);
 
-      // Find approval URL for redirect
       const approvalUrl = response.links?.find((link: PayPalLink) => link.rel === 'approve')?.href;
 
       return {
@@ -224,9 +213,6 @@ export class PayPalProvider implements PaymentProvider {
     }
   }
 
-  /**
-   * Capture PayPal payment
-   */
   async capturePayment(orderId: string, paymentData?: unknown): Promise<PaymentResult> {
     try {
       logger.info('💳 Capturing PayPal payment:', orderId);
@@ -241,7 +227,6 @@ export class PayPalProvider implements PaymentProvider {
       const capture = purchase_unit?.payments?.captures?.[0];
 
       if (capture?.status === 'COMPLETED') {
-        // Parse custom metadata
         let metadata = {};
         try {
           metadata = JSON.parse(purchase_unit.custom_id || '{}');
@@ -254,7 +239,7 @@ export class PayPalProvider implements PaymentProvider {
           orderId: response.id,
           paymentId: capture.id,
           status: 'completed',
-          amount: Math.round(parseFloat(capture.amount.value) * 100), // Convert to cents
+          amount: Math.round(parseFloat(capture.amount.value) * 100),
           currency: capture.amount.currency_code,
           customerEmail: response.payer?.email_address,
           rawResponse: response
@@ -278,14 +263,11 @@ export class PayPalProvider implements PaymentProvider {
         status: 'failed',
         amount: 0,
         currency: 'USD',
-        errorMessage: error.message
+        errorMessage: (error as Error).message
       };
     }
   }
 
-  /**
-   * Get PayPal order status
-   */
   async getOrderStatus(orderId: string): Promise<PaymentResult> {
     try {
       const response: PayPalOrderResponse = await this.apiRequest(`/v2/checkout/orders/${orderId}`);
@@ -320,9 +302,6 @@ export class PayPalProvider implements PaymentProvider {
     }
   }
 
-  /**
-   * Refund PayPal payment
-   */
   async refundPayment(paymentId: string, amount?: number): Promise<{ success: boolean; refundId?: string }> {
     try {
       const refundData: any = {};
@@ -350,15 +329,10 @@ export class PayPalProvider implements PaymentProvider {
     }
   }
 
-  /**
-   * Handle PayPal webhook
-   */
   async handleWebhook(payload: unknown, signature?: string): Promise<PaymentResult | null> {
     try {
-      // Verify webhook signature if provided
       if (signature && this.config.webhookSecret) {
         // PayPal webhook verification would go here
-        // For now, we'll process without verification in development
       }
 
       const eventType = (payload as PayPalWebhookPayload).event_type;
@@ -369,8 +343,8 @@ export class PayPalProvider implements PaymentProvider {
         
         return {
           success: true,
-          orderId: resource.id,
-          paymentId: resource.id,
+          orderId: (resource as any).id,
+          paymentId: (resource as any).id,
           status: 'completed',
           amount: Math.round(parseFloat((resource as any).amount?.value || '0') * 100),
           currency: (resource as any).amount?.currency_code || 'USD',
@@ -378,7 +352,7 @@ export class PayPalProvider implements PaymentProvider {
         };
       }
 
-      return null; // Event not relevant
+      return null;
 
     } catch (error) {
       console.error('❌ PayPal webhook handling failed:', error);
@@ -386,9 +360,6 @@ export class PayPalProvider implements PaymentProvider {
     }
   }
 
-  /**
-   * Pay creator using PayPal Payouts (Mass Payments)
-   */
   async payoutToCreator(payout: CreatorPayout): Promise<PayoutResult> {
     try {
       logger.info('💰 Processing creator payout:', payout);
@@ -431,13 +402,12 @@ export class PayPalProvider implements PaymentProvider {
         creatorId: payout.creatorId,
         amount: payout.amount,
         status: 'failed',
-        errorMessage: error.message
+        errorMessage: (error as Error).message
       };
     }
   }
 }
 
-// Factory function to create PayPal provider
 export function createPayPalProvider(): PayPalProvider {
   const config: PayPalConfig = {
     clientId: import.meta.env.VITE_PAYPAL_CLIENT_ID || '',
@@ -452,4 +422,3 @@ export function createPayPalProvider(): PayPalProvider {
 
   return new PayPalProvider(config);
 }
-
