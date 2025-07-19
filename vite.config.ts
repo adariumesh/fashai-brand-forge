@@ -29,10 +29,17 @@ export default defineConfig(({ mode }) => ({
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom'],
-          ui: ['@radix-ui/react-dialog', '@radix-ui/react-slot']
+          ui: ['@radix-ui/react-dialog', '@radix-ui/react-slot'],
+          // Separate heavy canvas libraries for lazy loading
+          canvas: ['fabric'],
+          supabase: ['@supabase/supabase-js']
         }
       }
-    }
+    },
+    // Optimize for preview environments
+    target: 'es2020',
+    minify: 'esbuild',
+    sourcemap: false // Disable sourcemaps for faster preview loading
   },
   optimizeDeps: {
     include: ['fabric', 'lucide-react', '@supabase/supabase-js', '@supabase/postgrest-js'],

@@ -42,19 +42,35 @@ class EnvironmentValidator {
   }
 
   private loadEnvironmentVariables(): void {
-    // Load client-side environment variables only
+    // Load client-side environment variables with preview environment fallbacks
     // Sensitive API keys are now handled server-side via Edge Functions
+    const getEnvVar = (key: string): string | undefined => {
+      // Try import.meta.env first (Vite default)
+      if (typeof import.meta !== 'undefined' && import.meta.env) {
+        return import.meta.env[key];
+      }
+      // Fallback for preview environments that might use process.env
+      if (typeof process !== 'undefined' && process.env) {
+        return process.env[key];
+      }
+      // Fallback for window-based env injection (some preview systems)
+      if (typeof window !== 'undefined' && (window as any).__ENV__) {
+        return (window as any).__ENV__[key];
+      }
+      return undefined;
+    };
+
     this.config = {
-      VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
-      VITE_SUPABASE_ANON_KEY: import.meta.env.VITE_SUPABASE_ANON_KEY,
+      VITE_SUPABASE_URL: getEnvVar('VITE_SUPABASE_URL'),
+      VITE_SUPABASE_ANON_KEY: getEnvVar('VITE_SUPABASE_ANON_KEY'),
       // Sensitive keys moved to server-side:
       // VITE_OPENAI_API_KEY - handled by Edge Functions
       // VITE_REPLICATE_API_TOKEN - handled by Edge Functions
-      VITE_UNSPLASH_ACCESS_KEY: import.meta.env.VITE_UNSPLASH_ACCESS_KEY,
-      VITE_IMAGEKIT_URL_ENDPOINT: import.meta.env.VITE_IMAGEKIT_URL_ENDPOINT,
-      VITE_IMAGEKIT_PUBLIC_KEY: import.meta.env.VITE_IMAGEKIT_PUBLIC_KEY,
-      VITE_PAYPAL_CLIENT_ID: import.meta.env.VITE_PAYPAL_CLIENT_ID,
-      VITE_STRIPE_PUBLISHABLE_KEY: import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY,
+      VITE_UNSPLASH_ACCESS_KEY: getEnvVar('VITE_UNSPLASH_ACCESS_KEY'),
+      VITE_IMAGEKIT_URL_ENDPOINT: getEnvVar('VITE_IMAGEKIT_URL_ENDPOINT'),
+      VITE_IMAGEKIT_PUBLIC_KEY: getEnvVar('VITE_IMAGEKIT_PUBLIC_KEY'),
+      VITE_PAYPAL_CLIENT_ID: getEnvVar('VITE_PAYPAL_CLIENT_ID'),
+      VITE_STRIPE_PUBLISHABLE_KEY: getEnvVar('VITE_STRIPE_PUBLISHABLE_KEY'),
     };
   }
 
@@ -305,8 +321,13 @@ export const environmentValidator = new EnvironmentValidator();
 // Startup validation function - NON-BLOCKING for development
 export const validateEnvironmentOnStartup = async (): Promise<void> => {
   try {
+    // Check if in development mode with fallbacks for preview environments
+    const isDev = (typeof import.meta !== 'undefined' && import.meta.env?.DEV) ||
+                  (typeof process !== 'undefined' && process.env?.NODE_ENV === 'development') ||
+                  (typeof window !== 'undefined' && window.location.hostname === 'localhost');
+                  
     // In development, make validation non-blocking
-    if (import.meta.env.DEV) {
+    if (isDev) {
       logger.info('🔍 Environment validation (development mode - non-blocking)');
       environmentValidator.logConfigurationStatus();
       return; // Skip health checks in development

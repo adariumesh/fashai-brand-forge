@@ -10,23 +10,49 @@ const Index = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
+    // Get initial session with timeout protection for preview environments
+    const authTimeout = setTimeout(() => {
+      console.warn('Auth session check timed out - continuing without auth');
       setLoading(false);
-    }).catch(() => {
-      // Handle auth errors gracefully
-      setLoading(false);
-    });
+    }, 5000); // 5 second timeout
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
+    const initAuth = async () => {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        clearTimeout(authTimeout);
+        
+        if (error) {
+          console.warn('Auth session error (non-blocking):', error.message);
+        }
+        
         setUser(session?.user ?? null);
+        setLoading(false);
+      } catch (err) {
+        clearTimeout(authTimeout);
+        console.warn('Auth initialization failed (non-blocking):', err);
+        setLoading(false);
       }
-    );
+    };
 
-    return () => subscription.unsubscribe();
+    initAuth();
+
+    // Listen for auth changes with error handling
+    let subscription: any;
+    try {
+      const { data } = supabase.auth.onAuthStateChange(
+        (event, session) => {
+          setUser(session?.user ?? null);
+        }
+      );
+      subscription = data.subscription;
+    } catch (err) {
+      console.warn('Auth state listener failed (non-blocking):', err);
+    }
+
+    return () => {
+      clearTimeout(authTimeout);
+      subscription?.unsubscribe();
+    };
   }, []);
 
   if (loading) {

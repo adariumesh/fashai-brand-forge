@@ -27,12 +27,16 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
 
 // Test connection on initialization (for development)
 if (typeof window !== 'undefined') {
-  // Only test connection in development, not in preview environments
-  const isPreview = window.location.hostname.includes('lovable') || 
-                   window.location.hostname.includes('preview') ||
-                   window.location.hostname.includes('staging');
+  // Enhanced environment detection for preview environments
+  const isLovablePreview = window.location.hostname.includes('lovable') || 
+                          window.location.hostname.includes('preview') ||
+                          window.location.hostname.includes('staging') ||
+                          window.location.protocol === 'file:' ||
+                          (window.location.hostname === 'localhost' && window.location.port !== '8080') ||
+                          window.location.hostname.includes('netlify') ||
+                          window.location.hostname.includes('vercel');
   
-  if (!isPreview && process.env.NODE_ENV === 'development') {
+  if (!isLovablePreview && process.env.NODE_ENV === 'development') {
     supabase.from('designs').select('count', { count: 'exact' }).limit(0).then(
       () => console.log('✅ Supabase connected'),
       (error) => console.warn('⚠️ Supabase connection issue:', error.message)

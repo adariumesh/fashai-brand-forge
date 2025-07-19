@@ -36,8 +36,25 @@ export class ErrorBoundary extends Component<Props, State> {
       this.props.onError(error, errorInfo);
     }
 
-    // Log error details
-    console.error('ErrorBoundary caught an error:', error, errorInfo);
+    // Enhanced error logging with environment detection
+    const isPreviewEnv = typeof window !== 'undefined' && (
+      window.location.hostname.includes('lovable') || 
+      window.location.hostname.includes('preview') ||
+      window.location.hostname.includes('staging')
+    );
+
+    if (isPreviewEnv) {
+      console.error('🔍 Preview Environment - ErrorBoundary caught an error:', {
+        message: error.message,
+        stack: error.stack,
+        componentStack: errorInfo.componentStack,
+        timestamp: new Date().toISOString(),
+        url: window.location.href,
+        userAgent: navigator.userAgent
+      });
+    } else {
+      console.error('ErrorBoundary caught an error:', error, errorInfo);
+    }
   }
 
   handleRetry = () => {
@@ -50,15 +67,24 @@ export class ErrorBoundary extends Component<Props, State> {
         return this.props.fallback;
       }
 
+      const isPreviewEnv = typeof window !== 'undefined' && (
+        window.location.hostname.includes('lovable') || 
+        window.location.hostname.includes('preview') ||
+        window.location.hostname.includes('staging')
+      );
+
       return (
         <Card className="w-full max-w-md mx-auto mt-8">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-destructive">
               <AlertTriangle className="w-5 h-5" />
-              Something went wrong
+              {isPreviewEnv ? 'Preview Environment Error' : 'Something went wrong'}
             </CardTitle>
             <CardDescription>
-              An error occurred while rendering this component.
+              {isPreviewEnv 
+                ? 'An error occurred in the preview environment. Check the console for details.'
+                : 'An error occurred while rendering this component.'
+              }
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

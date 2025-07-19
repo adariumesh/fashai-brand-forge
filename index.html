@@ -60,22 +60,33 @@
     </div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
-      // Optimize service worker registration for better performance
+      // Service worker registration with preview environment detection
       if ('serviceWorker' in navigator && location.protocol === 'https:') {
-        window.addEventListener('load', () => {
-          // Delay SW registration to not interfere with app startup
-          setTimeout(() => {
-            navigator.serviceWorker.register('/sw.js')
-              .then(registration => {
-                console.log('✅ Service Worker registered successfully');
-                // Update available notification could be added here
-              })
-              .catch(error => {
-                console.warn('⚠️ Service Worker registration failed (non-blocking):', error);
-                // Don't block the app if SW fails
-              });
-          }, 2000);
-        });
+        // Detect preview environments to avoid conflicts
+        const isPreviewEnv = location.hostname.includes('lovable') || 
+                            location.hostname.includes('preview') ||
+                            location.hostname.includes('staging') ||
+                            location.hostname.includes('netlify') ||
+                            location.hostname.includes('vercel');
+        
+        if (!isPreviewEnv) {
+          window.addEventListener('load', () => {
+            // Delay SW registration to not interfere with app startup
+            setTimeout(() => {
+              navigator.serviceWorker.register('/sw.js')
+                .then(registration => {
+                  console.log('✅ Service Worker registered successfully');
+                  // Update available notification could be added here
+                })
+                .catch(error => {
+                  console.warn('⚠️ Service Worker registration failed (non-blocking):', error);
+                  // Don't block the app if SW fails
+                });
+            }, 2000);
+          });
+        } else {
+          console.log('🔍 Preview environment detected - Service Worker disabled');
+        }
       }
     </script>
   </body>
