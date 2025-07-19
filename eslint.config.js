@@ -13,7 +13,9 @@ export default tseslint.config(
       "*.config.ts",
       "coverage",
       ".next",
-      ".vite"
+      ".vite",
+      "tests/**/*",
+      "**/*.d.ts"
     ] 
   },
   {
@@ -27,7 +29,7 @@ export default tseslint.config(
       ecmaVersion: 2022,
       globals: globals.browser,
       parserOptions: {
-        project: true,
+        project: "./tsconfig.app.json",
         tsconfigRootDir: import.meta.dirname,
       },
     },
