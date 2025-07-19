@@ -6,10 +6,14 @@ import { componentTagger } from "lovable-tagger";
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
-    host: "127.0.0.1",
+    host: "0.0.0.0", // Allow access from all network interfaces
     port: 8080,
     strictPort: false,
     open: false,
+    cors: true, // Enable CORS for development
+    hmr: {
+      port: 24678 // Use different port for HMR to avoid conflicts
+    }
   },
   plugins: [
     react(),
