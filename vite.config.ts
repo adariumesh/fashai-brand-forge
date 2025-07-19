@@ -1,3 +1,4 @@
+
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import path from 'path';
@@ -5,13 +6,13 @@ import { componentTagger } from "lovable-tagger";
 
 export default defineConfig(({ mode }) => ({
   server: {
-    host: "0.0.0.0", // Allow access from all network interfaces
+    host: "0.0.0.0",
     port: 8080,
     strictPort: false,
     open: false,
-    cors: true, // Enable CORS for development
+    cors: true,
     hmr: {
-      port: 24678 // Use different port for HMR to avoid conflicts
+      port: 24678
     }
   },
   plugins: [
