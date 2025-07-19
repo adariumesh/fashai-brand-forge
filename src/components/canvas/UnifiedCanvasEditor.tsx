@@ -353,8 +353,6 @@ export const UnifiedCanvasEditor: React.FC<UnifiedCanvasEditorProps> = (props) =
         height: CANVAS_HEIGHT,
         backgroundColor: '#f8fafc'
       }}
-      enablePersistence={true}
-      enableGestures={true}
     >
       <CanvasEditorContent {...props} />
     </CanvasProvider>

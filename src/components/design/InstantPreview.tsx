@@ -50,25 +50,6 @@ export const InstantPreview = ({ prompt, style, onPreviewReady }: InstantPreview
   const [isGenerating, setIsGenerating] = useState(false);
   const [confidence, setConfidence] = useState(0);
 
-  const debouncedGeneratePreview = useDebouncedCallback(
-    generatePreview,
-    1000
-  );
-
-  useEffect(() => {
-    if (!prompt.trim() || prompt.length < 3) {
-      setPreviewUrl('');
-      setConfidence(0);
-      return;
-    }
-
-    setIsGenerating(true);
-    setConfidence(0);
-
-    // Simulate typing delay for better UX
-    debouncedGeneratePreview();
-  }, [prompt, style, debouncedGeneratePreview]);
-
   const generatePreview = async () => {
     try {
       // Get preview images based on style
@@ -109,6 +90,25 @@ export const InstantPreview = ({ prompt, style, onPreviewReady }: InstantPreview
       setIsGenerating(false);
     }
   };
+
+  const debouncedGeneratePreview = useDebouncedCallback(
+    generatePreview,
+    1000
+  );
+
+  useEffect(() => {
+    if (!prompt.trim() || prompt.length < 3) {
+      setPreviewUrl('');
+      setConfidence(0);
+      return;
+    }
+
+    setIsGenerating(true);
+    setConfidence(0);
+
+    // Simulate typing delay for better UX
+    debouncedGeneratePreview();
+  }, [prompt, style, debouncedGeneratePreview]);
 
   if (!prompt.trim() || prompt.length < 3) {
     return (
