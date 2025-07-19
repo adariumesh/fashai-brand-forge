@@ -1,128 +1,107 @@
-import React from 'react';
-import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
-import { Button } from './button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './card';
-import { logger } from '@/utils/logger';
 
-interface ErrorBoundaryState {
+import React, { Component, ReactNode, ErrorInfo } from 'react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+
+interface Props {
+  children: ReactNode;
+  fallback?: ReactNode;
+  onError?: (error: Error, errorInfo: ErrorInfo) => void;
+}
+
+interface State {
   hasError: boolean;
-  error?: Error;
-  errorInfo?: string;
+  error: Error | null;
+  errorInfo: ErrorInfo | null;
 }
 
-interface ErrorBoundaryProps {
-  children: React.ReactNode;
-  fallback?: React.ComponentType<{error?: Error; retry: () => void}>;
-}
-
-export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  constructor(props: ErrorBoundaryProps) {
+export class ErrorBoundary extends Component<Props, State> {
+  constructor(props: Props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, error: null, errorInfo: null };
   }
 
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return { hasError: true, error };
+  static getDerivedStateFromError(error: Error): State {
+    return { hasError: true, error, errorInfo: null };
   }
 
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    logger.error('ErrorBoundary caught a critical error', {
-      error,
-      componentStack: errorInfo.componentStack,
-      timestamp: new Date().toISOString(),
-      url: window.location.href,
-      pathname: window.location.pathname
-    });
-    
-    // Enhanced error reporting for better debugging
-    const errorReport = {
-      message: error.message,
-      stack: error.stack,
-      componentStack: errorInfo.componentStack,
-      timestamp: new Date().toISOString(),
-      userAgent: navigator.userAgent,
-      url: window.location.href,
-      pathname: window.location.pathname
-    };
-    
-    // Log detailed error for development
-    if (import.meta.env.DEV) {
-      logger.debug('Error Boundary detailed report', {
-        errorReport,
-        error,
-        componentStack: errorInfo.componentStack
-      });
-    }
-    
-    // Store error in localStorage for debugging
-    try {
-      const existingErrors = JSON.parse(localStorage.getItem('app_errors') || '[]');
-      existingErrors.push(errorReport);
-      
-      // Keep only last 10 errors to prevent storage bloat
-      if (existingErrors.length > 10) {
-        existingErrors.splice(0, existingErrors.length - 10);
-      }
-      
-      localStorage.setItem('app_errors', JSON.stringify(existingErrors));
-    } catch (storageError) {
-      logger.warn('Failed to store error in localStorage', { storageError });
-    }
-    
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     this.setState({
       error,
-      errorInfo: errorInfo.componentStack
+      errorInfo
     });
+
+    if (this.props.onError) {
+      this.props.onError(error, errorInfo);
+    }
+
+    // Log error details
+    console.error('ErrorBoundary caught an error:', error, errorInfo);
   }
+
+  handleRetry = () => {
+    this.setState({ hasError: false, error: null, errorInfo: null });
+  };
 
   render() {
     if (this.state.hasError) {
-      const { fallback: Fallback } = this.props;
-      
-      if (Fallback) {
-        return <Fallback error={this.state.error} retry={() => this.setState({ hasError: false })} />;
+      if (this.props.fallback) {
+        return this.props.fallback;
       }
 
       return (
-        <div className="min-h-screen flex items-center justify-center p-4 bg-gray-50">
-          <Card className="max-w-md w-full">
-            <CardHeader className="text-center">
-              <div className="mx-auto mb-4 w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
-                <AlertTriangle className="w-8 h-8 text-red-600" />
+        <Card className="w-full max-w-md mx-auto mt-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="w-5 h-5" />
+              Something went wrong
+            </CardTitle>
+            <CardDescription>
+              An error occurred while rendering this component.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {this.state.error && (
+              <div className="bg-muted p-3 rounded-md">
+                <p className="text-sm font-medium text-destructive">
+                  {this.state.error.message}
+                </p>
               </div>
-              <CardTitle className="text-xl">Something went wrong</CardTitle>
-              <CardDescription>
-                We're sorry, but something unexpected happened. The app is designed to recover gracefully - please try refreshing or go back to the homepage.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex gap-2">
-                <Button
-                  onClick={() => this.setState({ hasError: false })}
-                  className="flex-1"
-                  variant="default"
-                >
-                  <RefreshCw className="w-4 h-4 mr-2" />
-                  Try Again
-                </Button>
-                <Button
-                  onClick={() => window.location.href = '/'}
-                  variant="outline"
-                  className="flex-1"
-                >
-                  <Home className="w-4 h-4 mr-2" />
-                  Go Home
-                </Button>
-              </div>
-              {process.env.NODE_ENV === 'development' && this.state.error && (
-                <details className="text-xs text-gray-600 bg-gray-100 p-3 rounded">
-                  <summary className="cursor-pointer">Error Details</summary>
-                  <pre className="mt-2 whitespace-pre-wrap">{this.state.error.message}</pre>
-                </details>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+            )}
+            
+            <div className="flex gap-2">
+              <Button 
+                onClick={this.handleRetry}
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-2"
+              >
+                <RefreshCw className="w-4 h-4" />
+                Try again
+              </Button>
+              
+              <Button 
+                onClick={() => window.location.reload()}
+                variant="outline"
+                size="sm"
+              >
+                Reload page
+              </Button>
+            </div>
+
+            {process.env.NODE_ENV === 'development' && this.state.errorInfo && (
+              <details className="mt-4">
+                <summary className="cursor-pointer text-sm font-medium">
+                  Error Details (Development)
+                </summary>
+                <pre className="mt-2 text-xs bg-muted p-2 rounded overflow-auto">
+                  {this.state.errorInfo.componentStack}
+                </pre>
+              </details>
+            )}
+          </CardContent>
+        </Card>
       );
     }
 
@@ -130,13 +109,16 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   }
 }
 
-export const withErrorBoundary = <P extends object>(
-  Component: React.ComponentType<P>,
-  fallback?: React.ComponentType<{error?: Error; retry: () => void}>
-) => {
-  return React.forwardRef<any, P>((props, ref) => (
-    <ErrorBoundary fallback={fallback}>
-      <Component {...props} ref={ref} />
-    </ErrorBoundary>
-  ));
-};
+// Higher-order component for functional components
+export function withErrorBoundary<T extends object>(
+  Component: React.ComponentType<T>,
+  fallback?: ReactNode
+) {
+  return function WithErrorBoundaryComponent(props: T) {
+    return (
+      <ErrorBoundary fallback={fallback}>
+        <Component {...props} />
+      </ErrorBoundary>
+    );
+  };
+}

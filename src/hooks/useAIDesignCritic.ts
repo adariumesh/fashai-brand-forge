@@ -1,60 +1,97 @@
 
 import { useState, useCallback } from 'react';
-import { Canvas } from 'fabric';
 import { logger } from '@/utils/logger';
 
-export interface DesignCritique {
-  score: number;
+interface CriticFeedback {
+  rating: number;
+  feedback: string;
   suggestions: string[];
-  printabilityIssues: string[];
-  designQuality: 'excellent' | 'good' | 'fair' | 'poor';
-  commercialViability: number;
+  strengths: string[];
+  improvements: string[];
 }
 
-export const useAIDesignCritic = (canvas: Canvas | null) => {
-  const [critique, setCritique] = useState<DesignCritique | null>(null);
+interface DesignCriticOptions {
+  style?: string;
+  targetAudience?: string;
+  designType?: string;
+  colorScheme?: string;
+}
+
+export const useAIDesignCritic = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [feedback, setFeedback] = useState<CriticFeedback | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const analyzeDesign = useCallback(async () => {
-    if (!canvas) return;
-
+  const analyzeDesign = useCallback(async (
+    imageUrl: string,
+    options: DesignCriticOptions = {}
+  ): Promise<CriticFeedback | null> => {
     setIsAnalyzing(true);
-    
+    setError(null);
+
     try {
-      // Simulate AI analysis (placeholder implementation)
-      const mockCritique: DesignCritique = {
-        score: 85,
+      logger.info('Starting AI design critique', { imageUrl, options });
+
+      // Simulate AI analysis - in real implementation, this would call an AI service
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      const mockFeedback: CriticFeedback = {
+        rating: Math.floor(Math.random() * 3) + 7, // Random rating between 7-10
+        feedback: "This design shows strong visual hierarchy and effective use of color. The composition is well-balanced with good contrast ratios.",
         suggestions: [
-          'Consider increasing contrast for better visibility',
-          'Text could be slightly larger for better readability'
+          "Consider increasing the contrast between text and background",
+          "The color palette could be more cohesive across elements",
+          "Typography hierarchy could be more pronounced"
         ],
-        printabilityIssues: [],
-        designQuality: 'good',
-        commercialViability: 0.8
+        strengths: [
+          "Strong visual hierarchy",
+          "Effective color usage",
+          "Good balance and composition",
+          "Clear focal points"
+        ],
+        improvements: [
+          "Enhance readability with better contrast",
+          "Refine color consistency",
+          "Optimize spacing and alignment"
+        ]
       };
 
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Add some variation based on options
+      if (options.style === 'modern') {
+        mockFeedback.suggestions.push("Consider using more contemporary font choices");
+      }
+      if (options.targetAudience === 'young-adults') {
+        mockFeedback.suggestions.push("The design could benefit from more vibrant colors");
+      }
+
+      setFeedback(mockFeedback);
       
-      setCritique(mockCritique);
-    } catch (error) {
-      console.error('Design analysis failed:', error);
+      logger.info('AI design critique completed', { 
+        rating: mockFeedback.rating,
+        suggestionsCount: mockFeedback.suggestions.length
+      });
+
+      return mockFeedback;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Analysis failed';
+      setError(errorMessage);
+      logger.error('AI design critique failed', { error: errorMessage });
+      return null;
     } finally {
       setIsAnalyzing(false);
     }
-  }, [canvas]);
+  }, []);
 
-  const applySuggestion = useCallback((suggestionIndex: number) => {
-    if (!canvas || !critique) return;
-    
-    logger.info('Applying suggestion:', critique.suggestions[suggestionIndex]);
-    // Placeholder for suggestion application
-  }, [canvas, critique]);
+  const clearFeedback = useCallback(() => {
+    setFeedback(null);
+    setError(null);
+  }, []);
 
   return {
-    critique,
-    isAnalyzing,
     analyzeDesign,
-    applySuggestion
+    feedback,
+    isAnalyzing,
+    error,
+    clearFeedback
   };
 };
