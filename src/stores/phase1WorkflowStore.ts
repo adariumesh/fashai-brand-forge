@@ -108,6 +108,7 @@ export interface Phase1WorkflowState {
     // Workflow control
     startWorkflow: (prompt: string, style: string) => void;
     resetWorkflow: () => void;
+    clearState: () => void;
     goToStep: (step: Phase1Step) => void;
     
     // AI Generation
@@ -248,6 +249,30 @@ export const usePhase1WorkflowStore = create<Phase1WorkflowState>()(
               totalWorkflow: null
             }
           });
+        },
+        
+        clearState: () => {
+          // Force clear all cached state to prevent old prompts
+          set({
+            prompt: '',
+            selectedStyle: '',
+            aiResult: null,
+            aiError: null,
+            aiProgress: 0,
+            enhancementResult: null,
+            enhancementError: null,
+            enhancementProgress: 0
+          });
+          
+          // Clear localStorage cache 
+          if (typeof window !== 'undefined') {
+            try {
+              localStorage.removeItem('phase1-workflow-storage');
+              console.log('🧹 Cleared cached state');
+            } catch (error) {
+              console.warn('Failed to clear cache:', error);
+            }
+          }
         },
         
         goToStep: (step: Phase1Step) => {

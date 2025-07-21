@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { PrintifyAPI, type PrintifyProduct } from '@/utils/printifyAPI';
+import { optimizedEnhancementService } from '@/lib/optimizedEnhancementService';
 import { 
   ZoomIn, 
   ZoomOut, 
@@ -19,6 +20,7 @@ import {
   Download,
   ArrowLeft,
   Settings,
+  RefreshCw,
   Image as ImageIcon
 } from 'lucide-react';
 
@@ -87,6 +89,8 @@ export const PrintifyStyleCanvas: React.FC<PrintifyStyleCanvasProps> = ({
   const [isResizing, setIsResizing] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [resizeStart, setResizeStart] = useState({ x: 0, y: 0, width: 0, height: 0 });
+  const [isEnhancing, setIsEnhancing] = useState(false);
+  const [enhancementProgress, setEnhancementProgress] = useState(0);
 
   // Phase 1: Auto-add AI generated image when provided
   useEffect(() => {
@@ -196,19 +200,24 @@ export const PrintifyStyleCanvas: React.FC<PrintifyStyleCanvasProps> = ({
   const handleResetZoom = () => setZoom(100);
 
   const handleExport = async () => {
-    // Phase 1: Simple SVG to Canvas export
+    // Phase 1: High-resolution export with 4K enhancement
     try {
+      setIsEnhancing(true);
+      setEnhancementProgress(0);
+
       // Get the SVG element
       const svgElement = document.querySelector('svg[viewBox="0 0 400 400"]') as SVGSVGElement;
       if (!svgElement) return;
 
-      // Create a new canvas for export
+      // Create a new canvas for initial export
       const canvas = document.createElement('canvas');
-      canvas.width = 1000;  // High resolution export
-      canvas.height = 1000;
+      canvas.width = 2000;  // Higher initial resolution
+      canvas.height = 2000;
       const ctx = canvas.getContext('2d');
       
       if (!ctx) return;
+      
+      setEnhancementProgress(20);
       
       // Set white background
       ctx.fillStyle = '#FFFFFF';
@@ -220,7 +229,7 @@ export const PrintifyStyleCanvas: React.FC<PrintifyStyleCanvasProps> = ({
       // Draw product outline (simplified)
       ctx.fillStyle = selectedColor;
       ctx.strokeStyle = '#374151';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 4;
       
       // Simple t-shirt shape (rectangular approximation for MVP)
       const shirtX = 120 * scale;
@@ -230,6 +239,8 @@ export const PrintifyStyleCanvas: React.FC<PrintifyStyleCanvasProps> = ({
       
       ctx.fillRect(shirtX, shirtY, shirtWidth, shirtHeight);
       ctx.strokeRect(shirtX, shirtY, shirtWidth, shirtHeight);
+
+      setEnhancementProgress(40);
 
       // Draw each visible layer
       for (const layer of layers) {
@@ -258,23 +269,68 @@ export const PrintifyStyleCanvas: React.FC<PrintifyStyleCanvasProps> = ({
         }
       }
       
-      // Convert to data URL and export
-      const exportUrl = canvas.toDataURL('image/png', 1.0);
+      setEnhancementProgress(60);
+      
+      // Convert to initial export URL
+      const initialExportUrl = canvas.toDataURL('image/png', 1.0);
+      
+      // Phase 1: 4K Enhancement Pipeline
+      console.log('🚀 Starting 4K enhancement pipeline...');
+      
+      const enhancementResult = await optimizedEnhancementService.enhance4K(
+        initialExportUrl,
+        {
+          quality: 'high',
+          scaleFactor: 4,
+          userId: 'anonymous'
+        },
+        (progress) => {
+          setEnhancementProgress(60 + (progress.progress * 0.3)); // 60-90%
+        },
+        90000 // 90 second timeout
+      );
+      
+      setEnhancementProgress(90);
+      
+      // Use enhanced image if available, otherwise fall back to original
+      const finalExportUrl = enhancementResult.success && enhancementResult.enhancedImageUrl
+        ? enhancementResult.enhancedImageUrl
+        : initialExportUrl;
+      
+      // Log Phase 1 performance metrics
+      if (enhancementResult.success) {
+        console.log(`✅ 4K Enhancement completed in ${enhancementResult.processingTime}ms`);
+        console.log(`🎯 Phase 1 Status: ${enhancementResult.processingTime < 90000 ? 'SUCCESS' : 'WARNING - Exceeds 90s'}`);
+      } else {
+        console.warn('⚠️ 4K Enhancement failed, using fallback:', enhancementResult.error);
+      }
+      
+      setEnhancementProgress(100);
       
       // Create download link
       const link = document.createElement('a');
-      link.download = `design-${Date.now()}.png`;
-      link.href = exportUrl;
+      link.download = `design-4k-${Date.now()}.png`;
+      link.href = finalExportUrl;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       
       // Also call the callback
-      onExport(exportUrl);
+      onExport(finalExportUrl);
+      
+      // Show success message with enhancement info
+      if (enhancementResult.success) {
+        alert(`Export complete! 4K enhanced in ${(enhancementResult.processingTime / 1000).toFixed(1)}s`);
+      } else {
+        alert('Export complete! (4K enhancement unavailable, using high-res fallback)');
+      }
       
     } catch (error) {
       console.error('Export failed:', error);
       alert('Export failed. Please try again.');
+    } finally {
+      setIsEnhancing(false);
+      setEnhancementProgress(0);
     }
   };
 
@@ -391,9 +447,23 @@ export const PrintifyStyleCanvas: React.FC<PrintifyStyleCanvasProps> = ({
             <Layers className="w-4 h-4 mr-2" />
             Layers
           </Button>
-          <Button onClick={handleExport} size="sm">
-            <Download className="w-4 h-4 mr-2" />
-            Export
+          <Button 
+            onClick={handleExport} 
+            size="sm" 
+            disabled={isEnhancing}
+            className={isEnhancing ? 'cursor-not-allowed opacity-75' : ''}
+          >
+            {isEnhancing ? (
+              <>
+                <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                Enhancing {enhancementProgress.toFixed(0)}%
+              </>
+            ) : (
+              <>
+                <Download className="w-4 h-4 mr-2" />
+                Export 4K
+              </>
+            )}
           </Button>
         </div>
       </div>

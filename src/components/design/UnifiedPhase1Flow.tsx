@@ -82,22 +82,28 @@ export const UnifiedPhase1Flow = () => {
     }
   }, [searchParams, aiResult]);
   
-  // AI Generation (ultra-simplified)
+  // AI Generation (ultra-simplified and stateless)
   const handleStartWorkflow = async (promptText: string) => {
     if (!promptText.trim()) {
       toast.error('Please enter a design prompt');
       return;
     }
     
+    console.log('🎯 Starting generation with prompt:', promptText);
     setIsGenerating(true);
+    
+    // Clear any old results first
+    actions.setAIResult(null);
+    actions.setAIError(null);
     actions.startWorkflow(promptText, 'default');
     
     try {
+      console.log('📡 Making API call with prompt:', promptText);
       const result = await optimizedOpenAIService.generateImage({
-        prompt: promptText,
+        prompt: promptText, // Use the actual input prompt
         aspectRatio: '1:1',
         quality: 'hd',
-        userId: 'anonymous'
+        userId: `user_${Date.now()}` // Force fresh user ID
       });
       
       if (result.success && result.imageUrl) {
@@ -267,7 +273,11 @@ export const UnifiedPhase1Flow = () => {
                 />
                 
                 <Button 
-                  onClick={() => handleStartWorkflow(localPrompt)}
+                  onClick={() => {
+                    console.log('🚀 Generating with prompt:', localPrompt);
+                    actions.clearState(); // Clear any cached state
+                    handleStartWorkflow(localPrompt);
+                  }}
                   disabled={!localPrompt.trim() || isGenerating}
                   className="w-full h-12 text-lg"
                   size="lg"
@@ -286,8 +296,8 @@ export const UnifiedPhase1Flow = () => {
                 </Button>
               </div>
 
-              {/* Preview Section - Shows after generation */}
-              {aiResult && (
+              {/* Preview Section - Shows after generation (fresh results only) */}
+              {aiResult && !isGenerating && (
                 <div className="mt-8 p-6 border-t border-gray-200">
                   <h3 className="text-lg font-semibold text-center mb-4">Your Generated Design</h3>
                   

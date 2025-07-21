@@ -85,7 +85,8 @@
       "Bash(git --version)",
       "Bash(/bin/ls)",
       "Bash(/bin/bash -c \"pwd\")",
-      "Bash(./node_modules/.bin/vitest run --coverage)"
+      "Bash(./node_modules/.bin/vitest run --coverage)",
+      "Bash(chmod:*)"
     ],
     "deny": []
   }

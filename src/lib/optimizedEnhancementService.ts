@@ -125,108 +125,50 @@ class OptimizedEnhancementService {
   }
   
   /**
-   * Process enhancement with real-time progress
+   * Process enhancement with direct processing (MVP approach)
    */
   private async processEnhancement(
     request: OptimizedEnhancementRequest,
     progressCallback?: ProgressCallback
   ): Promise<Omit<OptimizedEnhancementResult, 'processingTime' | 'success'>> {
     
-    // Start enhancement via Supabase Edge Function
-    const { data: startData, error: startError } = await supabase.functions.invoke('4k-enhancement', {
+    progressCallback?.({
+      status: 'processing',
+      progress: 20
+    });
+    
+    // Direct enhancement via Supabase Edge Function (no async prediction system)
+    const { data, error } = await supabase.functions.invoke('4k-enhancement', {
       body: {
-        image_url: request.imageUrl,
-        scale_factor: request.scaleFactor,
+        imageUrl: request.imageUrl, // Use direct parameter name
+        scaleFactor: request.scaleFactor,
         quality: request.quality,
-        user_id: request.userId
+        userId: request.userId
       }
     });
     
-    if (startError || !startData?.prediction_id) {
-      throw new Error(startError?.message || 'Failed to start enhancement');
+    if (error) {
+      throw new Error(error.message || 'Enhancement service error');
     }
     
-    const predictionId = startData.prediction_id;
+    if (!data?.success) {
+      throw new Error(data?.error || 'Enhancement failed');
+    }
     
     progressCallback?.({
       status: 'processing',
-      progress: 10
+      progress: 90
     });
     
-    // Poll for completion with optimized intervals
-    return this.pollEnhancementStatus(predictionId, request, progressCallback);
+    return {
+      enhancedImageUrl: data.enhancedImageUrl,
+      originalUrl: data.originalUrl,
+      scaleFactor: data.scaleFactor,
+      dimensions: data.dimensions
+    };
   }
   
-  /**
-   * Poll enhancement status with progressive intervals
-   */
-  private async pollEnhancementStatus(
-    predictionId: string,
-    request: OptimizedEnhancementRequest,
-    progressCallback?: ProgressCallback
-  ): Promise<Omit<OptimizedEnhancementResult, 'processingTime' | 'success'>> {
-    
-    let attempt = 0;
-    const maxAttempts = Math.floor(this.TIMEOUT_MS / this.POLL_INTERVAL_MS);
-    
-    while (attempt < maxAttempts) {
-      await new Promise(resolve => setTimeout(resolve, this.POLL_INTERVAL_MS));
-      attempt++;
-      
-      try {
-        const { data, error } = await supabase.functions.invoke('4k-enhancement', {
-          body: {
-            prediction_id: predictionId,
-            action: 'status'
-          }
-        });
-        
-        if (error) {
-          throw new Error(error.message);
-        }
-        
-        const status = data?.status;
-        const progress = Math.min(95, 10 + (attempt / maxAttempts) * 85);
-        
-        progressCallback?.({
-          status: 'processing',
-          progress,
-          estimatedTimeRemaining: Math.max(0, this.TIMEOUT_MS - (attempt * this.POLL_INTERVAL_MS))
-        });
-        
-        if (status === 'succeeded' && data.output) {
-          const enhancedUrl = Array.isArray(data.output) ? data.output[0] : data.output;
-          
-          return {
-            enhancedImageUrl: enhancedUrl,
-            originalUrl: request.imageUrl,
-            scaleFactor: request.scaleFactor || 4,
-            dimensions: this.calculateDimensions(request.scaleFactor || 4)
-          };
-        }
-        
-        if (status === 'failed') {
-          throw new Error(data.error || 'Enhancement failed');
-        }
-        
-        // Continue polling for 'starting' or 'processing' status
-        
-      } catch (error) {
-        // On polling error, continue trying unless it's the last attempt
-        if (attempt >= maxAttempts - 1) {
-          throw error;
-        }
-        
-        logger.warn('Enhancement polling error, retrying', {
-          predictionId,
-          attempt,
-          error: error instanceof Error ? error.message : 'Unknown error'
-        });
-      }
-    }
-    
-    throw new Error('Enhancement timeout - processing took too long');
-  }
+  // Removed polling function - using direct processing for MVP
   
   /**
    * Calculate enhanced dimensions

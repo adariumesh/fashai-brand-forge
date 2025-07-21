@@ -18,14 +18,17 @@ serve(async (req) => {
   const startTime = Date.now()
 
   try {
-    // Parse request
-    const { prompt } = await req.json()
+    // Parse request and extract prompt
+    const requestBody = await req.json()
+    const { prompt, timestamp, requestId } = requestBody
+    
+    console.log('📥 Received request:', { prompt, timestamp, requestId });
     
     if (!prompt?.trim()) {
       throw new Error('Prompt is required')
     }
 
-    console.log('🎨 Phase 1 AI Generation:', prompt)
+    console.log('🎨 Phase 1 AI Generation with prompt:', prompt)
 
     // Get OpenAI API key from environment
     const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY')

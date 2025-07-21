@@ -96,10 +96,12 @@ class OptimizedOpenAIService {
     attempt: number = 1
   ): Promise<Omit<OptimizedGenerationResult, 'generationTime' | 'success'>> {
     try {
-      // Call simplified Supabase Edge Function
+      // Call simplified Supabase Edge Function with cache busting
       const { data, error } = await supabase.functions.invoke('quick-generate', {
         body: {
-          prompt: prompt // Simplified - just send the prompt
+          prompt: prompt, // Use the exact prompt passed to this function
+          timestamp: Date.now(), // Cache busting
+          requestId: `req_${Math.random().toString(36).substr(2, 9)}` // Unique request ID
         }
       });
       
