@@ -1,3 +1,4 @@
+
 // Phase 1 Canvas Editor - Basic tools compliant with CLAUDE.md requirements
 // Features: crop, text overlay, simple effects, mobile-optimized, <100ms response
 
@@ -8,7 +9,6 @@ import { Card } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
 import { 
   Type, 
-  Crop, 
   Download, 
   ZoomIn, 
   ZoomOut, 
@@ -263,13 +263,13 @@ export const Phase1CanvasEditor = ({
   
   // Export functionality
   const handleExport = useCallback(async () => {
-    if (!canvasRef.current) return;
+    if (!canvasRef.current || !baseImage) return;
     
     try {
       // Create high-quality export canvas
       const exportCanvas = document.createElement('canvas');
       const exportCtx = exportCanvas.getContext('2d');
-      if (!exportCtx || !baseImage) return;
+      if (!exportCtx) return;
       
       // Set export size (Phase 1: basic export)
       exportCanvas.width = 1024;
