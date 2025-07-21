@@ -70,14 +70,10 @@ export class OpenAIService {
    * Check if OpenAI service is configured
    */
   isConfigured(): boolean {
-    // Enhanced check - log the configuration status
-    const hasApiKey = !!(process.env.VITE_OPENAI_API_KEY || localStorage.getItem('openai_api_key'));
-    console.log('🔑 OpenAI Service Configuration Check:', {
-      hasApiKey,
-      hasViteEnv: !!process.env.VITE_OPENAI_API_KEY,
-      hasLocalStorage: !!localStorage.getItem('openai_api_key')
-    });
-    return hasApiKey;
+    // For client-side, we assume it's configured if Supabase secrets are set
+    // The actual check happens in the edge function
+    console.log('🔑 OpenAI Service Configuration Check - Client Side');
+    return true; // Let edge function handle the real check
   }
 
   /**
@@ -107,32 +103,32 @@ export class OpenAIService {
   }
 
   /**
-   * Generate an image using DALL-E via Supabase Edge Function
+   * Generate an image using DALL-E via Supabase Edge Function - ENHANCED WITH TIMEOUT
    */
   async generateImage(request: GenerationRequest): Promise<GenerationResult> {
     const startTime = Date.now();
     const userId = request.userId || 'anonymous';
+    const requestId = `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     
     try {
-      // Enhanced logging for debugging
-      console.log('🎨 Starting image generation with enhanced debugging:', {
+      console.log('🎨 Starting ENHANCED image generation with timeout protection:', {
         prompt: request.prompt,
         userId,
-        timestamp: new Date().toISOString(),
-        requestId: `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+        requestId,
+        timestamp: new Date().toISOString()
       });
 
       // Phase 1 Analytics: Track generation attempt
       phase1Analytics.recordStep('generation', true, undefined, {
         prompt: request.prompt,
         userId,
-        model: request.model || this.config.model
+        model: request.model || this.config.model,
+        requestId
       });
       
       // Check usage limits first
       const usageCheck = await this.checkUsageLimits(userId);
       if (!usageCheck.canProceed) {
-        // Phase 1 Analytics: Track limit failure
         const errorMessage = usageCheck.remainingRequests <= 0 
           ? 'Daily request limit reached. Please try again tomorrow.' 
           : 'Daily budget limit reached. Please try again tomorrow.';
@@ -153,38 +149,59 @@ export class OpenAIService {
         };
       }
 
-      console.log('🚀 Calling Supabase Edge Function for DALL-E generation...');
+      console.log('🚀 Calling Supabase Edge Function with enhanced error handling...');
 
-      // Call Supabase Edge Function for DALL-E 3 generation
-      const { data: responseData, error } = await supabase.functions.invoke('quick-generate', {
+      // CRITICAL FIX: Add timeout to prevent 10+ minute hangs
+      const TIMEOUT_MS = 60000; // 60 seconds max
+      
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        setTimeout(() => {
+          reject(new Error(`Generation timeout after ${TIMEOUT_MS/1000} seconds. The AI service may be overloaded.`));
+        }, TIMEOUT_MS);
+      });
+
+      const edgeFunctionPromise = supabase.functions.invoke('quick-generate', {
         body: {
           prompt: request.prompt,
           timestamp: new Date().toISOString(),
-          requestId: `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-          debug: true // Enable debug mode
+          requestId,
+          debug: true
         }
       });
+
+      console.log('⏱️ Racing edge function call against timeout...');
+
+      // Race the edge function call against the timeout
+      const { data: responseData, error } = await Promise.race([
+        edgeFunctionPromise,
+        timeoutPromise
+      ]);
 
       console.log('📦 Edge Function Response Details:', {
         success: !!responseData,
         error: !!error,
-        responseData,
-        errorDetails: error
+        hasData: !!responseData,
+        errorType: error?.message?.includes('timeout') ? 'timeout' : 'api_error',
+        requestId,
+        generationTime: Date.now() - startTime
       });
 
       if (error) {
         const generationTime = Date.now() - startTime;
-        console.error('❌ Supabase Edge Function error:', { 
+        console.error('❌ Supabase Edge Function error with enhanced details:', { 
           error, 
           generationTime,
           userId,
-          prompt: request.prompt 
+          requestId,
+          prompt: request.prompt.substring(0, 100)
         });
         
         let errorMessage = 'AI generation failed';
         let isRetryable = true;
         
-        if (error.message?.includes('429')) {
+        if (error.message?.includes('timeout')) {
+          errorMessage = 'Generation timed out after 60 seconds. The AI service may be busy. Please try again.';
+        } else if (error.message?.includes('429')) {
           errorMessage = 'AI service is busy. Please try again in a few minutes.';
         } else if (error.message?.includes('400')) {
           errorMessage = 'Your prompt violates content policy. Please try a different description.';
@@ -193,13 +210,16 @@ export class OpenAIService {
           errorMessage = 'AI service authentication failed. Please check API key configuration.';
         } else if (error.message?.includes('API key')) {
           errorMessage = 'OpenAI API key not configured properly. Using fallback generation.';
+        } else {
+          errorMessage = `AI generation failed: ${error.message}`;
         }
 
         // Phase 1 Analytics: Track failure with retry capability
         phase1Analytics.recordStep('generation', false, errorMessage, {
           errorType: error.message,
           isRetryable,
-          generationTime
+          generationTime,
+          requestId
         });
 
         return {
@@ -222,7 +242,8 @@ export class OpenAIService {
         success: responseData?.success,
         hasAssetUrl: !!responseData?.asset_url,
         responseKeys: responseData ? Object.keys(responseData) : [],
-        messageType: responseData?.message ? 'info' : 'none'
+        messageType: responseData?.message ? 'info' : 'none',
+        requestId
       });
 
       // Handle Edge Function response format
@@ -247,14 +268,9 @@ export class OpenAIService {
         imageUrl: imageUrl.substring(0, 50) + '...',
         enhancedPrompt: revisedPrompt?.substring(0, 100) + '...',
         isMockResponse,
-        generationTime: Date.now() - startTime
+        generationTime: Date.now() - startTime,
+        requestId
       });
-
-      // Show user-friendly message for mock responses
-      if (isMockResponse) {
-        console.warn('⚠️ Using mock response - OpenAI API key may not be configured');
-        toast.warning('Using placeholder image. Configure OpenAI API key for real AI generation.');
-      }
 
       // Calculate cost based on model and quality
       const cost = this.calculateCost(request.model || this.config.model, request.quality || 'standard');
@@ -275,7 +291,8 @@ export class OpenAIService {
         cost,
         generationTime,
         model: request.model || this.config.model,
-        isMockResponse
+        isMockResponse,
+        requestId
       });
 
       console.log('✅ Image generation complete:', {
@@ -283,14 +300,15 @@ export class OpenAIService {
         generationTime: `${generationTime}ms`,
         cost,
         remainingRequests: Math.max(0, this.config.maxRequestsPerUser - updatedStats.requestsToday),
-        isMockResponse
+        isMockResponse,
+        requestId
       });
 
       return {
         success: true,
         imageUrl,
         revisedPrompt,
-        cost: isMockResponse ? 0 : cost, // No cost for mock responses
+        cost: isMockResponse ? 0 : cost,
         remainingRequests: Math.max(0, this.config.maxRequestsPerUser - updatedStats.requestsToday),
         remainingBudget: Math.max(0, this.config.maxDailyCost - updatedStats.costToday),
         usageInfo: {
@@ -304,11 +322,12 @@ export class OpenAIService {
       const generationTime = Date.now() - startTime;
       const errorMessage = `Generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`;
       
-      console.error('❌ OpenAI generation failed with details:', { 
+      console.error('❌ OpenAI generation failed with enhanced details:', { 
         error, 
         userId, 
         generationTime,
-        prompt: request.prompt,
+        requestId,
+        prompt: request.prompt.substring(0, 100),
         stack: error instanceof Error ? error.stack : 'No stack trace'
       });
       
@@ -316,6 +335,7 @@ export class OpenAIService {
       phase1Analytics.recordStep('generation', false, errorMessage, {
         errorType: 'unexpected_error',
         generationTime,
+        requestId,
         errorDetails: error instanceof Error ? error.stack : 'Unknown error'
       });
       

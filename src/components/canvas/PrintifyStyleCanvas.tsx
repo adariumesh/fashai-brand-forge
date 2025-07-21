@@ -1,4 +1,3 @@
-
 import { useState, useRef, useCallback } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -31,7 +30,7 @@ export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave }: Printif
   const [designPosition, setDesignPosition] = useState({ x: 0, y: 0 });
   const [designSize, setDesignSize] = useState(200);
   const [rotation, setRotation] = useState(0);
-  const [canvasSize] = = useState({ width: 400, height: 500 });
+  const [canvasSize] = useState({ width: 400, height: 500 });
   const [selectedVariant, setSelectedVariant] = useState<PrintifyVariant | null>(null);
   
   // Enhanced state management
