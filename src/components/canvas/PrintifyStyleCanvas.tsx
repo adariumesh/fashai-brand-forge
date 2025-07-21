@@ -1,372 +1,339 @@
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useCallback } from 'react';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { 
-  Download, 
-  Upload,
-  Monitor,
-  Smartphone,
-  Tablet
+  RotateCw, 
+  Move, 
+  ZoomIn, 
+  ZoomOut,
+  Download,
+  Layers
 } from 'lucide-react';
-import { printifyService } from '@/lib/printifyService';
-import { PrintifyProduct } from '@/types/printify';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { printifyService } from '@/lib/printifyService';
+import { PrintifyProduct, PrintifyVariant } from '@/types/printify';
 
 interface PrintifyStyleCanvasProps {
-  designImageUrl: string;
-  onSave?: (canvasData: string) => void;
+  design: {
+    imageUrl: string;
+    prompt: string;
+    enhancedPrompt?: string;
+  };
+  selectedProduct?: PrintifyProduct;
+  onSave?: (designData: any) => void;
 }
 
-export const PrintifyStyleCanvas = ({ designImageUrl, onSave }: PrintifyStyleCanvasProps) => {
+export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave }: PrintifyStyleCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [selectedProduct, setSelectedProduct] = useState<PrintifyProduct | null>(null);
-  const [products, setProducts] = useState<PrintifyProduct[]>([]);
-  const [selectedVariant, setSelectedVariant] = useState<any>(null);
-  const [designPosition] = useState({ x: 0, y: 0 });
-  const [designSize, setDesignSize] = useState({ width: 200, height: 200 });
-  const [designRotation, setDesignRotation] = useState(0);
-  const [canvasSize] = useState({ width: 400, height: 500 });
-  const [previewMode, setPreviewMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
-  const [isLoading, setIsLoading] = useState(true);
+  const [designPosition, setDesignPosition] = useState({ x: 0, y: 0 });
+  const [designSize, setDesignSize] = useState(200);
+  const [rotation, setRotation] = useState(0);
+  const [canvasSize] = = useState({ width: 400, height: 500 });
+  const [selectedVariant, setSelectedVariant] = useState<PrintifyVariant | null>(null);
+  
+  // Enhanced state management
+  const [designScale, setDesignScale] = useState(1);
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Load products on mount
-  useEffect(() => {
-    const loadProducts = async () => {
-      try {
-        const productList = await printifyService.getProducts();
-        setProducts(productList);
-        if (productList.length > 0) {
-          const defaultProduct = productList.find((p: PrintifyProduct) => p.title.toLowerCase().includes('t-shirt')) || productList[0];
-          setSelectedProduct(defaultProduct || null);
-        }
-      } catch (error) {
-        console.error('Failed to load products:', error);
-        toast.error('Failed to load products');
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  // Get product variants
+  const productVariants = selectedProduct?.variants || [];
+  const defaultVariant = productVariants.find((p: PrintifyVariant) => p.is_default) || productVariants[0];
 
-    loadProducts();
-  }, []);
-
-  // Update canvas when product or variant changes
-  useEffect(() => {
-    if (selectedProduct && selectedProduct.variants && selectedProduct.variants.length > 0) {
-      setSelectedVariant(selectedProduct.variants[0]);
-    }
-  }, [selectedProduct]);
-
-  // Initialize canvas
-  useEffect(() => {
+  // Canvas drawing effect
+  const drawCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    canvas.width = canvasSize.width;
-    canvas.height = canvasSize.height;
-
     // Clear canvas
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Draw product mockup background
-    if (selectedProduct && selectedVariant) {
-      const productImage = new Image();
-      productImage.crossOrigin = 'anonymous';
-      productImage.onload = () => {
-        // Draw product background
-        const scale = Math.min(canvas.width / productImage.width, canvas.height / productImage.height);
-        const scaledWidth = productImage.width * scale;
-        const scaledHeight = productImage.height * scale;
-        const x = (canvas.width - scaledWidth) / 2;
-        const y = (canvas.height - scaledHeight) / 2;
-        
-        ctx.drawImage(productImage, x, y, scaledWidth, scaledHeight);
-        
-        // Draw design overlay
-        drawDesign(ctx);
-      };
-      
-      // Use placeholder if no product image available
-      productImage.src = selectedVariant?.image || 'https://via.placeholder.com/400x500/f0f0f0/cccccc?text=Product';
-    } else {
-      drawDesign(ctx);
-    }
-  }, [selectedProduct, selectedVariant, designPosition, designSize, designRotation, canvasSize, designImageUrl]);
+    // Draw product mockup background (simplified)
+    ctx.fillStyle = selectedVariant?.title?.includes('Black') ? '#1a1a1a' : '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  const drawDesign = (ctx: CanvasRenderingContext2D) => {
-    if (!designImageUrl) return;
-
-    const designImage = new Image();
-    designImage.crossOrigin = 'anonymous';
-    designImage.onload = () => {
+    // Draw design image
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
       ctx.save();
       
-      // Translate to design position
-      ctx.translate(
-        designPosition.x + designSize.width / 2, 
-        designPosition.y + designSize.height / 2
-      );
+      // Apply transformations
+      const centerX = canvas.width / 2 + designPosition.x;
+      const centerY = canvas.height / 2 + designPosition.y;
       
-      // Apply rotation
-      ctx.rotate((designRotation * Math.PI) / 180);
+      ctx.translate(centerX, centerY);
+      ctx.rotate((rotation * Math.PI) / 180);
+      ctx.scale(designScale, designScale);
       
-      // Draw design
-      ctx.drawImage(
-        designImage,
-        -designSize.width / 2,
-        -designSize.height / 2,
-        designSize.width,
-        designSize.height
-      );
+      // Draw the design
+      const scaledSize = designSize * designScale;
+      ctx.drawImage(img, -scaledSize / 2, -scaledSize / 2, scaledSize, scaledSize);
       
       ctx.restore();
     };
+    img.src = design.imageUrl;
+  }, [design.imageUrl, designPosition, designSize, rotation, designScale, selectedVariant]);
+
+  // Handle variant selection
+  const handleVariantSelect = (variant: PrintifyVariant) => {
+    setSelectedVariant(variant);
+  };
+
+  // Handle design property changes
+  const handleSizeChange = (value: number[]) => {
+    if (value[0] !== undefined) {
+      setDesignSize(value[0]);
+    }
+  };
+
+  const handleRotationChange = (value: number[]) => {
+    if (value[0] !== undefined) {
+      setRotation(value[0]);
+    }
+  };
+
+  const handleScaleChange = (value: number[]) => {
+    if (value[0] !== undefined) {
+      setDesignScale(value[0]);
+    }
+  };
+
+  // Save design function
+  const handleSaveDesign = async () => {
+    if (!selectedProduct || !selectedVariant) {
+      toast.error('Please select a product variant');
+      return;
+    }
+
+    setIsLoading(true);
     
-    designImage.src = designImageUrl;
-  };
+    try {
+      const designData = {
+        product_id: selectedProduct.id,
+        variant_id: selectedVariant.id,
+        design_url: design.imageUrl,
+        position: designPosition,
+        size: designSize,
+        rotation,
+        scale: designScale,
+        prompt: design.prompt,
+        enhanced_prompt: design.enhancedPrompt
+      };
 
-  const handleProductChange = (productId: string) => {
-    const product = products.find(p => p.id === productId);
-    if (product) {
-      setSelectedProduct(product);
+      // Save via callback or direct save
+      if (onSave) {
+        onSave(designData);
+      } else {
+        // Direct save to Supabase
+        const { error } = await supabase
+          .from('designs')
+          .insert({
+            prompt: design.prompt,
+            enhanced_prompt: design.enhancedPrompt,
+            asset_url: design.imageUrl,
+            design_metadata: designData
+          });
+
+        if (error) throw error;
+        toast.success('Design saved successfully!');
+      }
+    } catch (error) {
+      console.error('Save error:', error);
+      toast.error('Failed to save design');
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleVariantChange = (variantId: string) => {
-    if (selectedProduct && selectedProduct.variants) {
-      const variant = selectedProduct.variants.find((v: any) => v.id === variantId);
-      setSelectedVariant(variant || null);
-    }
-  };
-
-  const handleSizeChange = (values: number[]) => {
-    const scale = values[0] / 100;
-    setDesignSize({
-      width: 200 * scale,
-      height: 200 * scale
-    });
-  };
-
-  const handleRotationChange = (values: number[]) => {
-    setDesignRotation(values[0]);
-  };
-
+  // Download canvas as image
   const handleDownload = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    try {
-      const link = document.createElement('a');
-      link.download = `printify-mockup-${Date.now()}.png`;
-      link.href = canvas.toDataURL();
-      link.click();
-      
-      toast.success('Mockup downloaded successfully!');
-    } catch (error) {
-      toast.error('Failed to download mockup');
-    }
+    const link = document.createElement('a');
+    link.download = `design-${Date.now()}.png`;
+    link.href = canvas.toDataURL();
+    link.click();
   };
-
-  const handleSave = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    try {
-      const dataURL = canvas.toDataURL();
-      onSave?.(dataURL);
-      toast.success('Mockup saved successfully!');
-    } catch (error) {
-      toast.error('Failed to save mockup');
-    }
-  };
-
-  const getPreviewSize = () => {
-    switch (previewMode) {
-      case 'mobile':
-        return { width: 300, height: 400 };
-      case 'tablet':
-        return { width: 350, height: 450 };
-      default:
-        return { width: 400, height: 500 };
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
 
   return (
-    <div className="flex h-full bg-gray-50">
-      {/* Left Sidebar - Controls */}
-      <div className="w-80 bg-white border-r border-gray-200 p-4 overflow-y-auto">
-        <div className="space-y-6">
-          {/* Product Selection */}
-          <div className="border rounded-lg">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium">Product Selection</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Product</label>
-                <Select value={selectedProduct?.id || ''} onValueChange={handleProductChange}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a product" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {products.map(product => (
-                      <SelectItem key={product.id} value={product.id}>
-                        {product.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {selectedProduct && selectedProduct.variants && selectedProduct.variants.length > 0 && (
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Variant</label>
-                  <Select value={selectedVariant?.id || ''} onValueChange={handleVariantChange}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select a variant" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {selectedProduct.variants.map((variant: any) => (
-                        <SelectItem key={variant.id} value={variant.id}>
-                          {variant.title} - ${variant.price}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-            </CardContent>
-          </div>
-
-          {/* Design Controls */}
-          <div className="border rounded-lg">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium">Design Controls</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Size</label>
-                <Slider
-                  value={[(designSize.width / 200) * 100]}
-                  onValueChange={handleSizeChange}
-                  min={50}
-                  max={200}
-                  step={5}
-                  className="w-full"
-                />
-                <span className="text-xs text-gray-500">
-                  {Math.round((designSize.width / 200) * 100)}%
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Rotation</label>
-                <Slider
-                  value={[designRotation]}
-                  onValueChange={handleRotationChange}
-                  min={-180}
-                  max={180}
-                  step={1}
-                  className="w-full"
-                />
-                <span className="text-xs text-gray-500">
-                  {designRotation}°
-                </span>
-              </div>
-            </CardContent>
-          </div>
-
-          {/* Preview Mode */}
-          <div className="border rounded-lg">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium">Preview Mode</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant={previewMode === 'desktop' ? 'default' : 'outline'}
-                  onClick={() => setPreviewMode('desktop')}
-                  className="flex-1"
-                >
-                  <Monitor className="w-4 h-4" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant={previewMode === 'tablet' ? 'default' : 'outline'}
-                  onClick={() => setPreviewMode('tablet')}
-                  className="flex-1"
-                >
-                  <Tablet className="w-4 h-4" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant={previewMode === 'mobile' ? 'default' : 'outline'}
-                  onClick={() => setPreviewMode('mobile')}
-                  className="flex-1"
-                >
-                  <Smartphone className="w-4 h-4" />
-                </Button>
-              </div>
-            </CardContent>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Canvas Area */}
-      <div className="flex-1 flex flex-col">
-        {/* Top Toolbar */}
-        <div className="bg-white border-b border-gray-200 p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <h2 className="font-semibold">Printify Canvas</h2>
-              {selectedProduct && (
-                <Badge variant="outline">{selectedProduct.title}</Badge>
-              )}
+    <div className="grid md:grid-cols-2 gap-6">
+      {/* Canvas Area */}
+      <Card className="p-6">
+        <div className="space-y-4">
+          <h3 className="text-lg font-semibold">Design Preview</h3>
+          
+          <div className="flex justify-center">
+            <div className="relative border rounded-lg overflow-hidden bg-gray-50">
+              <canvas
+                ref={canvasRef}
+                width={canvasSize.width}
+                height={canvasSize.height}
+                className="max-w-full h-auto"
+                style={{ 
+                  backgroundColor: selectedVariant?.title?.includes('Black') ? '#1a1a1a' : '#ffffff'
+                }}
+              />
+              
+              {/* Design overlay for positioning */}
+              <div 
+                className="absolute border-2 border-blue-500 border-dashed pointer-events-none"
+                style={{
+                  left: `${50 + (designPosition.x / canvasSize.width) * 100}%`,
+                  top: `${50 + (designPosition.y / canvasSize.height) * 100}%`,
+                  width: `${(designSize / canvasSize.width) * 100}%`,
+                  height: `${(designSize / canvasSize.height) * 100}%`,
+                  transform: `translate(-50%, -50%) rotate(${rotation}deg) scale(${designScale})`,
+                }}
+              />
             </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex gap-2 justify-center">
+            <Button
+              onClick={handleDownload}
+              variant="outline"
+              size="sm"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Download
+            </Button>
             
-            <div className="flex items-center gap-2">
-              <Button size="sm" variant="outline" onClick={handleSave}>
-                <Upload className="w-4 h-4 mr-2" />
-                Save
-              </Button>
-              <Button size="sm" onClick={handleDownload}>
-                <Download className="w-4 h-4 mr-2" />
-                Download
-              </Button>
-            </div>
+            <Button
+              onClick={handleSaveDesign}
+              disabled={isLoading}
+              size="sm"
+            >
+              {isLoading ? 'Saving...' : 'Save Design'}
+            </Button>
           </div>
         </div>
+      </Card>
 
-        {/* Canvas Container */}
-        <div className="flex-1 bg-gray-100 overflow-auto flex items-center justify-center p-8">
-          <div 
-            className="bg-white shadow-lg rounded-lg overflow-hidden"
-            style={getPreviewSize()}
-          >
-            <canvas
-              ref={canvasRef}
-              className="block w-full h-full"
-              style={{ maxWidth: '100%', height: 'auto' }}
+      {/* Controls Panel */}
+      <Card className="p-6">
+        <div className="space-y-6">
+          <h3 className="text-lg font-semibold flex items-center gap-2">
+            <Layers className="w-5 h-5" />
+            Design Controls
+          </h3>
+
+          {/* Product Variant Selection */}
+          {productVariants.length > 0 && (
+            <div className="space-y-3">
+              <label className="text-sm font-medium">Product Variant</label>
+              <div className="grid grid-cols-2 gap-2">
+                {productVariants.map((variant: PrintifyVariant) => (
+                  <Button
+                    key={variant.id}
+                    variant={selectedVariant?.id === variant.id ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => handleVariantSelect(variant)}
+                    className="text-xs"
+                  >
+                    {variant.title}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Size Control */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium flex items-center gap-2">
+              <ZoomIn className="w-4 h-4" />
+              Size: {designSize}px
+            </label>
+            <Slider
+              value={[designSize]}
+              onValueChange={handleSizeChange}
+              min={50}
+              max={300}
+              step={10}
+              className="w-full"
             />
           </div>
+
+          {/* Rotation Control */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium flex items-center gap-2">
+              <RotateCw className="w-4 h-4" />
+              Rotation: {rotation}°
+            </label>
+            <Slider
+              value={[rotation]}
+              onValueChange={handleRotationChange}
+              min={-180}
+              max={180}
+              step={5}
+              className="w-full"
+            />
+          </div>
+
+          {/* Scale Control */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium flex items-center gap-2">
+              <ZoomOut className="w-4 h-4" />
+              Scale: {(designScale * 100).toFixed(0)}%
+            </label>
+            <Slider
+              value={[designScale]}
+              onValueChange={handleScaleChange}
+              min={0.5}
+              max={2}
+              step={0.1}
+              className="w-full"
+            />
+          </div>
+
+          {/* Position Controls */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">X Position</label>
+              <Slider
+                value={[designPosition.x]}
+                onValueChange={(value) => setDesignPosition(prev => ({ ...prev, x: value[0] || 0 }))}
+                min={-100}
+                max={100}
+                step={5}
+                className="w-full"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Y Position</label>
+              <Slider
+                value={[designPosition.y]}
+                onValueChange={(value) => setDesignPosition(prev => ({ ...prev, y: value[0] || 0 }))}
+                min={-100}
+                max={100}
+                step={5}
+                className="w-full"
+              />
+            </div>
+          </div>
+
+          {/* Design Info */}
+          <div className="bg-gray-50 p-3 rounded-lg">
+            <h4 className="text-sm font-medium mb-2">Design Details</h4>
+            <p className="text-xs text-gray-600 mb-1">
+              <strong>Prompt:</strong> {design.prompt}
+            </p>
+            {design.enhancedPrompt && (
+              <p className="text-xs text-gray-600">
+                <strong>Enhanced:</strong> {design.enhancedPrompt.substring(0, 100)}...
+              </p>
+            )}
+          </div>
         </div>
-      </div>
+      </Card>
     </div>
   );
 };

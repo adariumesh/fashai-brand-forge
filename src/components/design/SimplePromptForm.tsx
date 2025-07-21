@@ -7,11 +7,10 @@ import { Sparkles, Zap, Shuffle, AlertCircle, Clock } from 'lucide-react';
 import { InstantPreview } from './InstantPreview';
 import { DesignSuccessFlow } from './DesignSuccessFlow';
 import { openaiService } from '@/lib/openaiService';
-import { advancedPromptEnhancer, type CommercialStyle, type TargetAudience } from '@/lib/advancedPromptEnhancer';
+import { advancedPromptEnhancer, type CommercialStyle } from '@/lib/advancedPromptEnhancer';
 import { useAuth } from '@/hooks/useAuth';
 import { designService } from '@/lib/designService';
 import { toast } from 'sonner';
-import { logger } from '@/utils/logger';
 
 interface StyleOption {
   id: string;
@@ -65,7 +64,6 @@ interface DesignData {
 export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow = false }: SimplePromptFormProps) => {
   const [prompt, setPrompt] = useState(initialPrompt);
   const [selectedStyle, setSelectedStyle] = useState<string>('');
-  const [previewUrl, setPreviewUrl] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [usageStatus, setUsageStatus] = useState<any>(null);
   const [generatedDesign, setGeneratedDesign] = useState<DesignData | null>(null);
@@ -107,7 +105,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
     const randomPrompt = SAMPLE_PROMPTS[Math.floor(Math.random() * SAMPLE_PROMPTS.length)];
     const randomStyle = STYLE_OPTIONS[Math.floor(Math.random() * STYLE_OPTIONS.length)];
     setPrompt(randomPrompt);
-    setSelectedStyle(randomStyle.id);
+    setSelectedStyle(randomStyle ? randomStyle.id : '');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -141,7 +139,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
       });
       
       // Use advanced prompt enhancer for beautiful results
-      const enhancementResult = advancedPromptEnhancer.enhancePrompt({
+      const enhancementResult = await advancedPromptEnhancer.enhancePrompt({
         userPrompt: prompt.trim(),
         style: selectedStyle as CommercialStyle || 'digital-art',
         target: 'millennials', // Could be made configurable
@@ -449,7 +447,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
           <InstantPreview
             prompt={prompt}
             style={selectedStyle}
-            onPreviewReady={setPreviewUrl}
+            onPreviewReady={() => {}}
           />
           
           {/* Preview Tips */}
@@ -467,4 +465,3 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
     </div>
   );
 };
-

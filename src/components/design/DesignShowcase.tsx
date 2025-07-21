@@ -1,383 +1,356 @@
-// Design Showcase Component - Beautiful presentation of generated designs
-import React, { useState } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+
+import { useState, useEffect } from 'react';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { 
-  Download, 
-  Share2, 
   Heart, 
-  ShoppingBag, 
-  Palette, 
+  Share2, 
+  Download, 
+  Eye,
   Sparkles,
-  Copy,
-  Facebook,
-  Twitter,
-  Instagram,
-  RefreshCw
+  Clock,
+  User,
+  ShoppingCart
 } from 'lucide-react';
-import { toast } from 'sonner';
-import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { designService } from '@/lib/designService';
+import { toast } from 'sonner';
 
-interface DesignShowcaseProps {
-  design: {
-    prompt: string;
-    enhancedPrompt: string;
-    imageUrl: string;
-    style: string;
-    confidence: number;
-    marketingTags: string[];
-    id?: string; // Optional design ID if already saved
-  };
-  onRegenerate?: () => void;
-  onSaveToLibrary?: () => void;
-  onShopProducts?: () => void;
-  onCreateVariation?: () => void;
+interface DesignData {
+  id: string;
+  prompt: string;
+  enhancedPrompt?: string;
+  imageUrl: string;
+  style?: string;
+  confidence?: number;
+  marketingTags?: string[];
+  createdAt?: string;
+  userId?: string;
+  likes?: number;
+  views?: number;
+  shares?: number;
 }
 
-export const DesignShowcase: React.FC<DesignShowcaseProps> = ({
-  design,
-  onRegenerate,
-  onSaveToLibrary,
-  onShopProducts,
-  onCreateVariation
-}) => {
-  const [isLiked, setIsLiked] = useState(false);
-  const [showShareOptions, setShowShareOptions] = useState(false);
-  const [imageLoaded, setImageLoaded] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const { user } = useAuth();
+interface DesignShowcaseProps {
+  design: DesignData;
+  showStats?: boolean;
+  showActions?: boolean;
+  onLike?: (designId: string) => void;
+  onShare?: (design: DesignData) => void;
+  onPurchase?: (design: DesignData) => void;
+}
 
-  const handleShare = async (platform?: string) => {
-    const shareData = {
-      title: `Check out my AI-generated design: "${design.prompt}"`,
-      text: `Created with Promptheos AI - Transform your ideas into beautiful designs!`,
-      url: window.location.href
+export const DesignShowcase = ({ 
+  design, 
+  showStats = true, 
+  showActions = true,
+  onLike,
+  onShare,
+  onPurchase 
+}: DesignShowcaseProps) => {
+  const [isLiked, setIsLiked] = useState(false);
+  const [stats, setStats] = useState({
+    likes: design.likes || 0,
+    views: design.views || 0,
+    shares: design.shares || 0
+  });
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Load user interaction state
+  useEffect(() => {
+    const loadUserInteractions = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user || !design.id) return;
+
+        const { data: like } = await supabase
+          .from('design_likes')
+          .select('id')
+          .eq('design_id', design.id)
+          .eq('user_id', user.id)
+          .single();
+
+        setIsLiked(!!like);
+      } catch (error) {
+        console.error('Failed to load user interactions:', error);
+      }
     };
 
-    // Increment share count if design is saved
-    if (design.id) {
-      try {
-        await designService.incrementShareCount(design.id);
-      } catch (error) {
-        console.warn('Failed to increment share count:', error);
-      }
-    }
+    loadUserInteractions();
+  }, [design.id]);
 
-    if (platform) {
-      const urls = {
-        facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareData.url)}&quote=${encodeURIComponent(shareData.text)}`,
-        twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareData.text)}&url=${encodeURIComponent(shareData.url)}`,
-        instagram: shareData.url // Instagram doesn't support direct URL sharing
-      };
-      
-      if (urls[platform as keyof typeof urls]) {
-        window.open(urls[platform as keyof typeof urls], '_blank', 'width=600,height=400');
-      }
-    } else {
-      // Use Web Share API if available
-      if (navigator.share) {
-        try {
-          await navigator.share(shareData);
-          toast.success('Design shared successfully!');
-        } catch (error) {
-          if (error.name !== 'AbortError') {
-            handleCopyLink();
-          }
-        }
-      } else {
-        handleCopyLink();
-      }
-    }
-  };
-
-  const handleCopyLink = async () => {
+  // Handle like toggle
+  const handleLike = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
-      toast.success('Link copied to clipboard!');
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast.error('Please sign in to like designs');
+        return;
+      }
+
+      setIsLoading(true);
+
+      if (isLiked) {
+        // Unlike
+        await supabase
+          .from('design_likes')
+          .delete()
+          .eq('design_id', design.id)
+          .eq('user_id', user.id);
+
+        setStats(prev => ({ ...prev, likes: prev.likes - 1 }));
+        setIsLiked(false);
+      } else {
+        // Like
+        await supabase
+          .from('design_likes')
+          .insert({
+            design_id: design.id,
+            user_id: user.id
+          });
+
+        setStats(prev => ({ ...prev, likes: prev.likes + 1 }));
+        setIsLiked(true);
+      }
+
+      // Call parent callback
+      if (onLike) {
+        onLike(design.id);
+      }
+
     } catch (error) {
-      toast.error('Failed to copy link');
+      console.error('Like error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Failed to update like';
+      toast.error(errorMessage);
+    } finally {
+      setIsLoading(false);
     }
   };
 
+  // Handle share
+  const handleShare = async () => {
+    try {
+      setIsLoading(true);
+
+      // Increment share count
+      await supabase
+        .from('designs')
+        .update({ 
+          shares: (stats.shares || 0) + 1 
+        })
+        .eq('id', design.id);
+
+      setStats(prev => ({ ...prev, shares: prev.shares + 1 }));
+
+      // Share via Web Share API or fallback
+      if (navigator.share) {
+        await navigator.share({
+          title: `Check out this design: ${design.prompt}`,
+          text: `Amazing AI-generated design created with Promptheos`,
+          url: window.location.href
+        });
+      } else {
+        // Fallback: copy to clipboard
+        await navigator.clipboard.writeText(window.location.href);
+        toast.success('Design link copied to clipboard!');
+      }
+
+      // Call parent callback
+      if (onShare) {
+        onShare(design);
+      }
+
+    } catch (error) {
+      console.error('Share error:', error);
+      toast.error('Failed to share design');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Handle download
   const handleDownload = async () => {
     try {
-      const response = await fetch(design.imageUrl);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `promptheos-design-${Date.now()}.png`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-      toast.success('Design downloaded successfully!');
+      setIsLoading(true);
+
+      // Create download link
+      const link = document.createElement('a');
+      link.href = design.imageUrl;
+      link.download = `promptheos-design-${design.id}.png`;
+      link.target = '_blank';
+      
+      // Trigger download
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast.success('Design downloaded!');
     } catch (error) {
+      console.error('Download error:', error);
       toast.error('Failed to download design');
+    } finally {
+      setIsLoading(false);
     }
+  };
+
+  // Handle purchase
+  const handlePurchase = () => {
+    if (onPurchase) {
+      onPurchase(design);
+    } else {
+      // Default behavior: navigate to product selection
+      const params = new URLSearchParams({
+        prompt: design.prompt,
+        imageUrl: design.imageUrl
+      });
+      window.location.href = `/place?${params.toString()}`;
+    }
+  };
+
+  // Format time ago
+  const formatTimeAgo = (dateString?: string) => {
+    if (!dateString) return '';
+    
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
+    
+    if (diffInHours < 1) return 'Just now';
+    if (diffInHours < 24) return `${diffInHours}h ago`;
+    if (diffInHours < 168) return `${Math.floor(diffInHours / 24)}d ago`;
+    return date.toLocaleDateString();
   };
 
   return (
-    <div className="space-y-6">
-      {/* Main Design Display */}
-      <Card className="overflow-hidden bg-gradient-to-br from-white to-gray-50 border-2 border-promptheos-gold/20 divine-shadow">
-        <CardContent className="p-0">
-          <div className="relative">
-            {/* Design Image */}
-            <div className="aspect-square relative bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
-              {!imageLoaded && (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-promptheos-gold"></div>
-                </div>
-              )}
-              <img
-                src={design.imageUrl}
-                alt={design.prompt}
-                className={`w-full h-full object-cover transition-opacity duration-300 ${
-                  imageLoaded ? 'opacity-100' : 'opacity-0'
-                }`}
-                onLoad={() => setImageLoaded(true)}
-                onError={() => toast.error('Failed to load design image')}
-              />
-              
-              {/* Confidence Score Overlay */}
-              <div className="absolute top-4 right-4">
-                <Badge className="bg-green-500/90 text-white backdrop-blur-sm">
-                  <Sparkles className="w-3 h-3 mr-1" />
-                  {Math.round(design.confidence * 100)}% Quality
-                </Badge>
-              </div>
+    <Card className="overflow-hidden hover:shadow-lg transition-shadow">
+      {/* Image */}
+      <div className="relative aspect-square overflow-hidden bg-gray-100">
+        <img
+          src={design.imageUrl}
+          alt={design.prompt}
+          className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+          loading="lazy"
+        />
+        
+        {/* Overlay badges */}
+        <div className="absolute top-3 left-3 space-y-2">
+          {design.confidence && design.confidence > 0.8 && (
+            <Badge variant="secondary" className="bg-green-500/90 text-white">
+              <Sparkles className="w-3 h-3 mr-1" />
+              High Quality
+            </Badge>
+          )}
+          
+          {design.style && (
+            <Badge variant="outline" className="bg-white/90">
+              {design.style}
+            </Badge>
+          )}
+        </div>
 
-              {/* Like Button */}
+        {/* Stats overlay */}
+        {showStats && (
+          <div className="absolute top-3 right-3 space-y-1">
+            {stats.views > 0 && (
+              <div className="bg-black/70 text-white px-2 py-1 rounded text-xs flex items-center gap-1">
+                <Eye className="w-3 h-3" />
+                {stats.views}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Content */}
+      <div className="p-4 space-y-3">
+        {/* Prompt */}
+        <div>
+          <h3 className="font-medium text-sm mb-1 line-clamp-2">
+            {design.prompt}
+          </h3>
+          
+          {design.enhancedPrompt && (
+            <p className="text-xs text-gray-500 line-clamp-1">
+              Enhanced: {design.enhancedPrompt}
+            </p>
+          )}
+        </div>
+
+        {/* Marketing tags */}
+        {design.marketingTags && design.marketingTags.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {design.marketingTags.slice(0, 3).map((tag, index) => (
+              <Badge key={index} variant="outline" className="text-xs">
+                {tag}
+              </Badge>
+            ))}
+          </div>
+        )}
+
+        {/* Meta info */}
+        <div className="flex items-center justify-between text-xs text-gray-500">
+          <div className="flex items-center gap-1">
+            <User className="w-3 h-3" />
+            <span>AI Generated</span>
+          </div>
+          
+          {design.createdAt && (
+            <div className="flex items-center gap-1">
+              <Clock className="w-3 h-3" />
+              <span>{formatTimeAgo(design.createdAt)}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Actions */}
+        {showActions && (
+          <div className="flex items-center justify-between pt-2 border-t">
+            <div className="flex items-center gap-2">
               <Button
                 variant="ghost"
                 size="sm"
-                className={`absolute top-4 left-4 backdrop-blur-sm ${
-                  isLiked ? 'bg-red-500/90 text-white' : 'bg-white/90'
-                }`}
-                onClick={async () => {
-                  if (design.id) {
-                    try {
-                      const newFavoriteState = !isLiked;
-                      await designService.toggleFavorite(design.id, newFavoriteState);
-                      setIsLiked(newFavoriteState);
-                      toast.success(newFavoriteState ? 'Added to favorites' : 'Removed from favorites');
-                    } catch (error) {
-                      toast.error('Failed to update favorites');
-                    }
-                  } else {
-                    setIsLiked(!isLiked);
-                    toast.success(isLiked ? 'Removed from favorites' : 'Added to favorites');
-                  }
-                }}
+                onClick={handleLike}
+                disabled={isLoading}
+                className={`p-2 ${isLiked ? 'text-red-500' : 'text-gray-500'}`}
               >
                 <Heart className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} />
+                <span className="ml-1 text-xs">{stats.likes}</span>
+              </Button>
+
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleShare}
+                disabled={isLoading}
+                className="p-2 text-gray-500"
+              >
+                <Share2 className="w-4 h-4" />
+                <span className="ml-1 text-xs">{stats.shares}</span>
+              </Button>
+
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleDownload}
+                disabled={isLoading}
+                className="p-2 text-gray-500"
+              >
+                <Download className="w-4 h-4" />
               </Button>
             </div>
 
-            {/* Action Buttons */}
-            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleDownload}
-                  className="bg-white/90 hover:bg-white text-gray-800"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  Download
-                </Button>
-                
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setShowShareOptions(!showShareOptions)}
-                  className="bg-white/90 hover:bg-white text-gray-800"
-                >
-                  <Share2 className="w-4 h-4 mr-2" />
-                  Share
-                </Button>
-                
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={async () => {
-                    if (!user) {
-                      toast.error('Please sign in to save designs');
-                      return;
-                    }
-                    
-                    if (design.id) {
-                      toast.success('Design already saved!');
-                      return;
-                    }
-                    
-                    setIsSaving(true);
-                    try {
-                      const savedDesign = await designService.saveDesign(user, {
-                        prompt: design.prompt,
-                        enhancedPrompt: design.enhancedPrompt,
-                        imageUrl: design.imageUrl,
-                        style: design.style,
-                        confidence: design.confidence,
-                        marketingTags: design.marketingTags
-                      });
-                      
-                      if (savedDesign) {
-                        // Update design ID
-                        design.id = savedDesign.id;
-                        toast.success('Design saved to your library!');
-                        onSaveToLibrary?.();
-                      } else {
-                        toast.error('Failed to save design');
-                      }
-                    } catch (error) {
-                      console.error('Save error:', error);
-                      toast.error('Failed to save design');
-                    } finally {
-                      setIsSaving(false);
-                    }
-                  }}
-                  disabled={isSaving}
-                  className="bg-white/90 hover:bg-white text-gray-800"
-                >
-                  <Palette className="w-4 h-4 mr-2" />
-                  {isSaving ? 'Saving...' : design.id ? 'Saved' : 'Save'}
-                </Button>
-                
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={onShopProducts}
-                  className="bg-promptheos-gold hover:bg-promptheos-gold/80 text-white"
-                >
-                  <ShoppingBag className="w-4 h-4 mr-2" />
-                  Shop
-                </Button>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Share Options */}
-      {showShareOptions && (
-        <Card className="bg-white/95 backdrop-blur-sm border border-gray-200">
-          <CardContent className="p-4">
-            <h4 className="font-medium text-gray-800 mb-3">Share your design</h4>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleShare('facebook')}
-                className="text-blue-600 border-blue-200 hover:bg-blue-50"
-              >
-                <Facebook className="w-4 h-4 mr-2" />
-                Facebook
-              </Button>
-              
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleShare('twitter')}
-                className="text-sky-500 border-sky-200 hover:bg-sky-50"
-              >
-                <Twitter className="w-4 h-4 mr-2" />
-                Twitter
-              </Button>
-              
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleShare('instagram')}
-                className="text-pink-500 border-pink-200 hover:bg-pink-50"
-              >
-                <Instagram className="w-4 h-4 mr-2" />
-                Instagram
-              </Button>
-              
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleCopyLink}
-                className="text-gray-600 border-gray-200 hover:bg-gray-50"
-              >
-                <Copy className="w-4 h-4 mr-2" />
-                Copy Link
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Design Details */}
-      <Card>
-        <CardContent className="p-6 space-y-4">
-          <div>
-            <h3 className="text-lg font-semibold text-promptheos-charcoal mb-2">
-              Design Details
-            </h3>
-            <div className="space-y-3">
-              <div>
-                <span className="text-sm font-medium text-gray-600">Original Prompt:</span>
-                <p className="text-gray-800 bg-gray-50 rounded p-2 mt-1">"{design.prompt}"</p>
-              </div>
-              
-              <div>
-                <span className="text-sm font-medium text-gray-600">AI Enhanced Prompt:</span>
-                <p className="text-gray-800 bg-blue-50 rounded p-2 mt-1 text-sm leading-relaxed">
-                  "{design.enhancedPrompt}"
-                </p>
-              </div>
-              
-              <div>
-                <span className="text-sm font-medium text-gray-600">Style & Tags:</span>
-                <div className="flex flex-wrap gap-1 mt-2">
-                  <Badge variant="outline" className="bg-promptheos-gold/10 text-promptheos-gold border-promptheos-gold/30">
-                    {design.style}
-                  </Badge>
-                  {design.marketingTags.slice(0, 6).map((tag, index) => (
-                    <Badge key={index} variant="outline" className="text-xs">
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-4 border-t">
             <Button
-              variant="outline"
-              onClick={onRegenerate}
-              className="border-promptheos-gold/30 text-promptheos-gold hover:bg-promptheos-gold/10"
+              onClick={handlePurchase}
+              size="sm"
+              className="text-xs"
             >
-              <RefreshCw className="w-4 h-4 mr-2" />
-              Regenerate
-            </Button>
-            
-            <Button
-              variant="outline"
-              onClick={onCreateVariation}
-              className="border-blue-300 text-blue-600 hover:bg-blue-50"
-            >
-              <Sparkles className="w-4 h-4 mr-2" />
-              Create Variation
-            </Button>
-            
-            <Button
-              onClick={onShopProducts}
-              className="bg-promptheos-gold hover:bg-promptheos-gold/90 text-white"
-            >
-              <ShoppingBag className="w-4 h-4 mr-2" />
-              Shop This Design
+              <ShoppingCart className="w-3 h-3 mr-1" />
+              Buy Now
             </Button>
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        )}
+      </div>
+    </Card>
   );
 };
