@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+
+import { useState, useEffect } from 'react';
 import { useDebouncedCallback } from 'use-debounce';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -55,6 +56,11 @@ export const InstantPreview = ({ prompt, style, onPreviewReady }: InstantPreview
       // Get preview images based on style
       const styleImages = STYLE_PREVIEWS[style] || STYLE_PREVIEWS['bold'];
       
+      if (!styleImages || styleImages.length === 0) {
+        setIsGenerating(false);
+        return;
+      }
+      
       // Select image based on prompt hash for consistency
       const promptHash = prompt.split('').reduce((a, b) => {
         a = ((a << 5) - a) + b.charCodeAt(0);
@@ -67,19 +73,21 @@ export const InstantPreview = ({ prompt, style, onPreviewReady }: InstantPreview
       // Simulate processing time
       await new Promise(resolve => setTimeout(resolve, 800));
 
-      setPreviewUrl(selectedImage);
-      setIsGenerating(false);
-      
-      // Simulate confidence based on prompt length and complexity
-      const words = prompt.split(' ').length;
-      const complexity = Math.min(words / 5, 1); // Max at 5 words
-      const styleMatch = style ? 0.2 : 0;
-      const calculatedConfidence = Math.min((complexity + styleMatch + 0.4) * 100, 95);
-      
-      setConfidence(Math.round(calculatedConfidence));
-      
-      if (onPreviewReady) {
-        onPreviewReady(selectedImage);
+      if (selectedImage) {
+        setPreviewUrl(selectedImage);
+        setIsGenerating(false);
+        
+        // Simulate confidence based on prompt length and complexity
+        const words = prompt.split(' ').length;
+        const complexity = Math.min(words / 5, 1); // Max at 5 words
+        const styleMatch = style ? 0.2 : 0;
+        const calculatedConfidence = Math.min((complexity + styleMatch + 0.4) * 100, 95);
+        
+        setConfidence(Math.round(calculatedConfidence));
+        
+        if (onPreviewReady) {
+          onPreviewReady(selectedImage);
+        }
       }
     } catch (error) {
       logger.error('Preview generation failed for instant preview', {

@@ -4,14 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import { 
   Download, 
   RotateCcw, 
-  Move, 
   ZoomIn, 
-  ZoomOut, 
-  Palette,
+  ZoomOut,
   Sun,
   Contrast,
   Droplets,
@@ -71,7 +68,7 @@ export const Phase1CanvasEditor = ({
   });
   const [layers, setLayers] = useState<Layer[]>([]);
   const [selectedLayer, setSelectedLayer] = useState<string | null>(null);
-  const [canvasSize, setCanvasSize] = useState({ width: 800, height: 600 });
+  const [canvasSize] = useState({ width: 800, height: 600 });
   const [isLoading, setIsLoading] = useState(true);
   const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
@@ -177,14 +174,20 @@ export const Phase1CanvasEditor = ({
   const handleUndo = () => {
     if (historyIndex > 0) {
       setHistoryIndex(historyIndex - 1);
-      restoreFromHistory(history[historyIndex - 1]);
+      const dataURL = history[historyIndex - 1];
+      if (dataURL) {
+        restoreFromHistory(dataURL);
+      }
     }
   };
 
   const handleRedo = () => {
     if (historyIndex < history.length - 1) {
       setHistoryIndex(historyIndex + 1);
-      restoreFromHistory(history[historyIndex + 1]);
+      const dataURL = history[historyIndex + 1];
+      if (dataURL) {
+        restoreFromHistory(dataURL);
+      }
     }
   };
 
@@ -236,7 +239,7 @@ export const Phase1CanvasEditor = ({
       onDownload?.();
     } catch (error) {
       toast.error('Failed to download image');
-      logger.error('Download failed:', error);
+      logger.error('Download failed:', error as Record<string, unknown>);
     }
   };
 
@@ -250,7 +253,7 @@ export const Phase1CanvasEditor = ({
       toast.success('Design saved successfully!');
     } catch (error) {
       toast.error('Failed to save design');
-      logger.error('Save failed:', error);
+      logger.error('Save failed:', error as Record<string, unknown>);
     }
   };
 
@@ -383,7 +386,6 @@ export const Phase1CanvasEditor = ({
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Palette className="w-4 h-4" />
                 Image Adjustments
               </CardTitle>
             </CardHeader>
@@ -569,4 +571,3 @@ export const Phase1CanvasEditor = ({
     </div>
   );
 };
-

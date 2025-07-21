@@ -1,14 +1,13 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { 
   Download, 
   Upload,
-  Palette,
   Monitor,
   Smartphone,
   Tablet
@@ -27,14 +26,11 @@ export const PrintifyStyleCanvas = ({ designImageUrl, onSave }: PrintifyStyleCan
   const [selectedProduct, setSelectedProduct] = useState<PrintifyProduct | null>(null);
   const [products, setProducts] = useState<PrintifyProduct[]>([]);
   const [selectedVariant, setSelectedVariant] = useState<any>(null);
-  const [selectedSide, setSelectedSide] = useState('front');
-  const [designPosition, setDesignPosition] = useState({ x: 0, y: 0 });
+  const [designPosition] = useState({ x: 0, y: 0 });
   const [designSize, setDesignSize] = useState({ width: 200, height: 200 });
   const [designRotation, setDesignRotation] = useState(0);
-  const [canvasSize, setCanvasSize] = useState({ width: 400, height: 500 });
+  const [canvasSize] = useState({ width: 400, height: 500 });
   const [previewMode, setPreviewMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isLoading, setIsLoading] = useState(true);
 
   // Load products on mount
@@ -44,7 +40,7 @@ export const PrintifyStyleCanvas = ({ designImageUrl, onSave }: PrintifyStyleCan
         const productList = await printifyService.getProducts();
         setProducts(productList);
         if (productList.length > 0) {
-          const defaultProduct = productList.find(p => p.title.toLowerCase().includes('t-shirt')) || productList[0];
+          const defaultProduct = productList.find((p: PrintifyProduct) => p.title.toLowerCase().includes('t-shirt')) || productList[0];
           setSelectedProduct(defaultProduct || null);
         }
       } catch (error) {
@@ -145,17 +141,17 @@ export const PrintifyStyleCanvas = ({ designImageUrl, onSave }: PrintifyStyleCan
 
   const handleVariantChange = (variantId: string) => {
     if (selectedProduct && selectedProduct.variants) {
-      const variant = selectedProduct.variants.find(v => v.id === variantId);
+      const variant = selectedProduct.variants.find((v: any) => v.id === variantId);
       setSelectedVariant(variant || null);
     }
   };
 
   const handleSizeChange = (values: number[]) => {
     const scale = values[0] / 100;
-    setDesignSize(prev => ({
+    setDesignSize({
       width: 200 * scale,
       height: 200 * scale
-    }));
+    });
   };
 
   const handleRotationChange = (values: number[]) => {
@@ -216,7 +212,7 @@ export const PrintifyStyleCanvas = ({ designImageUrl, onSave }: PrintifyStyleCan
       <div className="w-80 bg-white border-r border-gray-200 p-4 overflow-y-auto">
         <div className="space-y-6">
           {/* Product Selection */}
-          <Card>
+          <div className="border rounded-lg">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-medium">Product Selection</CardTitle>
             </CardHeader>
@@ -245,7 +241,7 @@ export const PrintifyStyleCanvas = ({ designImageUrl, onSave }: PrintifyStyleCan
                       <SelectValue placeholder="Select a variant" />
                     </SelectTrigger>
                     <SelectContent>
-                      {selectedProduct.variants.map(variant => (
+                      {selectedProduct.variants.map((variant: any) => (
                         <SelectItem key={variant.id} value={variant.id}>
                           {variant.title} - ${variant.price}
                         </SelectItem>
@@ -255,10 +251,10 @@ export const PrintifyStyleCanvas = ({ designImageUrl, onSave }: PrintifyStyleCan
                 </div>
               )}
             </CardContent>
-          </Card>
+          </div>
 
           {/* Design Controls */}
-          <Card>
+          <div className="border rounded-lg">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-medium">Design Controls</CardTitle>
             </CardHeader>
@@ -293,10 +289,10 @@ export const PrintifyStyleCanvas = ({ designImageUrl, onSave }: PrintifyStyleCan
                 </span>
               </div>
             </CardContent>
-          </Card>
+          </div>
 
           {/* Preview Mode */}
-          <Card>
+          <div className="border rounded-lg">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-medium">Preview Mode</CardTitle>
             </CardHeader>
@@ -328,7 +324,7 @@ export const PrintifyStyleCanvas = ({ designImageUrl, onSave }: PrintifyStyleCan
                 </Button>
               </div>
             </CardContent>
-          </Card>
+          </div>
         </div>
       </div>
 
@@ -374,4 +370,3 @@ export const PrintifyStyleCanvas = ({ designImageUrl, onSave }: PrintifyStyleCan
     </div>
   );
 };
-
