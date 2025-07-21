@@ -1,3 +1,4 @@
+
 // Phase 1 Simple AI Generation - Minimal Implementation
 // Just: User Prompt → OpenAI → Image URL (No complexity)
 
@@ -40,8 +41,8 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({
           success: true,
-          imageUrl: 'https://picsum.photos/1024/1024?random=' + Math.floor(Math.random() * 1000),
-          revisedPrompt: prompt,
+          asset_url: 'https://picsum.photos/1024/1024?random=' + Math.floor(Math.random() * 1000),
+          enhanced_prompt: prompt,
           cost: 0.04,
           generationTime: Date.now() - startTime,
           message: 'Phase 1 Mock Generation - Replace with real API key'
@@ -77,24 +78,38 @@ serve(async (req) => {
 
     if (!response.ok) {
       const error = await response.json()
+      console.error('❌ OpenAI API Error:', error)
       throw new Error(`OpenAI Error: ${error.error?.message || 'Generation failed'}`)
     }
 
     const data = await response.json()
     const imageUrl = data.data[0]?.url
+    const revisedPrompt = data.data[0]?.revised_prompt
 
     if (!imageUrl) {
       throw new Error('No image URL returned')
     }
 
-    // Return simple success response
+    console.log('✅ Generation successful:', { 
+      imageUrl: imageUrl.substring(0, 50) + '...',
+      revisedPrompt: revisedPrompt?.substring(0, 100) + '...',
+      generationTime: Date.now() - startTime
+    })
+
+    // Return response with correct field names expected by OpenAIService
     return new Response(
       JSON.stringify({
         success: true,
-        imageUrl: imageUrl,
-        revisedPrompt: data.data[0]?.revised_prompt || prompt,
+        asset_url: imageUrl, // Changed from imageUrl to asset_url
+        enhanced_prompt: revisedPrompt || phase1Prompt, // Changed from revisedPrompt to enhanced_prompt
         cost: 0.04, // DALL-E 3 HD cost
-        generationTime: Date.now() - startTime
+        generationTime: Date.now() - startTime,
+        processing_info: {
+          ai_service: 'openai-dalle3',
+          processing_time_ms: Date.now() - startTime,
+          model_used: 'dall-e-3',
+          quality: 'hd'
+        }
       }),
       { 
         status: 200, 

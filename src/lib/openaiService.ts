@@ -149,8 +149,8 @@ export class OpenAIService {
       const { data: responseData, error } = await supabase.functions.invoke('quick-generate', {
         body: {
           prompt: request.prompt,
-          user_id: request.userId,
-          auto_product_creation: false
+          timestamp: new Date().toISOString(),
+          requestId: `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
         }
       });
 
@@ -198,17 +198,27 @@ export class OpenAIService {
         };
       }
 
+      // Log the actual response for debugging
+      logger.info('📦 Edge Function Response:', responseData);
+
       // Handle Edge Function response format
       if (!responseData?.success) {
         throw new Error(responseData?.message || 'Edge Function returned unsuccessful response');
       }
 
+      // Extract response data with correct field names
       const imageUrl = responseData.asset_url;
       const revisedPrompt = responseData.enhanced_prompt;
 
       if (!imageUrl) {
+        logger.error('❌ No image URL in response:', responseData);
         throw new Error('No image URL returned from AI service');
       }
+
+      logger.info('✅ Image URL received:', { 
+        imageUrl: imageUrl.substring(0, 50) + '...',
+        enhancedPrompt: revisedPrompt?.substring(0, 100) + '...'
+      });
 
       // Calculate cost based on model and quality
       const cost = this.calculateCost(request.model || this.config.model, request.quality || 'standard');
