@@ -14,7 +14,6 @@ import {
   ShoppingCart
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { designService } from '@/lib/designService';
 import { toast } from 'sonner';
 
 interface DesignData {
@@ -57,21 +56,16 @@ export const DesignShowcase = ({
   });
   const [isLoading, setIsLoading] = useState(false);
 
-  // Load user interaction state
+  // Load user interaction state (simplified without design_likes table)
   useEffect(() => {
     const loadUserInteractions = async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user || !design.id) return;
 
-        const { data: like } = await supabase
-          .from('design_likes')
-          .select('id')
-          .eq('design_id', design.id)
-          .eq('user_id', user.id)
-          .single();
-
-        setIsLiked(!!like);
+        // For now, we'll track likes in localStorage until design_likes table is created
+        const likedDesigns = JSON.parse(localStorage.getItem('likedDesigns') || '[]');
+        setIsLiked(likedDesigns.includes(design.id));
       } catch (error) {
         console.error('Failed to load user interactions:', error);
       }
@@ -80,7 +74,7 @@ export const DesignShowcase = ({
     loadUserInteractions();
   }, [design.id]);
 
-  // Handle like toggle
+  // Handle like toggle (using localStorage for now)
   const handleLike = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -91,25 +85,19 @@ export const DesignShowcase = ({
 
       setIsLoading(true);
 
+      // Update localStorage for now
+      const likedDesigns = JSON.parse(localStorage.getItem('likedDesigns') || '[]');
+      
       if (isLiked) {
         // Unlike
-        await supabase
-          .from('design_likes')
-          .delete()
-          .eq('design_id', design.id)
-          .eq('user_id', user.id);
-
+        const newLikedDesigns = likedDesigns.filter((id: string) => id !== design.id);
+        localStorage.setItem('likedDesigns', JSON.stringify(newLikedDesigns));
         setStats(prev => ({ ...prev, likes: prev.likes - 1 }));
         setIsLiked(false);
       } else {
         // Like
-        await supabase
-          .from('design_likes')
-          .insert({
-            design_id: design.id,
-            user_id: user.id
-          });
-
+        likedDesigns.push(design.id);
+        localStorage.setItem('likedDesigns', JSON.stringify(likedDesigns));
         setStats(prev => ({ ...prev, likes: prev.likes + 1 }));
         setIsLiked(true);
       }
@@ -133,13 +121,19 @@ export const DesignShowcase = ({
     try {
       setIsLoading(true);
 
-      // Increment share count
-      await supabase
+      // Update share count in design_metadata instead of non-existent shares column
+      const { error } = await supabase
         .from('designs')
         .update({ 
-          shares: (stats.shares || 0) + 1 
+          design_metadata: { 
+            shares: (stats.shares || 0) + 1 
+          }
         })
         .eq('id', design.id);
+
+      if (error) {
+        console.warn('Could not update share count:', error);
+      }
 
       setStats(prev => ({ ...prev, shares: prev.shares + 1 }));
 

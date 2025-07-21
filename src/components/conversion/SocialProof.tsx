@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -96,6 +97,10 @@ export const SocialProof = () => {
 
   const review = SAMPLE_REVIEWS[currentReview];
   const order = RECENT_ORDERS[currentOrder];
+
+  if (!review || !order) {
+    return null; // Safety check
+  }
 
   return (
     <div className="space-y-4">

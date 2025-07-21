@@ -1,10 +1,10 @@
+
 import { useState, useRef, useCallback } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { 
   RotateCw, 
-  Move, 
   ZoomIn, 
   ZoomOut,
   Download,
@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { printifyService } from '@/lib/printifyService';
 import { PrintifyProduct, PrintifyVariant } from '@/types/printify';
 
 interface PrintifyStyleCanvasProps {
@@ -39,7 +38,6 @@ export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave }: Printif
 
   // Get product variants
   const productVariants = selectedProduct?.variants || [];
-  const defaultVariant = productVariants.find((p: PrintifyVariant) => p.is_default) || productVariants[0];
 
   // Canvas drawing effect
   const drawCanvas = useCallback(() => {
@@ -129,14 +127,16 @@ export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave }: Printif
       if (onSave) {
         onSave(designData);
       } else {
-        // Direct save to Supabase
+        // Direct save to Supabase - store enhanced_prompt in design_metadata
         const { error } = await supabase
           .from('designs')
           .insert({
             prompt: design.prompt,
-            enhanced_prompt: design.enhancedPrompt,
             asset_url: design.imageUrl,
-            design_metadata: designData
+            design_metadata: {
+              enhanced_prompt: design.enhancedPrompt,
+              canvas_settings: designData
+            }
           });
 
         if (error) throw error;
@@ -160,6 +160,11 @@ export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave }: Printif
     link.href = canvas.toDataURL();
     link.click();
   };
+
+  // Use effect to draw canvas when dependencies change
+  React.useEffect(() => {
+    drawCanvas();
+  }, [drawCanvas]);
 
   return (
     <div className="grid md:grid-cols-2 gap-6">
