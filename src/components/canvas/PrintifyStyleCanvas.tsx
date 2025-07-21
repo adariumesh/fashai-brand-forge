@@ -1,635 +1,377 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+
+import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { toast } from 'sonner';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Slider } from '@/components/ui/slider';
 import { 
   Download, 
-  Plus, 
-  Type, 
-  Upload, 
-  Zap,
-  Move3D,
-  RotateCcw,
-  Trash2,
-  Eye,
-  EyeOff,
-  Copy,
-  Layers,
-  Settings
+  Upload,
+  Palette,
+  Monitor,
+  Smartphone,
+  Tablet
 } from 'lucide-react';
-
-interface PrintifyProduct {
-  id: string;
-  title: string;
-  brand: string;
-  model: string;
-  images: Array<{
-    src: string;
-    variant_ids: number[];
-    position: string;
-    is_default: boolean;
-  }>;
-  variants: Array<{
-    id: number;
-    title: string;
-    options: Record<string, string>;
-    price: number;
-    is_enabled: boolean;
-  }>;
-  print_areas: Array<{
-    variant_ids: number[];
-    placeholders: Array<{
-      position: string;
-      images: Array<{
-        name: string;
-        type: string;
-        height: number;
-        width: number;
-        x: number;
-        y: number;
-        scale: number;
-        angle: number;
-      }>;
-    }>;
-  }>;
-  description: string;
-  tags: string[];
-  options: Array<{
-    name: string;
-    type: string;
-    values: Array<{
-      id: number;
-      title: string;
-      colors?: string[];
-    }>;
-  }>;
-}
-
-interface CanvasLayer {
-  id: string;
-  type: 'text' | 'image';
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  rotation: number;
-  visible: boolean;
-  zIndex: number;
-  text?: string;
-  fontSize?: number;
-  fontColor?: string;
-  fontFamily?: string;
-  imageUrl?: string;
-}
+import { printifyService } from '@/lib/printifyService';
+import { PrintifyProduct } from '@/types/printify';
+import { toast } from 'sonner';
 
 interface PrintifyStyleCanvasProps {
-  onExport?: (imageUrl: string) => void;
-  onDesignChange?: (designData: any) => void;
-  initialDesign?: any;
+  designImageUrl: string;
+  onSave?: (canvasData: string) => void;
 }
 
-export const PrintifyStyleCanvas: React.FC<PrintifyStyleCanvasProps> = ({
-  onExport,
-  onDesignChange,
-  initialDesign
-}) => {
-  // Product and canvas state
-  const [products, setProducts] = useState<PrintifyProduct[]>([]);
-  const [selectedProduct, setSelectedProduct] = useState<PrintifyProduct | null>(null);
-  const [selectedVariant, setSelectedVariant] = useState<number | null>(null);
-  const [selectedSide, setSelectedSide] = useState<'front' | 'back'>('front');
-  const [loading, setLoading] = useState(true);
-  
-  // Canvas and layers
+export const PrintifyStyleCanvas = ({ designImageUrl, onSave }: PrintifyStyleCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [layers, setLayers] = useState<CanvasLayer[]>([]);
-  const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(1);
-  const [canvasSize, setCanvasSize] = useState({ width: 400, height: 400 });
-  
-  // UI state
-  const [showLayerPanel, setShowLayerPanel] = useState(true);
+  const [selectedProduct, setSelectedProduct] = useState<PrintifyProduct | null>(null);
+  const [products, setProducts] = useState<PrintifyProduct[]>([]);
+  const [selectedVariant, setSelectedVariant] = useState<any>(null);
+  const [selectedSide, setSelectedSide] = useState('front');
+  const [designPosition, setDesignPosition] = useState({ x: 0, y: 0 });
+  const [designSize, setDesignSize] = useState({ width: 200, height: 200 });
+  const [designRotation, setDesignRotation] = useState(0);
+  const [canvasSize, setCanvasSize] = useState({ width: 400, height: 500 });
+  const [previewMode, setPreviewMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [isLoading, setIsLoading] = useState(true);
 
   // Load products on mount
   useEffect(() => {
     const loadProducts = async () => {
       try {
-        const response = await fetch('/api/printify/products');
-        if (response.ok) {
-          const data = await response.json();
-          setProducts(data.data || []);
-          // Auto-select first product if available
-          if (data.data && data.data.length > 0) {
-            const firstProduct = data.data[0];
-            setSelectedProduct(firstProduct);
-            if (firstProduct.variants && firstProduct.variants.length > 0) {
-              setSelectedVariant(firstProduct.variants[0].id);
-            }
-          }
+        const productList = await printifyService.getProducts();
+        setProducts(productList);
+        if (productList.length > 0) {
+          const defaultProduct = productList.find(p => p.title.toLowerCase().includes('t-shirt')) || productList[0];
+          setSelectedProduct(defaultProduct || null);
         }
-        setLoading(false);
       } catch (error) {
         console.error('Failed to load products:', error);
-        setLoading(false);
         toast.error('Failed to load products');
+      } finally {
+        setIsLoading(false);
       }
     };
-    
+
     loadProducts();
   }, []);
 
-  // Load initial design if provided
+  // Update canvas when product or variant changes
   useEffect(() => {
-    if (initialDesign && initialDesign.layers) {
-      setLayers(initialDesign.layers);
-      if (initialDesign.selectedProduct) {
-        const product = products.find(p => p.id === initialDesign.selectedProduct);
-        if (product) {
-          setSelectedProduct(product);
-        }
-      }
+    if (selectedProduct && selectedProduct.variants && selectedProduct.variants.length > 0) {
+      setSelectedVariant(selectedProduct.variants[0]);
     }
-  }, [initialDesign, products]);
+  }, [selectedProduct]);
 
-  // Canvas drawing and interaction
-  const drawCanvas = useCallback(() => {
+  // Initialize canvas
+  useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !selectedProduct) return;
-    
+    if (!canvas) return;
+
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    canvas.width = canvasSize.width;
+    canvas.height = canvasSize.height;
 
     // Clear canvas
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     // Draw product mockup background
-    const productImage = selectedProduct.images?.find(img => 
-      img.position === selectedSide && img.is_default
-    );
-    
-    if (productImage) {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    if (selectedProduct && selectedVariant) {
+      const productImage = new Image();
+      productImage.crossOrigin = 'anonymous';
+      productImage.onload = () => {
+        // Draw product background
+        const scale = Math.min(canvas.width / productImage.width, canvas.height / productImage.height);
+        const scaledWidth = productImage.width * scale;
+        const scaledHeight = productImage.height * scale;
+        const x = (canvas.width - scaledWidth) / 2;
+        const y = (canvas.height - scaledHeight) / 2;
         
-        // Draw layers on top
-        drawLayers(ctx);
+        ctx.drawImage(productImage, x, y, scaledWidth, scaledHeight);
+        
+        // Draw design overlay
+        drawDesign(ctx);
       };
-      img.src = productImage.src;
-    } else {
-      // Draw layers without background
-      drawLayers(ctx);
-    }
-  }, [selectedProduct, selectedSide, layers, zoom]);
-
-  const drawLayers = (ctx: CanvasRenderingContext2D) => {
-    // Sort layers by zIndex
-    const sortedLayers = [...layers].sort((a, b) => a.zIndex - b.zIndex);
-    
-    sortedLayers.forEach(layer => {
-      if (!layer.visible) return;
       
+      // Use placeholder if no product image available
+      productImage.src = selectedVariant?.image || 'https://via.placeholder.com/400x500/f0f0f0/cccccc?text=Product';
+    } else {
+      drawDesign(ctx);
+    }
+  }, [selectedProduct, selectedVariant, designPosition, designSize, designRotation, canvasSize, designImageUrl]);
+
+  const drawDesign = (ctx: CanvasRenderingContext2D) => {
+    if (!designImageUrl) return;
+
+    const designImage = new Image();
+    designImage.crossOrigin = 'anonymous';
+    designImage.onload = () => {
       ctx.save();
       
-      // Apply transformations
-      ctx.translate(layer.x + layer.width / 2, layer.y + layer.height / 2);
-      ctx.rotate((layer.rotation * Math.PI) / 180);
-      ctx.scale(zoom, zoom);
+      // Translate to design position
+      ctx.translate(
+        designPosition.x + designSize.width / 2, 
+        designPosition.y + designSize.height / 2
+      );
       
-      if (layer.type === 'text' && layer.text) {
-        // Draw text layer
-        ctx.font = `${layer.fontSize || 24}px ${layer.fontFamily || 'Arial'}`;
-        ctx.fillStyle = layer.fontColor || '#000000';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(layer.text, 0, 0);
-        
-        // Draw selection outline if selected
-        if (layer.id === selectedLayerId) {
-          ctx.strokeStyle = '#3b82f6';
-          ctx.lineWidth = 2;
-          ctx.setLineDash([5, 5]);
-          const textMetrics = ctx.measureText(layer.text);
-          ctx.strokeRect(
-            -textMetrics.width / 2 - 5,
-            -(layer.fontSize || 24) / 2 - 5,
-            textMetrics.width + 10,
-            (layer.fontSize || 24) + 10
-          );
-        }
-      } else if (layer.type === 'image' && layer.imageUrl) {
-        // Draw image layer
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          ctx.drawImage(img, -layer.width / 2, -layer.height / 2, layer.width, layer.height);
-          
-          // Draw selection outline if selected
-          if (layer.id === selectedLayerId) {
-            ctx.strokeStyle = '#3b82f6';
-            ctx.lineWidth = 2;
-            ctx.setLineDash([5, 5]);
-            ctx.strokeRect(-layer.width / 2 - 2, -layer.height / 2 - 2, layer.width + 4, layer.height + 4);
-          }
-        };
-        img.src = layer.imageUrl;
-      }
+      // Apply rotation
+      ctx.rotate((designRotation * Math.PI) / 180);
+      
+      // Draw design
+      ctx.drawImage(
+        designImage,
+        -designSize.width / 2,
+        -designSize.height / 2,
+        designSize.width,
+        designSize.height
+      );
       
       ctx.restore();
-    });
-  };
-
-  // Redraw canvas when dependencies change
-  useEffect(() => {
-    drawCanvas();
-  }, [drawCanvas]);
-
-  // Layer management functions
-  const addTextLayer = (text: string = 'New Text') => {
-    const newLayer: CanvasLayer = {
-      id: `text_${Date.now()}`,
-      type: 'text',
-      x: canvasSize.width / 2 - 50,
-      y: canvasSize.height / 2 - 12,
-      width: 100,
-      height: 24,
-      rotation: 0,
-      visible: true,
-      zIndex: layers.length,
-      text,
-      fontSize: 24,
-      fontColor: '#000000',
-      fontFamily: 'Arial'
     };
     
-    setLayers([...layers, newLayer]);
-    setSelectedLayerId(newLayer.id);
+    designImage.src = designImageUrl;
   };
 
-  const addImageLayer = (imageUrl: string) => {
-    const newLayer: CanvasLayer = {
-      id: `image_${Date.now()}`,
-      type: 'image',
-      x: canvasSize.width / 2 - 50,
-      y: canvasSize.height / 2 - 50,
-      width: 100,
-      height: 100,
-      rotation: 0,
-      visible: true,
-      zIndex: layers.length,
-      imageUrl
-    };
-    
-    setLayers([...layers, newLayer]);
-    setSelectedLayerId(newLayer.id);
-  };
-
-  const updateLayer = (layerId: string, updates: Partial<CanvasLayer>) => {
-    setLayers(layers.map(layer => 
-      layer.id === layerId ? { ...layer, ...updates } : layer
-    ));
-  };
-
-  const deleteLayer = (layerId: string) => {
-    setLayers(layers.filter(layer => layer.id !== layerId));
-    if (selectedLayerId === layerId) {
-      setSelectedLayerId(null);
+  const handleProductChange = (productId: string) => {
+    const product = products.find(p => p.id === productId);
+    if (product) {
+      setSelectedProduct(product);
     }
   };
 
-  const toggleLayerVisibility = (layerId: string) => {
-    updateLayer(layerId, { 
-      visible: !layers.find(layer => layer.id === layerId)?.visible 
-    });
-  };
-
-  const duplicateLayer = (layerId: string) => {
-    const layer = layers.find(l => l.id === layerId);
-    if (layer) {
-      const newLayer = {
-        ...layer,
-        id: `${layer.type}_${Date.now()}`,
-        x: layer.x + 20,
-        y: layer.y + 20,
-        zIndex: layers.length
-      };
-      setLayers([...layers, newLayer]);
+  const handleVariantChange = (variantId: string) => {
+    if (selectedProduct && selectedProduct.variants) {
+      const variant = selectedProduct.variants.find(v => v.id === variantId);
+      setSelectedVariant(variant || null);
     }
   };
 
-  // Canvas interaction handlers
-  const handleCanvasClick = (event: React.MouseEvent<HTMLCanvasElement>) => {
+  const handleSizeChange = (values: number[]) => {
+    const scale = values[0] / 100;
+    setDesignSize(prev => ({
+      width: 200 * scale,
+      height: 200 * scale
+    }));
+  };
+
+  const handleRotationChange = (values: number[]) => {
+    setDesignRotation(values[0]);
+  };
+
+  const handleDownload = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    
-    const rect = canvas.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    
-    // Find clicked layer (reverse order to check top layers first)
-    const clickedLayer = [...layers]
-      .reverse()
-      .find(layer => {
-        return layer.visible &&
-               x >= layer.x && x <= layer.x + layer.width &&
-               y >= layer.y && y <= layer.y + layer.height;
-      });
-    
-    if (clickedLayer) {
-      setSelectedLayerId(clickedLayer.id);
-    } else {
-      setSelectedLayerId(null);
-    }
-  };
 
-  // Export functionality
-  const handleExport = async () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    
     try {
-      const dataURL = canvas.toDataURL('image/png', 1.0);
-      onExport?.(dataURL);
-      toast.success('Design exported successfully!');
+      const link = document.createElement('a');
+      link.download = `printify-mockup-${Date.now()}.png`;
+      link.href = canvas.toDataURL();
+      link.click();
+      
+      toast.success('Mockup downloaded successfully!');
     } catch (error) {
-      console.error('Export failed:', error);
-      toast.error('Failed to export design');
+      toast.error('Failed to download mockup');
     }
   };
 
-  // Notify parent of design changes
-  useEffect(() => {
-    if (onDesignChange) {
-      onDesignChange({
-        layers,
-        selectedProduct: selectedProduct?.id,
-        selectedVariant,
-        selectedSide,
-        timestamp: Date.now()
-      });
+  const handleSave = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    try {
+      const dataURL = canvas.toDataURL();
+      onSave?.(dataURL);
+      toast.success('Mockup saved successfully!');
+    } catch (error) {
+      toast.error('Failed to save mockup');
     }
-  }, [layers, selectedProduct?.id, selectedVariant, selectedSide, onDesignChange]);
+  };
 
-  const selectedLayer = layers.find(layer => layer.id === selectedLayerId);
+  const getPreviewSize = () => {
+    switch (previewMode) {
+      case 'mobile':
+        return { width: 300, height: 400 };
+      case 'tablet':
+        return { width: 350, height: 450 };
+      default:
+        return { width: 400, height: 500 };
+    }
+  };
 
-  if (loading) {
+  if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-blue-600"></div>
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
       </div>
     );
   }
 
   return (
-    <div className="h-full flex flex-col bg-gray-50">
-      {/* Top toolbar */}
-      <div className="bg-white border-b border-gray-200 p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <h2 className="text-lg font-semibold">Printify Canvas Editor</h2>
-            {selectedProduct && (
-              <Badge variant="outline">
-                {selectedProduct.title}
-              </Badge>
-            )}
-          </div>
-          
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowLayerPanel(!showLayerPanel)}
-            >
-              <Layers className="w-4 h-4 mr-2" />
-              Layers
-            </Button>
-            <Button onClick={handleExport} size="sm">
-              <Download className="w-4 h-4 mr-2" />
-              Export
-            </Button>
-          </div>
+    <div className="flex h-full bg-gray-50">
+      {/* Left Sidebar - Controls */}
+      <div className="w-80 bg-white border-r border-gray-200 p-4 overflow-y-auto">
+        <div className="space-y-6">
+          {/* Product Selection */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-medium">Product Selection</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Product</label>
+                <Select value={selectedProduct?.id || ''} onValueChange={handleProductChange}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a product" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {products.map(product => (
+                      <SelectItem key={product.id} value={product.id}>
+                        {product.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {selectedProduct && selectedProduct.variants && selectedProduct.variants.length > 0 && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Variant</label>
+                  <Select value={selectedVariant?.id || ''} onValueChange={handleVariantChange}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a variant" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {selectedProduct.variants.map(variant => (
+                        <SelectItem key={variant.id} value={variant.id}>
+                          {variant.title} - ${variant.price}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Design Controls */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-medium">Design Controls</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Size</label>
+                <Slider
+                  value={[(designSize.width / 200) * 100]}
+                  onValueChange={handleSizeChange}
+                  min={50}
+                  max={200}
+                  step={5}
+                  className="w-full"
+                />
+                <span className="text-xs text-gray-500">
+                  {Math.round((designSize.width / 200) * 100)}%
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Rotation</label>
+                <Slider
+                  value={[designRotation]}
+                  onValueChange={handleRotationChange}
+                  min={-180}
+                  max={180}
+                  step={1}
+                  className="w-full"
+                />
+                <span className="text-xs text-gray-500">
+                  {designRotation}°
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Preview Mode */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-medium">Preview Mode</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant={previewMode === 'desktop' ? 'default' : 'outline'}
+                  onClick={() => setPreviewMode('desktop')}
+                  className="flex-1"
+                >
+                  <Monitor className="w-4 h-4" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant={previewMode === 'tablet' ? 'default' : 'outline'}
+                  onClick={() => setPreviewMode('tablet')}
+                  className="flex-1"
+                >
+                  <Tablet className="w-4 h-4" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant={previewMode === 'mobile' ? 'default' : 'outline'}
+                  onClick={() => setPreviewMode('mobile')}
+                  className="flex-1"
+                >
+                  <Smartphone className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
 
-      <div className="flex-1 flex overflow-hidden">
-        {/* Main canvas area */}
-        <div className="flex-1 p-6">
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-            <div className="flex items-center justify-center">
-              <canvas
-                ref={canvasRef}
-                width={canvasSize.width}
-                height={canvasSize.height}
-                className="border border-gray-300 rounded cursor-pointer"
-                onClick={handleCanvasClick}
-                style={{ maxWidth: '100%', height: 'auto' }}
-              />
+      {/* Main Canvas Area */}
+      <div className="flex-1 flex flex-col">
+        {/* Top Toolbar */}
+        <div className="bg-white border-b border-gray-200 p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <h2 className="font-semibold">Printify Canvas</h2>
+              {selectedProduct && (
+                <Badge variant="outline">{selectedProduct.title}</Badge>
+              )}
             </div>
             
-            {/* Canvas controls */}
-            <div className="mt-4 flex items-center justify-center gap-4">
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setZoom(Math.max(0.25, zoom - 0.25))}
-                >
-                  -
-                </Button>
-                <span className="text-sm font-medium w-16 text-center">
-                  {Math.round(zoom * 100)}%
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setZoom(Math.min(4, zoom + 0.25))}
-                >
-                  +
-                </Button>
-              </div>
-              
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => addTextLayer()}
-              >
-                <Type className="w-4 h-4 mr-2" />
-                Add Text
-              </Button>
-              
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  const input = document.createElement('input');
-                  input.type = 'file';
-                  input.accept = 'image/*';
-                  input.onchange = (e) => {
-                    const file = (e.target as HTMLInputElement).files?.[0];
-                    if (file) {
-                      const reader = new FileReader();
-                      reader.onload = (e) => {
-                        const result = e.target?.result as string;
-                        if (result) {
-                          addImageLayer(result);
-                        }
-                      };
-                      reader.readAsDataURL(file);
-                    }
-                  };
-                  input.click();
-                }}
-              >
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="outline" onClick={handleSave}>
                 <Upload className="w-4 h-4 mr-2" />
-                Add Image
+                Save
+              </Button>
+              <Button size="sm" onClick={handleDownload}>
+                <Download className="w-4 h-4 mr-2" />
+                Download
               </Button>
             </div>
           </div>
         </div>
 
-        {/* Layer panel */}
-        {showLayerPanel && (
-          <div className="w-80 bg-white border-l border-gray-200 p-4">
-            <h3 className="text-lg font-semibold mb-4">Layers</h3>
-            
-            <div className="space-y-2 mb-4">
-              {layers.map((layer) => (
-                <div
-                  key={layer.id}
-                  className={`p-3 border rounded-lg cursor-pointer transition-colors ${
-                    layer.id === selectedLayerId
-                      ? 'border-blue-500 bg-blue-50'
-                      : 'border-gray-200 hover:border-gray-300'
-                  }`}
-                  onClick={() => setSelectedLayerId(layer.id)}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      {layer.type === 'text' ? (
-                        <Type className="w-4 h-4" />
-                      ) : (
-                        <div className="w-4 h-4 bg-gray-300 rounded"></div>
-                      )}
-                      <span className="text-sm font-medium">
-                        {layer.type === 'text' ? layer.text : 'Image'}
-                      </span>
-                    </div>
-                    
-                    <div className="flex items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleLayerVisibility(layer.id);
-                        }}
-                      >
-                        {layer.visible ? (
-                          <Eye className="w-3 h-3" />
-                        ) : (
-                          <EyeOff className="w-3 h-3" />
-                        )}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          duplicateLayer(layer.id);
-                        }}
-                      >
-                        <Copy className="w-3 h-3" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          deleteLayer(layer.id);
-                        }}
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Layer properties */}
-            {selectedLayer && (
-              <div className="space-y-4">
-                <h4 className="font-medium">Layer Properties</h4>
-                
-                {selectedLayer.type === 'text' && (
-                  <div className="space-y-3">
-                    <div>
-                      <label className="block text-sm font-medium mb-1">Text</label>
-                      <Input
-                        value={selectedLayer.text || ''}
-                        onChange={(e) => updateLayer(selectedLayer.id, { text: e.target.value })}
-                      />
-                    </div>
-                    
-                    <div>
-                      <label className="block text-sm font-medium mb-1">Font Size</label>
-                      <Input
-                        type="number"
-                        value={selectedLayer.fontSize || 24}
-                        onChange={(e) => updateLayer(selectedLayer.id, { fontSize: parseInt(e.target.value) })}
-                      />
-                    </div>
-                    
-                    <div>
-                      <label className="block text-sm font-medium mb-1">Color</label>
-                      <input
-                        type="color"
-                        value={selectedLayer.fontColor || '#000000'}
-                        onChange={(e) => updateLayer(selectedLayer.id, { fontColor: e.target.value })}
-                        className="w-full h-8 border rounded"
-                      />
-                    </div>
-                  </div>
-                )}
-                
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-sm font-medium mb-1">X</label>
-                    <Input
-                      type="number"
-                      value={selectedLayer.x}
-                      onChange={(e) => updateLayer(selectedLayer.id, { x: parseInt(e.target.value) })}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">Y</label>
-                    <Input
-                      type="number"
-                      value={selectedLayer.y}
-                      onChange={(e) => updateLayer(selectedLayer.id, { y: parseInt(e.target.value) })}
-                    />
-                  </div>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium mb-1">Rotation</label>
-                  <Input
-                    type="number"
-                    value={selectedLayer.rotation}
-                    onChange={(e) => updateLayer(selectedLayer.id, { rotation: parseInt(e.target.value) })}
-                  />
-                </div>
-              </div>
-            )}
+        {/* Canvas Container */}
+        <div className="flex-1 bg-gray-100 overflow-auto flex items-center justify-center p-8">
+          <div 
+            className="bg-white shadow-lg rounded-lg overflow-hidden"
+            style={getPreviewSize()}
+          >
+            <canvas
+              ref={canvasRef}
+              className="block w-full h-full"
+              style={{ maxWidth: '100%', height: 'auto' }}
+            />
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
 };
 
-export default PrintifyStyleCanvas;

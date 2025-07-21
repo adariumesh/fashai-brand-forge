@@ -1,48 +1,32 @@
 
-// Phase 1 Canvas Editor - Basic tools compliant with CLAUDE.md requirements
-// Features: crop, text overlay, simple effects, mobile-optimized, <100ms response
-
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 import { 
-  Type, 
   Download, 
+  RotateCcw, 
+  Move, 
   ZoomIn, 
   ZoomOut, 
-  RotateCw,
   Palette,
   Sun,
   Contrast,
-  Smartphone,
-  Monitor
+  Droplets,
+  Eye,
+  EyeOff,
+  Layers,
+  Type,
+  Square,
+  Circle,
+  Undo,
+  Redo,
+  Save
 } from 'lucide-react';
-import { usePhase1WorkflowStore } from '@/stores/phase1WorkflowStore';
-
-interface Phase1CanvasEditorProps {
-  initialImageUrl: string;
-  onExport: (exportUrl: string) => void;
-  onDesignChange: (designData: string) => void;
-}
-
-interface CanvasTransform {
-  x: number;
-  y: number;
-  scale: number;
-  rotation: number;
-}
-
-interface TextLayer {
-  id: string;
-  text: string;
-  x: number;
-  y: number;
-  fontSize: number;
-  color: string;
-  fontFamily: string;
-}
+import { toast } from 'sonner';
+import { logger } from '@/utils/logger';
 
 interface ImageAdjustments {
   brightness: number;
@@ -50,476 +34,539 @@ interface ImageAdjustments {
   saturation: number;
 }
 
+interface Layer {
+  id: string;
+  type: 'image' | 'text' | 'shape';
+  content: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  opacity: number;
+  visible: boolean;
+  zIndex: number;
+}
+
+interface Phase1CanvasEditorProps {
+  imageUrl: string;
+  prompt: string;
+  onSave?: (canvasData: string) => void;
+  onDownload?: () => void;
+}
+
 export const Phase1CanvasEditor = ({ 
-  initialImageUrl, 
-  onExport, 
-  onDesignChange 
+  imageUrl, 
+  prompt, 
+  onSave, 
+  onDownload 
 }: Phase1CanvasEditorProps) => {
-  // Canvas state
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [imageLoaded, setImageLoaded] = useState(false);
-  const [canvasSize, setCanvasSize] = useState({ width: 400, height: 400 });
-  
-  // Transform state
-  const [transform, setTransform] = useState<CanvasTransform>({
-    x: 0,
-    y: 0,
-    scale: 1,
-    rotation: 0
+  const [zoom, setZoom] = useState(1);
+  const [imageAdjustments, setImageAdjustments] = useState<ImageAdjustments>({
+    brightness: 1,
+    contrast: 1,
+    saturation: 1
   });
-  
-  // Text layers
-  const [textLayers, setTextLayers] = useState<TextLayer[]>([]);
-  const [selectedTextId, setSelectedTextId] = useState<string | null>(null);
-  const [newText, setNewText] = useState('Add your text');
-  
-  // Image adjustments (simple effects)
-  const [adjustments, setAdjustments] = useState<ImageAdjustments>({
-    brightness: 100,
-    contrast: 100,
-    saturation: 100
-  });
-  
-  // Mobile optimization
-  const isMobile = usePhase1WorkflowStore(state => state.isMobile);
-  const [touchMode, setTouchMode] = useState(false);
-  
-  // Performance optimization - load image
-  const [baseImage, setBaseImage] = useState<HTMLImageElement | null>(null);
-  
+  const [layers, setLayers] = useState<Layer[]>([]);
+  const [selectedLayer, setSelectedLayer] = useState<string | null>(null);
+  const [canvasSize, setCanvasSize] = useState({ width: 800, height: 600 });
+  const [isLoading, setIsLoading] = useState(true);
+  const [history, setHistory] = useState<string[]>([]);
+  const [historyIndex, setHistoryIndex] = useState(-1);
+
+  // Initialize canvas
   useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    
+    if (!canvas || !container) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // Set canvas size
+    canvas.width = canvasSize.width;
+    canvas.height = canvasSize.height;
+
+    // Load and draw the image
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      setBaseImage(img);
-      setImageLoaded(true);
-      
-      // Auto-size canvas based on container
-      if (containerRef.current) {
-        const containerWidth = containerRef.current.clientWidth - 40; // padding
-        const maxSize = isMobile ? Math.min(containerWidth, 300) : Math.min(containerWidth, 500);
-        setCanvasSize({ width: maxSize, height: maxSize });
-      }
-      
-      redrawCanvas();
-    };
-    img.src = initialImageUrl;
-  }, [initialImageUrl, isMobile]);
-  
-  // Redraw canvas with optimized performance
-  const redrawCanvas = useCallback(() => {
-    if (!canvasRef.current || !baseImage) return;
-    
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    
-    // Performance: Use requestAnimationFrame for smooth updates
-    requestAnimationFrame(() => {
       // Clear canvas
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       
-      // Save context for transforms
-      ctx.save();
+      // Apply image adjustments
+      ctx.filter = `brightness(${imageAdjustments.brightness}) contrast(${imageAdjustments.contrast}) saturate(${imageAdjustments.saturation})`;
       
-      // Apply transforms
-      ctx.translate(canvas.width / 2, canvas.height / 2);
-      ctx.scale(transform.scale, transform.scale);
-      ctx.rotate((transform.rotation * Math.PI) / 180);
-      ctx.translate(-canvas.width / 2 + transform.x, -canvas.height / 2 + transform.y);
-      
-      // Apply image adjustments (simple effects)
-      ctx.filter = `brightness(${adjustments.brightness}%) contrast(${adjustments.contrast}%) saturate(${adjustments.saturation}%)`;
+      // Calculate scaling to fit image in canvas
+      const scale = Math.min(canvas.width / img.width, canvas.height / img.height);
+      const scaledWidth = img.width * scale;
+      const scaledHeight = img.height * scale;
+      const x = (canvas.width - scaledWidth) / 2;
+      const y = (canvas.height - scaledHeight) / 2;
       
       // Draw image
-      ctx.drawImage(baseImage, 0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, x, y, scaledWidth, scaledHeight);
       
-      // Reset filter for text
+      // Reset filter
       ctx.filter = 'none';
       
-      // Restore context
-      ctx.restore();
+      // Draw layers
+      drawLayers(ctx);
       
-      // Draw text layers
-      textLayers.forEach(layer => {
-        ctx.save();
-        ctx.font = `${layer.fontSize}px ${layer.fontFamily}`;
-        ctx.fillStyle = layer.color;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        
-        // Add text outline for readability
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
-        ctx.lineWidth = 2;
-        ctx.strokeText(layer.text, layer.x, layer.y);
-        ctx.fillText(layer.text, layer.x, layer.y);
-        
-        // Selection indicator
-        if (layer.id === selectedTextId) {
-          ctx.strokeStyle = '#3b82f6';
-          ctx.lineWidth = 2;
-          ctx.setLineDash([5, 5]);
-          const metrics = ctx.measureText(layer.text);
-          const textWidth = metrics.width;
-          const textHeight = layer.fontSize;
-          ctx.strokeRect(
-            layer.x - textWidth / 2 - 10,
-            layer.y - textHeight / 2 - 5,
-            textWidth + 20,
-            textHeight + 10
-          );
-          ctx.setLineDash([]);
-        }
-        
-        ctx.restore();
-      });
-    });
-    
-    // Notify of changes for auto-save
-    onDesignChange(JSON.stringify({
-      transform,
-      textLayers,
-      adjustments,
-      timestamp: Date.now()
-    }));
-  }, [baseImage, transform, textLayers, adjustments, selectedTextId, onDesignChange]);
-  
-  // Performance: Debounced redraw
-  useEffect(() => {
-    const timeoutId = setTimeout(redrawCanvas, 16); // ~60fps
-    return () => clearTimeout(timeoutId);
-  }, [redrawCanvas]);
-  
-  // Touch/Mouse handlers for mobile optimization
-  const handleCanvasInteraction = useCallback((event: React.TouchEvent | React.MouseEvent) => {
-    if (!canvasRef.current) return;
-    
-    const canvas = canvasRef.current;
-    const rect = canvas.getBoundingClientRect();
-    
-    let clientX: number, clientY: number;
-    
-    if ('touches' in event) {
-      // Touch event
-      if (event.touches.length === 0) return;
-      clientX = event.touches[0].clientX;
-      clientY = event.touches[0].clientY;
-      setTouchMode(true);
-    } else {
-      // Mouse event
-      clientX = event.clientX;
-      clientY = event.clientY;
-      setTouchMode(false);
-    }
-    
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
-    
-    // Check if clicking on text layer for selection
-    const clickedText = textLayers.find(layer => {
-      const distance = Math.sqrt(Math.pow(x - layer.x, 2) + Math.pow(y - layer.y, 2));
-      return distance < 30; // Touch-friendly selection area
-    });
-    
-    if (clickedText) {
-      setSelectedTextId(clickedText.id);
-    } else {
-      setSelectedTextId(null);
-    }
-  }, [textLayers]);
-  
-  // Basic tools implementation
-  const addTextLayer = useCallback(() => {
-    const newLayer: TextLayer = {
-      id: `text_${Date.now()}`,
-      text: newText,
-      x: canvasSize.width / 2,
-      y: canvasSize.height / 2,
-      fontSize: isMobile ? 24 : 32,
-      color: '#ffffff',
-      fontFamily: 'Arial, sans-serif'
+      setIsLoading(false);
+      saveToHistory();
     };
     
-    setTextLayers(prev => [...prev, newLayer]);
-    setSelectedTextId(newLayer.id);
-    setNewText('Add your text');
-  }, [newText, canvasSize, isMobile]);
-  
-  const updateSelectedText = useCallback((updates: Partial<TextLayer>) => {
-    if (!selectedTextId) return;
+    img.onerror = () => {
+      setIsLoading(false);
+      toast.error('Failed to load image');
+    };
     
-    setTextLayers(prev => prev.map(layer => 
-      layer.id === selectedTextId ? { ...layer, ...updates } : layer
-    ));
-  }, [selectedTextId]);
-  
-  const removeSelectedText = useCallback(() => {
-    if (!selectedTextId) return;
+    img.src = imageUrl;
+  }, [imageUrl, canvasSize, imageAdjustments, layers]);
+
+  const drawLayers = (ctx: CanvasRenderingContext2D) => {
+    // Sort layers by zIndex
+    const sortedLayers = [...layers].sort((a, b) => a.zIndex - b.zIndex);
     
-    setTextLayers(prev => prev.filter(layer => layer.id !== selectedTextId));
-    setSelectedTextId(null);
-  }, [selectedTextId]);
-  
-  // Export functionality
-  const handleExport = useCallback(async () => {
-    if (!canvasRef.current || !baseImage) return;
+    sortedLayers.forEach(layer => {
+      if (!layer.visible) return;
+      
+      ctx.save();
+      ctx.globalAlpha = layer.opacity;
+      ctx.translate(layer.x + layer.width / 2, layer.y + layer.height / 2);
+      ctx.rotate((layer.rotation * Math.PI) / 180);
+      ctx.translate(-layer.width / 2, -layer.height / 2);
+      
+      switch (layer.type) {
+        case 'text':
+          ctx.fillStyle = '#000';
+          ctx.font = '24px Arial';
+          ctx.fillText(layer.content, 0, 24);
+          break;
+        case 'shape':
+          ctx.fillStyle = '#ff0000';
+          if (layer.content === 'rectangle') {
+            ctx.fillRect(0, 0, layer.width, layer.height);
+          } else if (layer.content === 'circle') {
+            ctx.beginPath();
+            ctx.arc(layer.width / 2, layer.height / 2, Math.min(layer.width, layer.height) / 2, 0, 2 * Math.PI);
+            ctx.fill();
+          }
+          break;
+      }
+      
+      ctx.restore();
+    });
+  };
+
+  const saveToHistory = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    
+    const dataURL = canvas.toDataURL();
+    const newHistory = history.slice(0, historyIndex + 1);
+    newHistory.push(dataURL);
+    setHistory(newHistory);
+    setHistoryIndex(newHistory.length - 1);
+  };
+
+  const handleUndo = () => {
+    if (historyIndex > 0) {
+      setHistoryIndex(historyIndex - 1);
+      restoreFromHistory(history[historyIndex - 1]);
+    }
+  };
+
+  const handleRedo = () => {
+    if (historyIndex < history.length - 1) {
+      setHistoryIndex(historyIndex + 1);
+      restoreFromHistory(history[historyIndex + 1]);
+    }
+  };
+
+  const restoreFromHistory = (dataURL: string) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    
+    const img = new Image();
+    img.onload = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0);
+    };
+    img.src = dataURL;
+  };
+
+  const handleZoomIn = () => {
+    setZoom(prev => Math.min(prev + 0.1, 3));
+  };
+
+  const handleZoomOut = () => {
+    setZoom(prev => Math.max(prev - 0.1, 0.1));
+  };
+
+  const handleReset = () => {
+    setZoom(1);
+    setImageAdjustments({
+      brightness: 1,
+      contrast: 1,
+      saturation: 1
+    });
+    setLayers([]);
+    setSelectedLayer(null);
+  };
+
+  const handleDownload = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
     
     try {
-      // Create high-quality export canvas
-      const exportCanvas = document.createElement('canvas');
-      const exportCtx = exportCanvas.getContext('2d');
-      if (!exportCtx) return;
+      const link = document.createElement('a');
+      link.download = `promptheos-design-${Date.now()}.png`;
+      link.href = canvas.toDataURL();
+      link.click();
       
-      // Set export size (Phase 1: basic export)
-      exportCanvas.width = 1024;
-      exportCanvas.height = 1024;
-      
-      // Draw to export canvas at high resolution
-      exportCtx.clearRect(0, 0, exportCanvas.width, exportCanvas.height);
-      
-      // Apply transforms and effects
-      exportCtx.save();
-      exportCtx.translate(exportCanvas.width / 2, exportCanvas.height / 2);
-      exportCtx.scale(transform.scale, transform.scale);
-      exportCtx.rotate((transform.rotation * Math.PI) / 180);
-      exportCtx.translate(-exportCanvas.width / 2 + transform.x, -exportCanvas.height / 2 + transform.y);
-      
-      exportCtx.filter = `brightness(${adjustments.brightness}%) contrast(${adjustments.contrast}%) saturate(${adjustments.saturation}%)`;
-      exportCtx.drawImage(baseImage, 0, 0, exportCanvas.width, exportCanvas.height);
-      exportCtx.filter = 'none';
-      exportCtx.restore();
-      
-      // Draw text layers at high resolution
-      textLayers.forEach(layer => {
-        exportCtx.save();
-        const scaledFontSize = (layer.fontSize / canvasSize.width) * exportCanvas.width;
-        exportCtx.font = `${scaledFontSize}px ${layer.fontFamily}`;
-        exportCtx.fillStyle = layer.color;
-        exportCtx.textAlign = 'center';
-        exportCtx.textBaseline = 'middle';
-        
-        const scaledX = (layer.x / canvasSize.width) * exportCanvas.width;
-        const scaledY = (layer.y / canvasSize.height) * exportCanvas.height;
-        
-        exportCtx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
-        exportCtx.lineWidth = 2;
-        exportCtx.strokeText(layer.text, scaledX, scaledY);
-        exportCtx.fillText(layer.text, scaledX, scaledY);
-        exportCtx.restore();
-      });
-      
-      // Create blob and call export handler
-      exportCanvas.toBlob((blob) => {
-        if (blob) {
-          const url = URL.createObjectURL(blob);
-          onExport(url);
-        }
-      }, 'image/png', 1.0);
-      
+      toast.success('Image downloaded successfully!');
+      onDownload?.();
     } catch (error) {
-      console.error('Export failed:', error);
+      toast.error('Failed to download image');
+      logger.error('Download failed:', error);
     }
-  }, [baseImage, transform, textLayers, adjustments, canvasSize, onExport]);
-  
-  const selectedText = textLayers.find(layer => layer.id === selectedTextId);
-  
+  };
+
+  const handleSave = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    
+    try {
+      const dataURL = canvas.toDataURL();
+      onSave?.(dataURL);
+      toast.success('Design saved successfully!');
+    } catch (error) {
+      toast.error('Failed to save design');
+      logger.error('Save failed:', error);
+    }
+  };
+
+  const addTextLayer = () => {
+    const newLayer: Layer = {
+      id: `text-${Date.now()}`,
+      type: 'text',
+      content: 'New Text',
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 50,
+      rotation: 0,
+      opacity: 1,
+      visible: true,
+      zIndex: layers.length
+    };
+    
+    setLayers(prev => [...prev, newLayer]);
+    setSelectedLayer(newLayer.id);
+    saveToHistory();
+  };
+
+  const addShapeLayer = (shape: 'rectangle' | 'circle') => {
+    const newLayer: Layer = {
+      id: `${shape}-${Date.now()}`,
+      type: 'shape',
+      content: shape,
+      x: 150,
+      y: 150,
+      width: 100,
+      height: 100,
+      rotation: 0,
+      opacity: 1,
+      visible: true,
+      zIndex: layers.length
+    };
+    
+    setLayers(prev => [...prev, newLayer]);
+    setSelectedLayer(newLayer.id);
+    saveToHistory();
+  };
+
+  const toggleLayerVisibility = (layerId: string) => {
+    setLayers(prev => prev.map(layer => 
+      layer.id === layerId 
+        ? { ...layer, visible: !layer.visible }
+        : layer
+    ));
+    saveToHistory();
+  };
+
+  const deleteLayer = (layerId: string) => {
+    setLayers(prev => prev.filter(layer => layer.id !== layerId));
+    if (selectedLayer === layerId) {
+      setSelectedLayer(null);
+    }
+    saveToHistory();
+  };
+
+  const handleBrightnessChange = (values: number[]) => {
+    const value = values[0];
+    if (typeof value === 'number') {
+      setImageAdjustments(prev => ({ ...prev, brightness: value }));
+    }
+  };
+
+  const handleContrastChange = (values: number[]) => {
+    const value = values[0];
+    if (typeof value === 'number') {
+      setImageAdjustments(prev => ({ ...prev, contrast: value }));
+    }
+  };
+
+  const handleSaturationChange = (values: number[]) => {
+    const value = values[0];
+    if (typeof value === 'number') {
+      setImageAdjustments(prev => ({ ...prev, saturation: value }));
+    }
+  };
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      {/* Canvas Area */}
-      <div className="lg:col-span-2" ref={containerRef}>
-        <Card className="p-4">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-lg font-semibold">Canvas Editor</h3>
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              {isMobile ? <Smartphone className="w-4 h-4" /> : <Monitor className="w-4 h-4" />}
-              <span>{isMobile ? 'Touch' : 'Desktop'} Mode</span>
-            </div>
-          </div>
-          
-          <div className="relative bg-gray-100 rounded-lg overflow-hidden">
-            {!imageLoaded && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-600"></div>
-              </div>
-            )}
-            
-            <canvas
-              ref={canvasRef}
-              width={canvasSize.width}
-              height={canvasSize.height}
-              className="block mx-auto cursor-pointer touch-manipulation"
-              style={{ 
-                maxWidth: '100%',
-                height: 'auto',
-                touchAction: 'none' // Prevent default touch behaviors
-              }}
-              onTouchStart={handleCanvasInteraction}
-              onMouseDown={handleCanvasInteraction}
-            />
-          </div>
-          
+    <div className="flex h-full bg-gray-50">
+      {/* Left Sidebar - Tools */}
+      <div className="w-80 bg-white border-r border-gray-200 p-4 overflow-y-auto">
+        <div className="space-y-6">
           {/* Canvas Controls */}
-          <div className="mt-4 flex flex-wrap gap-2 justify-center">
-            <Button
-              onClick={() => setTransform(prev => ({ ...prev, scale: Math.min(prev.scale + 0.1, 3) }))}
-              size="sm"
-              variant="outline"
-            >
-              <ZoomIn className="w-4 h-4" />
-            </Button>
-            <Button
-              onClick={() => setTransform(prev => ({ ...prev, scale: Math.max(prev.scale - 0.1, 0.1) }))}
-              size="sm"
-              variant="outline"
-            >
-              <ZoomOut className="w-4 h-4" />
-            </Button>
-            <Button
-              onClick={() => setTransform(prev => ({ ...prev, rotation: (prev.rotation + 90) % 360 }))}
-              size="sm"
-              variant="outline"
-            >
-              <RotateCw className="w-4 h-4" />
-            </Button>
-            <Button onClick={handleExport} size="sm">
-              <Download className="w-4 h-4 mr-2" />
-              Export
-            </Button>
-          </div>
-        </Card>
-      </div>
-      
-      {/* Tools Panel */}
-      <div className="space-y-4">
-        {/* Text Tool */}
-        <Card className="p-4">
-          <h4 className="text-md font-semibold mb-3 flex items-center">
-            <Type className="w-4 h-4 mr-2" />
-            Text Tool
-          </h4>
-          
-          <div className="space-y-3">
-            <div className="flex gap-2">
-              <Input
-                value={newText}
-                onChange={(e) => setNewText(e.target.value)}
-                placeholder="Enter text..."
-                className="flex-1"
-              />
-              <Button onClick={addTextLayer} size="sm">
-                Add
-              </Button>
-            </div>
-            
-            {selectedText && (
-              <div className="space-y-2 p-2 border rounded">
-                <Input
-                  value={selectedText.text}
-                  onChange={(e) => updateSelectedText({ text: e.target.value })}
-                  placeholder="Edit text..."
-                />
-                
-                <div>
-                  <label className="text-xs text-gray-600">Font Size</label>
-                  <Slider
-                    value={[selectedText.fontSize]}
-                    onValueChange={([value]) => updateSelectedText({ fontSize: value })}
-                    min={12}
-                    max={72}
-                    step={2}
-                    className="mt-1"
-                  />
-                </div>
-                
-                <div>
-                  <label className="text-xs text-gray-600">Color</label>
-                  <input
-                    type="color"
-                    value={selectedText.color}
-                    onChange={(e) => updateSelectedText({ color: e.target.value })}
-                    className="w-full h-8 border rounded mt-1"
-                  />
-                </div>
-                
-                <Button onClick={removeSelectedText} size="sm" variant="destructive" className="w-full">
-                  Remove Text
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-medium">Canvas Controls</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-2">
+                <Button size="sm" variant="outline" onClick={handleZoomOut}>
+                  <ZoomOut className="w-4 h-4" />
+                </Button>
+                <Badge variant="outline" className="px-3">
+                  {Math.round(zoom * 100)}%
+                </Badge>
+                <Button size="sm" variant="outline" onClick={handleZoomIn}>
+                  <ZoomIn className="w-4 h-4" />
                 </Button>
               </div>
+              
+              <div className="flex gap-2">
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  onClick={handleUndo}
+                  disabled={historyIndex <= 0}
+                >
+                  <Undo className="w-4 h-4" />
+                </Button>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  onClick={handleRedo}
+                  disabled={historyIndex >= history.length - 1}
+                >
+                  <Redo className="w-4 h-4" />
+                </Button>
+                <Button size="sm" variant="outline" onClick={handleReset}>
+                  <RotateCcw className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Image Adjustments */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-medium flex items-center gap-2">
+                <Palette className="w-4 h-4" />
+                Image Adjustments
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Sun className="w-4 h-4" />
+                  <span className="text-sm">Brightness</span>
+                </div>
+                <Slider
+                  value={[imageAdjustments.brightness]}
+                  onValueChange={handleBrightnessChange}
+                  min={0.1}
+                  max={2}
+                  step={0.1}
+                  className="w-full"
+                />
+                <span className="text-xs text-gray-500">
+                  {imageAdjustments.brightness.toFixed(1)}
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Contrast className="w-4 h-4" />
+                  <span className="text-sm">Contrast</span>
+                </div>
+                <Slider
+                  value={[imageAdjustments.contrast]}
+                  onValueChange={handleContrastChange}
+                  min={0.1}
+                  max={2}
+                  step={0.1}
+                  className="w-full"
+                />
+                <span className="text-xs text-gray-500">
+                  {imageAdjustments.contrast.toFixed(1)}
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Droplets className="w-4 h-4" />
+                  <span className="text-sm">Saturation</span>
+                </div>
+                <Slider
+                  value={[imageAdjustments.saturation]}
+                  onValueChange={handleSaturationChange}
+                  min={0}
+                  max={2}
+                  step={0.1}
+                  className="w-full"
+                />
+                <span className="text-xs text-gray-500">
+                  {imageAdjustments.saturation.toFixed(1)}
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Add Elements */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-medium">Add Elements</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Button size="sm" variant="outline" onClick={addTextLayer} className="w-full justify-start">
+                <Type className="w-4 h-4 mr-2" />
+                Add Text
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => addShapeLayer('rectangle')} className="w-full justify-start">
+                <Square className="w-4 h-4 mr-2" />
+                Add Rectangle
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => addShapeLayer('circle')} className="w-full justify-start">
+                <Circle className="w-4 h-4 mr-2" />
+                Add Circle
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Layers */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-medium flex items-center gap-2">
+                <Layers className="w-4 h-4" />
+                Layers
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {layers.length === 0 ? (
+                <p className="text-sm text-gray-500">No layers added</p>
+              ) : (
+                <div className="space-y-2">
+                  {layers.map(layer => (
+                    <div 
+                      key={layer.id}
+                      className={`flex items-center gap-2 p-2 rounded cursor-pointer ${
+                        selectedLayer === layer.id ? 'bg-blue-50 border border-blue-200' : 'hover:bg-gray-50'
+                      }`}
+                      onClick={() => setSelectedLayer(layer.id)}
+                    >
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleLayerVisibility(layer.id);
+                        }}
+                        className="p-1 h-6 w-6"
+                      >
+                        {layer.visible ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                      </Button>
+                      <span className="text-sm flex-1 truncate">
+                        {layer.type} - {layer.content}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteLayer(layer.id);
+                        }}
+                        className="p-1 h-6 w-6 text-red-500"
+                      >
+                        ×
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Main Canvas Area */}
+      <div className="flex-1 flex flex-col">
+        {/* Top Toolbar */}
+        <div className="bg-white border-b border-gray-200 p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <h2 className="font-semibold">Canvas Editor</h2>
+              <Badge variant="outline">{prompt}</Badge>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="outline" onClick={handleSave}>
+                <Save className="w-4 h-4 mr-2" />
+                Save
+              </Button>
+              <Button size="sm" onClick={handleDownload}>
+                <Download className="w-4 h-4 mr-2" />
+                Download
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Canvas Container */}
+        <div 
+          ref={containerRef}
+          className="flex-1 bg-gray-100 overflow-auto flex items-center justify-center p-8"
+        >
+          <div 
+            style={{ transform: `scale(${zoom})` }}
+            className="bg-white shadow-lg rounded-lg overflow-hidden"
+          >
+            {isLoading ? (
+              <div className="flex items-center justify-center w-[800px] h-[600px]">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+              </div>
+            ) : (
+              <canvas
+                ref={canvasRef}
+                className="block"
+                style={{ maxWidth: '100%', height: 'auto' }}
+              />
             )}
           </div>
-        </Card>
-        
-        {/* Simple Effects */}
-        <Card className="p-4">
-          <h4 className="text-md font-semibold mb-3 flex items-center">
-            <Palette className="w-4 h-4 mr-2" />
-            Effects
-          </h4>
-          
-          <div className="space-y-3">
-            <div>
-              <label className="text-xs text-gray-600 flex items-center">
-                <Sun className="w-3 h-3 mr-1" />
-                Brightness
-              </label>
-              <Slider
-                value={[adjustments.brightness]}
-                onValueChange={([value]) => setAdjustments(prev => ({ ...prev, brightness: value }))}
-                min={50}
-                max={150}
-                step={5}
-                className="mt-1"
-              />
-            </div>
-            
-            <div>
-              <label className="text-xs text-gray-600 flex items-center">
-                <Contrast className="w-3 h-3 mr-1" />
-                Contrast
-              </label>
-              <Slider
-                value={[adjustments.contrast]}
-                onValueChange={([value]) => setAdjustments(prev => ({ ...prev, contrast: value }))}
-                min={50}
-                max={150}
-                step={5}
-                className="mt-1"
-              />
-            </div>
-            
-            <div>
-              <label className="text-xs text-gray-600">Saturation</label>
-              <Slider
-                value={[adjustments.saturation]}
-                onValueChange={([value]) => setAdjustments(prev => ({ ...prev, saturation: value }))}
-                min={0}
-                max={200}
-                step={10}
-                className="mt-1"
-              />
-            </div>
-            
-            <Button 
-              onClick={() => setAdjustments({ brightness: 100, contrast: 100, saturation: 100 })}
-              size="sm" 
-              variant="outline" 
-              className="w-full"
-            >
-              Reset Effects
-            </Button>
-          </div>
-        </Card>
-        
-        {/* Performance Info */}
-        <Card className="p-3 bg-gray-50">
-          <div className="text-xs text-gray-600 space-y-1">
-            <div>Canvas: {canvasSize.width} × {canvasSize.height}</div>
-            <div>Layers: {textLayers.length + 1} (1 image + {textLayers.length} text)</div>
-            <div>Mode: {touchMode ? 'Touch' : 'Mouse'}</div>
-          </div>
-        </Card>
+        </div>
       </div>
     </div>
   );
 };
+

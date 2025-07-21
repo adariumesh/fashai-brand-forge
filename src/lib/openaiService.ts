@@ -70,8 +70,14 @@ export class OpenAIService {
    * Check if OpenAI service is configured
    */
   isConfigured(): boolean {
-    // Check for OpenAI API key in environment or local storage
-    return !!(process.env.VITE_OPENAI_API_KEY || localStorage.getItem('openai_api_key'));
+    // Enhanced check - log the configuration status
+    const hasApiKey = !!(process.env.VITE_OPENAI_API_KEY || localStorage.getItem('openai_api_key'));
+    console.log('🔑 OpenAI Service Configuration Check:', {
+      hasApiKey,
+      hasViteEnv: !!process.env.VITE_OPENAI_API_KEY,
+      hasLocalStorage: !!localStorage.getItem('openai_api_key')
+    });
+    return hasApiKey;
   }
 
   /**
@@ -108,6 +114,14 @@ export class OpenAIService {
     const userId = request.userId || 'anonymous';
     
     try {
+      // Enhanced logging for debugging
+      console.log('🎨 Starting image generation with enhanced debugging:', {
+        prompt: request.prompt,
+        userId,
+        timestamp: new Date().toISOString(),
+        requestId: `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+      });
+
       // Phase 1 Analytics: Track generation attempt
       phase1Analytics.recordStep('generation', true, undefined, {
         prompt: request.prompt,
@@ -139,24 +153,28 @@ export class OpenAIService {
         };
       }
 
-      logger.info('🎨 Phase 1: Generating image with OpenAI DALL-E 3 via Edge Function', { 
-        prompt: request.prompt,
-        userId,
-        sessionStart: startTime
-      });
+      console.log('🚀 Calling Supabase Edge Function for DALL-E generation...');
 
       // Call Supabase Edge Function for DALL-E 3 generation
       const { data: responseData, error } = await supabase.functions.invoke('quick-generate', {
         body: {
           prompt: request.prompt,
           timestamp: new Date().toISOString(),
-          requestId: `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+          requestId: `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+          debug: true // Enable debug mode
         }
+      });
+
+      console.log('📦 Edge Function Response Details:', {
+        success: !!responseData,
+        error: !!error,
+        responseData,
+        errorDetails: error
       });
 
       if (error) {
         const generationTime = Date.now() - startTime;
-        logger.error('❌ Phase 1: Edge Function error', { 
+        console.error('❌ Supabase Edge Function error:', { 
           error, 
           generationTime,
           userId,
@@ -172,9 +190,9 @@ export class OpenAIService {
           errorMessage = 'Your prompt violates content policy. Please try a different description.';
           isRetryable = false;
         } else if (error.message?.includes('401')) {
-          errorMessage = 'AI service authentication failed. Please try again later.';
-        } else if (error.message?.includes('OpenAI API key not configured')) {
-          errorMessage = 'AI service not configured. Using fallback generation.';
+          errorMessage = 'AI service authentication failed. Please check API key configuration.';
+        } else if (error.message?.includes('API key')) {
+          errorMessage = 'OpenAI API key not configured properly. Using fallback generation.';
         }
 
         // Phase 1 Analytics: Track failure with retry capability
@@ -198,33 +216,53 @@ export class OpenAIService {
         };
       }
 
-      // Log the actual response for debugging
-      logger.info('📦 Edge Function Response:', responseData);
+      // Enhanced response validation
+      console.log('🔍 Validating Edge Function Response:', {
+        hasData: !!responseData,
+        success: responseData?.success,
+        hasAssetUrl: !!responseData?.asset_url,
+        responseKeys: responseData ? Object.keys(responseData) : [],
+        messageType: responseData?.message ? 'info' : 'none'
+      });
 
       // Handle Edge Function response format
       if (!responseData?.success) {
-        throw new Error(responseData?.message || 'Edge Function returned unsuccessful response');
+        const errorMessage = responseData?.message || 'Edge Function returned unsuccessful response';
+        console.error('❌ Edge Function unsuccessful:', errorMessage);
+        throw new Error(errorMessage);
       }
 
       // Extract response data with correct field names
       const imageUrl = responseData.asset_url;
       const revisedPrompt = responseData.enhanced_prompt;
+      const isMockResponse = responseData.message?.includes('Mock Generation');
 
       if (!imageUrl) {
-        logger.error('❌ No image URL in response:', responseData);
+        console.error('❌ No image URL in response:', responseData);
         throw new Error('No image URL returned from AI service');
       }
 
-      logger.info('✅ Image URL received:', { 
+      // Enhanced logging for successful responses
+      console.log('✅ Image generation successful:', { 
         imageUrl: imageUrl.substring(0, 50) + '...',
-        enhancedPrompt: revisedPrompt?.substring(0, 100) + '...'
+        enhancedPrompt: revisedPrompt?.substring(0, 100) + '...',
+        isMockResponse,
+        generationTime: Date.now() - startTime
       });
+
+      // Show user-friendly message for mock responses
+      if (isMockResponse) {
+        console.warn('⚠️ Using mock response - OpenAI API key may not be configured');
+        toast.warning('Using placeholder image. Configure OpenAI API key for real AI generation.');
+      }
 
       // Calculate cost based on model and quality
       const cost = this.calculateCost(request.model || this.config.model, request.quality || 'standard');
 
-      // Record usage
-      await this.recordUsage(userId, cost);
+      // Record usage only for real API calls, not mock responses
+      if (!isMockResponse) {
+        await this.recordUsage(userId, cost);
+      }
 
       // Get updated stats
       const updatedStats = await this.getUserUsageStats(userId);
@@ -236,21 +274,23 @@ export class OpenAIService {
         revisedPrompt,
         cost,
         generationTime,
-        model: request.model || this.config.model
+        model: request.model || this.config.model,
+        isMockResponse
       });
 
-      logger.info('✅ Phase 1: Image generation successful', {
+      console.log('✅ Image generation complete:', {
         userId,
         generationTime: `${generationTime}ms`,
         cost,
-        remainingRequests: Math.max(0, this.config.maxRequestsPerUser - updatedStats.requestsToday)
+        remainingRequests: Math.max(0, this.config.maxRequestsPerUser - updatedStats.requestsToday),
+        isMockResponse
       });
 
       return {
         success: true,
         imageUrl,
         revisedPrompt,
-        cost,
+        cost: isMockResponse ? 0 : cost, // No cost for mock responses
         remainingRequests: Math.max(0, this.config.maxRequestsPerUser - updatedStats.requestsToday),
         remainingBudget: Math.max(0, this.config.maxDailyCost - updatedStats.costToday),
         usageInfo: {
@@ -264,11 +304,12 @@ export class OpenAIService {
       const generationTime = Date.now() - startTime;
       const errorMessage = `Generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`;
       
-      logger.error('❌ Phase 1: OpenAI generation failed', { 
+      console.error('❌ OpenAI generation failed with details:', { 
         error, 
         userId, 
         generationTime,
-        prompt: request.prompt 
+        prompt: request.prompt,
+        stack: error instanceof Error ? error.stack : 'No stack trace'
       });
       
       // Phase 1 Analytics: Track unexpected failure

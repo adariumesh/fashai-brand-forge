@@ -72,6 +72,21 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
   const [showSuccess, setShowSuccess] = useState(false);
   const { user } = useAuth();
 
+  // Enhanced URL parameter handling
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlPrompt = urlParams.get('prompt');
+    if (urlPrompt) {
+      const decodedPrompt = decodeURIComponent(urlPrompt.replace(/\+/g, ' '));
+      console.log('🔗 Loading prompt from URL:', {
+        raw: urlPrompt,
+        decoded: decodedPrompt,
+        currentPrompt: prompt
+      });
+      setPrompt(decodedPrompt);
+    }
+  }, []);
+
   // Load usage status on mount
   useEffect(() => {
     const loadUsageStatus = async () => {
@@ -103,15 +118,27 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
       return;
     }
 
-    if (!openaiService.isConfigured()) {
-      toast.error('AI service not configured. Please contact support.');
-      return;
+    // Enhanced configuration check
+    const isConfigured = openaiService.isConfigured();
+    console.log('🔧 Service Configuration Check:', {
+      isConfigured,
+      prompt: prompt.trim(),
+      userId: user?.id || 'anonymous'
+    });
+
+    if (!isConfigured) {
+      console.warn('⚠️ OpenAI service not configured - will use fallback');
+      toast.warning('AI service not fully configured. You\'ll see a placeholder image. Contact support to set up real AI generation.');
     }
 
     setIsGenerating(true);
 
     try {
-      logger.info('🎨 Enhancing prompt with advanced system', { prompt: prompt.trim() });
+      console.log('🎨 Starting enhanced prompt processing:', { 
+        originalPrompt: prompt.trim(),
+        selectedStyle,
+        timestamp: new Date().toISOString()
+      });
       
       // Use advanced prompt enhancer for beautiful results
       const enhancementResult = advancedPromptEnhancer.enhancePrompt({
@@ -122,18 +149,27 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
         qualityLevel: 'premium'
       });
 
-      logger.info('✨ Enhanced prompt', { 
+      console.log('✨ Prompt enhancement completed:', { 
         enhancedPrompt: enhancementResult.enhancedPrompt,
         confidenceScore: enhancementResult.confidenceScore,
         marketingTags: enhancementResult.marketingTags
       });
       
+      console.log('🚀 Calling OpenAI service for image generation...');
       const result = await openaiService.generateImage({
         prompt: enhancementResult.enhancedPrompt,
         userId: user?.id || 'anonymous',
         size: enhancementResult.suggestedParams.size,
         quality: enhancementResult.suggestedParams.quality,
         style: enhancementResult.suggestedParams.style
+      });
+
+      console.log('📦 OpenAI service result:', {
+        success: result.success,
+        hasImageUrl: !!result.imageUrl,
+        errorMessage: result.errorMessage,
+        cost: result.cost,
+        remainingRequests: result.remainingRequests
       });
 
       // Update usage status
@@ -143,7 +179,16 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
       }
 
       if (result.success && result.imageUrl) {
-        toast.success(`✨ Beautiful design created! ${result.remainingRequests} generations remaining today. Confidence: ${Math.round(enhancementResult.confidenceScore * 100)}%`);
+        // Enhanced success message with configuration awareness
+        const isMockImage = result.imageUrl.includes('picsum.photos') || result.cost === 0;
+        
+        if (isMockImage) {
+          toast.warning(`🎭 Placeholder image created! Configure OpenAI API key for real AI generation. ${result.remainingRequests} generations remaining today.`);
+          console.warn('⚠️ Mock/placeholder image returned - API key may not be configured');
+        } else {
+          toast.success(`✨ Beautiful design created! ${result.remainingRequests} generations remaining today. Confidence: ${Math.round(enhancementResult.confidenceScore * 100)}%`);
+          console.log('✅ Real AI image generated successfully');
+        }
         
         // Create design object for success flow
         const designData: DesignData = {
@@ -155,8 +200,8 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
           marketingTags: enhancementResult.marketingTags
         };
         
-        // Auto-save design for authenticated users
-        if (user && designData.imageUrl) {
+        // Auto-save design for authenticated users (only if not a mock response)
+        if (user && designData.imageUrl && !isMockImage) {
           try {
             const savedDesign = await designService.saveDesign(user, {
               prompt: designData.prompt,
@@ -169,7 +214,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
             
             if (savedDesign) {
               designData.id = savedDesign.id;
-              logger.info('✅ Design auto-saved to library', { designId: savedDesign.id });
+              console.log('✅ Design auto-saved to library:', { designId: savedDesign.id });
             }
           } catch (error) {
             console.warn('Failed to auto-save design:', error);
@@ -185,12 +230,22 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
           onSubmit(enhancementResult.enhancedPrompt, result.imageUrl);
         }
       } else {
-        toast.error(result.errorMessage || 'Generation failed. Please try again.');
-        console.error('Generation failed:', result);
+        const errorMessage = result.errorMessage || 'Generation failed. Please try again.';
+        toast.error(errorMessage);
+        console.error('❌ Generation failed:', {
+          result,
+          originalPrompt: prompt.trim(),
+          enhancedPrompt: enhancementResult.enhancedPrompt
+        });
       }
 
     } catch (error) {
-      console.error('Generation error:', error);
+      console.error('❌ Unexpected generation error:', {
+        error,
+        message: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : 'No stack trace',
+        prompt: prompt.trim()
+      });
       toast.error('Something went wrong. Please try again.');
     } finally {
       setIsGenerating(false);
@@ -235,6 +290,19 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
               Describe what you want and pick a style
             </p>
           </div>
+
+          {/* Configuration Status Indicator */}
+          {!openaiService.isConfigured() && (
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+              <div className="flex items-center gap-2 text-amber-800">
+                <AlertCircle className="w-4 h-4" />
+                <span className="text-sm font-medium">Demo Mode Active</span>
+              </div>
+              <p className="text-xs text-amber-700 mt-1">
+                You'll see placeholder images. Configure OpenAI API key for real AI generation.
+              </p>
+            </div>
+          )}
 
           {/* Prompt input */}
           <div className="space-y-2">
@@ -369,7 +437,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
             ) : (
               <div className="flex items-center justify-center gap-1 text-amber-600">
                 <AlertCircle className="w-3 h-3" />
-                <span>AI service not configured - using stock images</span>
+                <span>Demo mode - configure API key for real AI generation</span>
               </div>
             )}
           </div>
@@ -399,3 +467,4 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
     </div>
   );
 };
+
