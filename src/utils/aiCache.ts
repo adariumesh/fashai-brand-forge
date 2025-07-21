@@ -5,7 +5,7 @@ export interface CacheEntry {
   id: string;
   promptHash: string;
   enhancedPrompt: string;
-  result: any;
+  result: Record<string, unknown>;
   metadata: {
     serviceUsed: string;
     complexity: string;

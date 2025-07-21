@@ -1,6 +1,7 @@
 // OpenAI Service - Server-side generation via Supabase Edge Functions
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
+import { phase1Analytics } from '@/utils/phase1Analytics';
 
 export interface OpenAIConfig {
   model: 'dall-e-3' | 'dall-e-2';
@@ -103,20 +104,33 @@ export class OpenAIService {
    * Generate an image using DALL-E via Supabase Edge Function
    */
   async generateImage(request: GenerationRequest): Promise<GenerationResult> {
+    const startTime = Date.now();
+    const userId = request.userId || 'anonymous';
+    
     try {
-      const userId = request.userId || 'anonymous';
+      // Phase 1 Analytics: Track generation attempt
+      phase1Analytics.recordStep('generation', true, undefined, {
+        prompt: request.prompt,
+        userId,
+        model: request.model || this.config.model
+      });
       
       // Check usage limits first
       const usageCheck = await this.checkUsageLimits(userId);
       if (!usageCheck.canProceed) {
+        // Phase 1 Analytics: Track limit failure
+        const errorMessage = usageCheck.remainingRequests <= 0 
+          ? 'Daily request limit reached. Please try again tomorrow.' 
+          : 'Daily budget limit reached. Please try again tomorrow.';
+          
+        phase1Analytics.recordStep('generation', false, errorMessage);
+        
         return {
           success: false,
           cost: 0,
           remainingRequests: usageCheck.remainingRequests,
           remainingBudget: usageCheck.remainingBudget,
-          errorMessage: usageCheck.remainingRequests <= 0 
-            ? 'Daily request limit reached. Please try again tomorrow.' 
-            : 'Daily budget limit reached. Please try again tomorrow.',
+          errorMessage,
           usageInfo: {
             requestsToday: usageCheck.stats.requestsToday,
             costToday: usageCheck.stats.costToday,
@@ -125,7 +139,11 @@ export class OpenAIService {
         };
       }
 
-      logger.info('🎨 Generating image with OpenAI DALL-E 3 via Edge Function', { prompt: request.prompt });
+      logger.info('🎨 Phase 1: Generating image with OpenAI DALL-E 3 via Edge Function', { 
+        prompt: request.prompt,
+        userId,
+        sessionStart: startTime
+      });
 
       // Call Supabase Edge Function for DALL-E 3 generation
       const { data: responseData, error } = await supabase.functions.invoke('quick-generate', {
@@ -137,18 +155,34 @@ export class OpenAIService {
       });
 
       if (error) {
-        logger.error('❌ Edge Function error', { error });
+        const generationTime = Date.now() - startTime;
+        logger.error('❌ Phase 1: Edge Function error', { 
+          error, 
+          generationTime,
+          userId,
+          prompt: request.prompt 
+        });
         
         let errorMessage = 'AI generation failed';
+        let isRetryable = true;
+        
         if (error.message?.includes('429')) {
           errorMessage = 'AI service is busy. Please try again in a few minutes.';
         } else if (error.message?.includes('400')) {
           errorMessage = 'Your prompt violates content policy. Please try a different description.';
+          isRetryable = false;
         } else if (error.message?.includes('401')) {
           errorMessage = 'AI service authentication failed. Please try again later.';
         } else if (error.message?.includes('OpenAI API key not configured')) {
           errorMessage = 'AI service not configured. Using fallback generation.';
         }
+
+        // Phase 1 Analytics: Track failure with retry capability
+        phase1Analytics.recordStep('generation', false, errorMessage, {
+          errorType: error.message,
+          isRetryable,
+          generationTime
+        });
 
         return {
           success: false,
@@ -184,6 +218,23 @@ export class OpenAIService {
 
       // Get updated stats
       const updatedStats = await this.getUserUsageStats(userId);
+      const generationTime = Date.now() - startTime;
+
+      // Phase 1 Analytics: Track successful generation
+      phase1Analytics.recordStep('generation', true, undefined, {
+        imageUrl,
+        revisedPrompt,
+        cost,
+        generationTime,
+        model: request.model || this.config.model
+      });
+
+      logger.info('✅ Phase 1: Image generation successful', {
+        userId,
+        generationTime: `${generationTime}ms`,
+        cost,
+        remainingRequests: Math.max(0, this.config.maxRequestsPerUser - updatedStats.requestsToday)
+      });
 
       return {
         success: true,
@@ -200,20 +251,124 @@ export class OpenAIService {
       };
 
     } catch (error) {
-      logger.error('❌ OpenAI generation failed', { error });
+      const generationTime = Date.now() - startTime;
+      const errorMessage = `Generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`;
       
-      const userId = request.userId || 'anonymous';
+      logger.error('❌ Phase 1: OpenAI generation failed', { 
+        error, 
+        userId, 
+        generationTime,
+        prompt: request.prompt 
+      });
+      
+      // Phase 1 Analytics: Track unexpected failure
+      phase1Analytics.recordStep('generation', false, errorMessage, {
+        errorType: 'unexpected_error',
+        generationTime,
+        errorDetails: error instanceof Error ? error.stack : 'Unknown error'
+      });
+      
       const usageCheck = await this.checkUsageLimits(userId);
       return {
         success: false,
         cost: 0,
         remainingRequests: usageCheck.remainingRequests,
         remainingBudget: usageCheck.remainingBudget,
-        errorMessage: `Generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        errorMessage,
         usageInfo: {
           requestsToday: usageCheck.stats.requestsToday,
           costToday: usageCheck.stats.costToday,
           requestsThisUser: usageCheck.stats.requestsThisUser
+        }
+      };
+    }
+  }
+
+  /**
+   * Phase 1 Critical: Get AI generation success rate
+   * Target: 95% success rate from CLAUDE.md
+   */
+  async getPhase1SuccessRate(): Promise<{
+    successRate: number;
+    totalAttempts: number;
+    successfulAttempts: number;
+    isTargetMet: boolean;
+    details: {
+      last24Hours: { success: number; total: number; rate: number };
+      last7Days: { success: number; total: number; rate: number };
+    };
+  }> {
+    try {
+      // Query usage stats for success rate calculation
+      const { data: usageStats, error } = await supabase
+        .from('ai_usage_stats')
+        .select('success, created_at')
+        .gte('created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        logger.error('Failed to fetch usage stats for success rate', { error });
+        return {
+          successRate: 0,
+          totalAttempts: 0,
+          successfulAttempts: 0,
+          isTargetMet: false,
+          details: {
+            last24Hours: { success: 0, total: 0, rate: 0 },
+            last7Days: { success: 0, total: 0, rate: 0 }
+          }
+        };
+      }
+
+      const now = Date.now();
+      const last24Hours = usageStats?.filter(stat => 
+        new Date(stat.created_at).getTime() > now - 24 * 60 * 60 * 1000
+      ) || [];
+      
+      const last7Days = usageStats || [];
+
+      // Calculate 24h success rate
+      const h24Success = last24Hours.filter(s => s.success).length;
+      const h24Total = last24Hours.length;
+      const h24Rate = h24Total > 0 ? (h24Success / h24Total) * 100 : 0;
+
+      // Calculate 7d success rate  
+      const d7Success = last7Days.filter(s => s.success).length;
+      const d7Total = last7Days.length;
+      const d7Rate = d7Total > 0 ? (d7Success / d7Total) * 100 : 0;
+
+      // Use 7-day rate as primary metric (more reliable)
+      const primarySuccessRate = d7Rate;
+      const isTargetMet = primarySuccessRate >= 95 && d7Total >= 20; // Need minimum attempts for reliability
+
+      logger.info('📊 Phase 1 AI Success Rate', {
+        successRate: `${primarySuccessRate.toFixed(1)}%`,
+        target: '95%',
+        isTargetMet,
+        totalAttempts: d7Total,
+        successfulAttempts: d7Success
+      });
+
+      return {
+        successRate: primarySuccessRate,
+        totalAttempts: d7Total,
+        successfulAttempts: d7Success,
+        isTargetMet,
+        details: {
+          last24Hours: { success: h24Success, total: h24Total, rate: h24Rate },
+          last7Days: { success: d7Success, total: d7Total, rate: d7Rate }
+        }
+      };
+    } catch (error) {
+      logger.error('Failed to calculate AI success rate', { error });
+      return {
+        successRate: 0,
+        totalAttempts: 0,
+        successfulAttempts: 0,
+        isTargetMet: false,
+        details: {
+          last24Hours: { success: 0, total: 0, rate: 0 },
+          last7Days: { success: 0, total: 0, rate: 0 }
         }
       };
     }

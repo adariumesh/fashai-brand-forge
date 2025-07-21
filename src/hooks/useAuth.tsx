@@ -33,7 +33,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setError(null);
   }, []);
 
-  const handleAuthError = useCallback((err: any, context: string) => {
+  const handleAuthError = useCallback((err: AuthError | Error, context: string) => {
     logger.error(`Authentication error in ${context}`, { error: err, context });
     setError(err);
     SupabaseErrorHandler.logSupabaseError(err, context);

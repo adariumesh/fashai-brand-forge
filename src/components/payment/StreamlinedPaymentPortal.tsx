@@ -1,3 +1,8 @@
+// PHASE 2: Payment Portal - Commented out for Phase 1
+// Phase 1 uses simple credit system, no payment processing required
+// Uncomment and restore in Phase 2 when payment features are implemented
+
+/*
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -75,7 +80,7 @@ interface StreamlinedPaymentPortalProps {
     quantity: number;
     image?: string;
   }>;
-  onPaymentSuccess: (paymentData: any) => void;
+  onPaymentSuccess: (paymentData: Record<string, unknown>) => void;
   onPaymentError: (error: string) => void;
   className?: string;
 }
@@ -348,3 +353,92 @@ export const StreamlinedPaymentPortal: React.FC<StreamlinedPaymentPortalProps> =
     </div>
   );
 };
+*/
+
+// PHASE 1: Simple Credit System Component
+// Replaces payment portal with credit-based system for Phase 1 compliance
+
+import React from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CheckCircle, Zap, Gift } from 'lucide-react';
+import { SimpleCreditsService } from '@/lib/paymentService';
+
+interface SimpleCreditPortalProps {
+  onExportSuccess: (downloadUrl: string) => void;
+  designId: string;
+  userId?: string;
+  className?: string;
+}
+
+export const SimpleCreditPortal: React.FC<SimpleCreditPortalProps> = ({
+  onExportSuccess,
+  designId,
+  userId,
+  className = ''
+}) => {
+  const handleFreeExport = async () => {
+    try {
+      const result = await SimpleCreditsService.processExport(userId || 'anonymous', designId);
+      
+      if (result.success && result.downloadUrl) {
+        onExportSuccess(result.downloadUrl);
+      }
+    } catch (error) {
+      console.error('Phase 1: Export failed', error);
+    }
+  };
+
+  return (
+    <div className={`max-w-md mx-auto ${className}`}>
+      <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200">
+        <CardHeader className="text-center">
+          <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Gift className="w-8 h-8 text-blue-600" />
+          </div>
+          <CardTitle className="text-xl text-blue-900">Phase 1: Free Export</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4 text-center">
+          <div className="space-y-2">
+            <div className="flex items-center justify-center gap-2 text-green-600">
+              <CheckCircle className="w-5 h-5" />
+              <span className="font-medium">No Payment Required</span>
+            </div>
+            <p className="text-sm text-gray-600">
+              During Phase 1, all designs can be exported for free to validate our core workflow.
+            </p>
+          </div>
+
+          <div className="bg-white rounded-lg p-4 space-y-2">
+            <div className="flex items-center justify-center gap-2">
+              <Zap className="w-4 h-4 text-yellow-500" />
+              <span className="font-medium">What you get:</span>
+            </div>
+            <ul className="text-sm text-gray-600 space-y-1">
+              <li>• High-quality PNG export</li>
+              <li>• Print-ready resolution</li>
+              <li>• Commercial use allowed</li>
+              <li>• Instant download</li>
+            </ul>
+          </div>
+
+          <Button 
+            onClick={handleFreeExport}
+            className="w-full bg-blue-600 hover:bg-blue-700"
+            size="lg"
+          >
+            <CheckCircle className="w-5 h-5 mr-2" />
+            Download Your Design
+          </Button>
+
+          <p className="text-xs text-gray-500">
+            Payment processing will be available in Phase 2
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+// Export the Phase 1 component as default
+export const StreamlinedPaymentPortal = SimpleCreditPortal;

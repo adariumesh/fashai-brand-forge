@@ -14,15 +14,15 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
-    /* Linting - Relaxed mode for development recovery */
-    "strict": false,
-    "noUnusedLocals": false,
-    "noUnusedParameters": false,
-    "noImplicitAny": false,
-    "noFallthroughCasesInSwitch": false,
+    /* Phase 1: Strict TypeScript compliance as required by CLAUDE.md */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitAny": true,
+    "noFallthroughCasesInSwitch": true,
     "exactOptionalPropertyTypes": false,
-    "noImplicitReturns": false,
-    "noUncheckedIndexedAccess": false,
+    "noImplicitReturns": true,
+    "noUncheckedIndexedAccess": true,
 
     "baseUrl": ".",
     "paths": {

@@ -169,7 +169,8 @@ describe('Security and Compliance Testing', () => {
       const { supabase } = await import('@/integrations/supabase/client');
       
       // Mock valid session
-      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+      const mockGetSession = supabase.auth.getSession as any;
+      mockGetSession.mockResolvedValue({
         data: { session: { user: { id: 'user-123' } } },
         error: null
       } as any);

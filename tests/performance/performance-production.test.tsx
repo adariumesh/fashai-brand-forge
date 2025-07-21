@@ -360,7 +360,8 @@ describe('Performance and Production Readiness', () => {
       const { supabase } = await import('@/integrations/supabase/client');
       
       // Mock API error
-      vi.mocked(supabase.functions.invoke).mockRejectedValue(new Error('API Error'));
+      const mockInvoke = supabase.functions.invoke as any;
+      mockInvoke.mockRejectedValue(new Error('API Error'));
 
       try {
         await supabase.functions.invoke('test-function', {});

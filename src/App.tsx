@@ -3,50 +3,184 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/sonner';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
+import {
+  LoadingFallback,
+  CanvasLoadingFallback,
+  CatalogLoadingFallback,
+  AuthLoadingFallback,
+  CheckoutLoadingFallback,
+  LibraryLoadingFallback,
+  DashboardLoadingFallback,
+  RouteErrorFallback
+} from '@/components/ui/RouteLoadingStates';
 
-// Lazy load pages to prevent blocking
+// Optimized lazy loading with error boundaries and preloading hints
 const Index = lazy(() => import('./pages/Index'));
-// Design page with heavy canvas components - extra lazy loading for preview performance
-const Design = lazy(() => import('./pages/Design').then(module => ({
-  default: module.default
-})));
-const Catalog = lazy(() => import('./pages/Catalog'));
-const Place = lazy(() => import('./pages/Place'));
-const Checkout = lazy(() => import('./pages/Checkout'));
-const Library = lazy(() => import('./pages/Library'));
-const Auth = lazy(() => import('./pages/Auth'));
+
+// Design page - heavy canvas components, prioritize loading optimization
+const Design = lazy(() => 
+  import('./pages/Design').then(module => ({
+    default: module.default
+  })).catch(err => {
+    console.error('Failed to load Design page:', err);
+    throw err;
+  })
+);
+
+// Catalog page - image-heavy, optimize for visual content
+const Catalog = lazy(() => 
+  import('./pages/Catalog').catch(err => {
+    console.error('Failed to load Catalog page:', err);
+    throw err;
+  })
+);
+
+// Canvas editor - separate from Design for specific canvas use cases
+const CanvasEditor = lazy(() => 
+  import('./pages/CanvasEditor').catch(err => {
+    console.error('Failed to load CanvasEditor page:', err);
+    throw err;
+  })
+);
+
+// Checkout flow - critical for conversion
+const Checkout = lazy(() => 
+  import('./pages/Checkout').catch(err => {
+    console.error('Failed to load Checkout page:', err);
+    throw err;
+  })
+);
+
+const GuestCheckout = lazy(() => 
+  import('./pages/GuestCheckout').catch(err => {
+    console.error('Failed to load GuestCheckout page:', err);
+    throw err;
+  })
+);
+
+const OrderConfirmation = lazy(() => 
+  import('./pages/OrderConfirmation').catch(err => {
+    console.error('Failed to load OrderConfirmation page:', err);
+    throw err;
+  })
+);
+
+// User content and management
+const Library = lazy(() => 
+  import('./pages/Library').catch(err => {
+    console.error('Failed to load Library page:', err);
+    throw err;
+  })
+);
+
+const Auth = lazy(() => 
+  import('./pages/Auth').catch(err => {
+    console.error('Failed to load Auth page:', err);
+    throw err;
+  })
+);
+
+const UserProfile = lazy(() => 
+  import('./pages/UserProfile').catch(err => {
+    console.error('Failed to load UserProfile page:', err);
+    throw err;
+  })
+);
+
+const EditProfile = lazy(() => 
+  import('./pages/EditProfile').catch(err => {
+    console.error('Failed to load EditProfile page:', err);
+    throw err;
+  })
+);
+
+// Admin and creator dashboards
+const AdminDashboard = lazy(() => 
+  import('./pages/AdminDashboard').catch(err => {
+    console.error('Failed to load AdminDashboard page:', err);
+    throw err;
+  })
+);
+
+const CreatorDashboard = lazy(() => 
+  import('./pages/CreatorDashboard').catch(err => {
+    console.error('Failed to load CreatorDashboard page:', err);
+    throw err;
+  })
+);
+
+// Additional pages
+const Place = lazy(() => 
+  import('./pages/Place').catch(err => {
+    console.error('Failed to load Place page:', err);
+    throw err;
+  })
+);
+
+const FamousDesigns = lazy(() => 
+  import('./pages/FamousDesigns').catch(err => {
+    console.error('Failed to load FamousDesigns page:', err);
+    throw err;
+  })
+);
+
+const DesignFeedPage = lazy(() => 
+  import('./pages/DesignFeedPage').catch(err => {
+    console.error('Failed to load DesignFeedPage page:', err);
+    throw err;
+  })
+);
+
+const NotFound = lazy(() => 
+  import('./pages/NotFound').catch(err => {
+    console.error('Failed to load NotFound page:', err);
+    throw err;
+  })
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1,
       refetchOnWindowFocus: false,
+      staleTime: 5 * 60 * 1000, // 5 minutes
     },
   },
 });
 
-const LoadingFallback = () => (
-  <div className="min-h-screen flex items-center justify-center bg-background">
-    <div className="text-center">
-      <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary mx-auto mb-4"></div>
-      <p className="text-muted-foreground">Loading...</p>
-    </div>
-  </div>
-);
+// Route preloading for critical user journeys
+const useRoutePreloading = () => {
+  useEffect(() => {
+    // Preload critical routes after initial page load
+    const preloadRoutes = () => {
+      // Preload design page on catalog hover
+      const catalogLinks = document.querySelectorAll('[href="/catalog"]');
+      catalogLinks.forEach(link => {
+        link.addEventListener('mouseenter', () => {
+          import('./pages/Catalog');
+        }, { once: true });
+      });
 
-const CanvasLoadingFallback = () => (
-  <div className="min-h-screen flex items-center justify-center bg-background">
-    <div className="text-center max-w-md">
-      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary mx-auto mb-4"></div>
-      <p className="text-muted-foreground mb-2">Loading Design Editor...</p>
-      <p className="text-xs text-muted-foreground/60">Initializing canvas and drawing tools</p>
-    </div>
-  </div>
-);
+      // Preload checkout on any product interaction
+      const productButtons = document.querySelectorAll('[data-product-action]');
+      productButtons.forEach(button => {
+        button.addEventListener('click', () => {
+          import('./pages/Checkout');
+        }, { once: true });
+      });
+    };
+
+    // Delay preloading to not interfere with initial load
+    const timer = setTimeout(preloadRoutes, 2000);
+    return () => clearTimeout(timer);
+  }, []);
+};
 
 
 function App() {
+  useRoutePreloading();
+
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
@@ -54,40 +188,148 @@ function App() {
           <div className="min-h-screen bg-background">
             <ErrorBoundary>
               <Routes>
+                {/* Landing page - minimal loading */}
                 <Route path="/" element={
-                  <Suspense fallback={<LoadingFallback />}>
-                    <Index />
-                  </Suspense>
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Home" />}>
+                    <Suspense fallback={<LoadingFallback />}>
+                      <Index />
+                    </Suspense>
+                  </ErrorBoundary>
                 } />
+
+                {/* Design and canvas routes - heavy components */}
                 <Route path="/design" element={
-                  <Suspense fallback={<CanvasLoadingFallback />}>
-                    <Design />
-                  </Suspense>
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Design Editor" />}>
+                    <Suspense fallback={<CanvasLoadingFallback />}>
+                      <Design />
+                    </Suspense>
+                  </ErrorBoundary>
                 } />
-                <Route path="/catalog" element={
-                  <Suspense fallback={<LoadingFallback />}>
-                    <Catalog />
-                  </Suspense>
+                
+                <Route path="/canvas" element={
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Canvas Editor" />}>
+                    <Suspense fallback={<CanvasLoadingFallback />}>
+                      <CanvasEditor />
+                    </Suspense>
+                  </ErrorBoundary>
                 } />
+
                 <Route path="/place" element={
-                  <Suspense fallback={<CanvasLoadingFallback />}>
-                    <Place />
-                  </Suspense>
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Place Design" />}>
+                    <Suspense fallback={<CanvasLoadingFallback />}>
+                      <Place />
+                    </Suspense>
+                  </ErrorBoundary>
                 } />
+
+                {/* Catalog and discovery routes */}
+                <Route path="/catalog" element={
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Catalog" />}>
+                    <Suspense fallback={<CatalogLoadingFallback />}>
+                      <Catalog />
+                    </Suspense>
+                  </ErrorBoundary>
+                } />
+
+                <Route path="/famous-designs" element={
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Famous Designs" />}>
+                    <Suspense fallback={<CatalogLoadingFallback />}>
+                      <FamousDesigns />
+                    </Suspense>
+                  </ErrorBoundary>
+                } />
+
+                <Route path="/feed" element={
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Design Feed" />}>
+                    <Suspense fallback={<LibraryLoadingFallback />}>
+                      <DesignFeedPage />
+                    </Suspense>
+                  </ErrorBoundary>
+                } />
+
+                {/* Checkout flow - critical for conversion */}
                 <Route path="/checkout" element={
-                  <Suspense fallback={<LoadingFallback />}>
-                    <Checkout />
-                  </Suspense>
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Checkout" />}>
+                    <Suspense fallback={<CheckoutLoadingFallback />}>
+                      <Checkout />
+                    </Suspense>
+                  </ErrorBoundary>
                 } />
-                <Route path="/library" element={
-                  <Suspense fallback={<LoadingFallback />}>
-                    <Library />
-                  </Suspense>
+
+                <Route path="/guest-checkout" element={
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Guest Checkout" />}>
+                    <Suspense fallback={<CheckoutLoadingFallback />}>
+                      <GuestCheckout />
+                    </Suspense>
+                  </ErrorBoundary>
                 } />
+
+                <Route path="/order-confirmation" element={
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Order Confirmation" />}>
+                    <Suspense fallback={<LoadingFallback />}>
+                      <OrderConfirmation />
+                    </Suspense>
+                  </ErrorBoundary>
+                } />
+
+                {/* User authentication and profile */}
                 <Route path="/auth" element={
-                  <Suspense fallback={<LoadingFallback />}>
-                    <Auth />
-                  </Suspense>
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Authentication" />}>
+                    <Suspense fallback={<AuthLoadingFallback />}>
+                      <Auth />
+                    </Suspense>
+                  </ErrorBoundary>
+                } />
+
+                <Route path="/profile" element={
+                  <ErrorBoundary fallback={<RouteErrorFallback route="User Profile" />}>
+                    <Suspense fallback={<LoadingFallback />}>
+                      <UserProfile />
+                    </Suspense>
+                  </ErrorBoundary>
+                } />
+
+                <Route path="/profile/edit" element={
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Edit Profile" />}>
+                    <Suspense fallback={<LoadingFallback />}>
+                      <EditProfile />
+                    </Suspense>
+                  </ErrorBoundary>
+                } />
+
+                {/* User content library */}
+                <Route path="/library" element={
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Library" />}>
+                    <Suspense fallback={<LibraryLoadingFallback />}>
+                      <Library />
+                    </Suspense>
+                  </ErrorBoundary>
+                } />
+
+                {/* Admin and creator dashboards */}
+                <Route path="/admin" element={
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Admin Dashboard" />}>
+                    <Suspense fallback={<DashboardLoadingFallback />}>
+                      <AdminDashboard />
+                    </Suspense>
+                  </ErrorBoundary>
+                } />
+
+                <Route path="/creator" element={
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Creator Dashboard" />}>
+                    <Suspense fallback={<DashboardLoadingFallback />}>
+                      <CreatorDashboard />
+                    </Suspense>
+                  </ErrorBoundary>
+                } />
+
+                {/* 404 fallback */}
+                <Route path="*" element={
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Page Not Found" />}>
+                    <Suspense fallback={<LoadingFallback />}>
+                      <NotFound />
+                    </Suspense>
+                  </ErrorBoundary>
                 } />
               </Routes>
             </ErrorBoundary>

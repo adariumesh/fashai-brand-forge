@@ -153,10 +153,10 @@ class MultiModalAIService {
           data.processing_info = {
             ...data.processing_info,
             prompt_engineering: {
-              estimated_complexity: enhancedPromptResult.estimatedComplexity,
-              recommended_service: enhancedPromptResult.recommendedService,
-              quality_modifiers: enhancedPromptResult.qualityModifiers,
-              negative_prompt: enhancedPromptResult.negativePrompt
+              estimated_complexity: typeof enhancedPromptResult.estimatedComplexity === 'string' ? enhancedPromptResult.estimatedComplexity : 'unknown',
+              recommended_service: typeof enhancedPromptResult.recommendedService === 'string' ? enhancedPromptResult.recommendedService : 'fallback',
+              quality_modifiers: Array.isArray(enhancedPromptResult.qualityModifiers) ? enhancedPromptResult.qualityModifiers : [],
+              negative_prompt: typeof enhancedPromptResult.negativePrompt === 'string' ? enhancedPromptResult.negativePrompt : ''
             },
             optimized_image: processedResult.processedUrl,
             thumbnail_url: processedResult.thumbnailUrl,
@@ -225,7 +225,7 @@ class MultiModalAIService {
   /**
    * Enhanced fallback with optimized image processing
    */
-  private async createOptimizedFallback(request: MultiModalRequest, error: unknown, enhancedPromptResult?: any): Promise<MultiModalResponse> {
+  private async createOptimizedFallback(request: MultiModalRequest, error: unknown, enhancedPromptResult?: Record<string, unknown>): Promise<MultiModalResponse> {
     logger.info('🔄 Creating optimized fallback response');
     
     const fallbackImageUrl = this.generateFallbackImage(request.textPrompt);

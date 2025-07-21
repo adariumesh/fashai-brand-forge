@@ -43,7 +43,7 @@ export const ProductSelectionSection = ({
   const [activeTab, setActiveTab] = useState('optimize');
   const [optimizedDesignUrl, setOptimizedDesignUrl] = useState<string | null>(null);
   
-  const handleDesignOptimized = (processedImageUrl: string, metadata?: any) => {
+  const handleDesignOptimized = (processedImageUrl: string, metadata?: Record<string, unknown>) => {
     setOptimizedDesignUrl(processedImageUrl);
     if (onDesignUpdated) {
       onDesignUpdated(processedImageUrl);

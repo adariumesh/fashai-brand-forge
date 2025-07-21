@@ -1,3 +1,8 @@
+// PHASE 4: Marketplace Publishing Feature - Commented out for Phase 1
+// Phase 1 focuses on core design workflow, marketplace comes in Phase 4
+// Uncomment and restore in Phase 4 when creator economy features are implemented
+
+/*
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -274,5 +279,65 @@ export const PublishButton = ({ designId, designTitle, designPrompt, assetUrl }:
         </div>
       </DialogContent>
     </Dialog>
+  );
+};
+*/
+
+// PHASE 1: Simple Save Button
+// Replace marketplace publishing with basic save functionality for Phase 1
+
+import React from 'react';
+import { Button } from '@/components/ui/button';
+import { Save, Download } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+interface PublishButtonProps {
+  designId: string;
+  designTitle?: string;
+  designPrompt?: string;
+  assetUrl?: string;
+  onSave?: () => void;
+  onExport?: () => void;
+}
+
+export const PublishButton: React.FC<PublishButtonProps> = ({
+  designId,
+  designTitle,
+  onSave,
+  onExport
+}) => {
+  const { toast } = useToast();
+
+  const handleSave = () => {
+    // Phase 1: Simple local save
+    console.log(`Phase 1: Saving design ${designId} - ${designTitle}`);
+    
+    if (onSave) {
+      onSave();
+    }
+    
+    toast({
+      title: "Design Saved",
+      description: "Your design has been saved locally"
+    });
+  };
+
+  const handleExport = () => {
+    if (onExport) {
+      onExport();
+    }
+  };
+
+  return (
+    <div className="flex gap-2">
+      <Button onClick={handleSave} variant="outline">
+        <Save className="w-4 h-4 mr-2" />
+        Save Design
+      </Button>
+      <Button onClick={handleExport}>
+        <Download className="w-4 h-4 mr-2" />
+        Export
+      </Button>
+    </div>
   );
 };

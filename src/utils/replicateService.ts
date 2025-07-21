@@ -582,15 +582,15 @@ export class ReplicateService {
    */
   private formatPrediction(prediction: Record<string, unknown>): ReplicateGeneration {
     return {
-      id: prediction.id,
-      status: prediction.status,
-      input: prediction.input,
+      id: typeof prediction.id === 'string' ? prediction.id : '',
+      status: typeof prediction.status === 'string' ? prediction.status as any : 'failed',
+      input: typeof prediction.input === 'object' && prediction.input !== null ? prediction.input : {},
       output: prediction.output,
-      error: prediction.error,
-      logs: prediction.logs,
-      created_at: prediction.created_at,
-      completed_at: prediction.completed_at,
-      urls: prediction.urls
+      error: typeof prediction.error === 'string' ? prediction.error : undefined,
+      logs: typeof prediction.logs === 'string' ? prediction.logs : undefined,
+      created_at: typeof prediction.created_at === 'string' ? prediction.created_at : new Date().toISOString(),
+      completed_at: typeof prediction.completed_at === 'string' ? prediction.completed_at : undefined,
+      urls: typeof prediction.urls === 'object' && prediction.urls !== null ? prediction.urls as any : { get: '', cancel: '' }
     };
   }
 }

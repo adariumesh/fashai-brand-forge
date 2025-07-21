@@ -317,7 +317,7 @@ export const DesignFeed: React.FC<DesignFeedProps> = ({
               </div>
               
               <div className="flex gap-2">
-                <Select value={sortBy} onValueChange={(value: any) => setSortBy(value)}>
+                <Select value={sortBy} onValueChange={(value: 'trending' | 'recent' | 'popular' | 'quality') => setSortBy(value)}>
                   <SelectTrigger className="w-40">
                     <SelectValue placeholder="Sort by" />
                   </SelectTrigger>
@@ -354,7 +354,7 @@ export const DesignFeed: React.FC<DesignFeedProps> = ({
         </Card>
 
         {/* Filter Tabs */}
-        <Tabs value={activeFilter} onValueChange={(value: any) => setActiveFilter(value)}>
+        <Tabs value={activeFilter} onValueChange={(value: 'all' | 'historical' | 'user-created' | 'trending') => setActiveFilter(value)}>
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="all" className="flex items-center gap-2">
               <Grid className="w-4 h-4" />

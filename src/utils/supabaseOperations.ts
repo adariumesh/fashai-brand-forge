@@ -7,7 +7,7 @@ type TableName = keyof Tables;
 
 interface QueryOptions {
   retries?: number;
-  fallback?: any;
+  fallback?: unknown;
   timeout?: number;
 }
 
@@ -208,9 +208,9 @@ export class SupabaseOperations {
   /**
    * Execute a custom SQL function with error handling
    */
-  static async rpc<T = any>(
+  static async rpc<T = unknown>(
     functionName: string,
-    params: Record<string, any> = {},
+    params: Record<string, unknown> = {},
     options: QueryOptions = {}
   ): Promise<T | null> {
     const { retries = 3, fallback = null } = options;
@@ -234,8 +234,8 @@ export class SupabaseOperations {
     operations: Array<{
       type: 'insert' | 'update' | 'delete';
       table: T;
-      data?: any;
-      filters?: any;
+      data?: Record<string, unknown>;
+      filters?: Record<string, unknown>;
     }>,
     options: QueryOptions = {}
   ): Promise<boolean> {

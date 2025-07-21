@@ -180,7 +180,8 @@ describe('Critical Webpage Functionality', () => {
 
     it('should handle processing errors', async () => {
       const { supabase } = await import('@/integrations/supabase/client');
-      vi.mocked(supabase.functions.invoke).mockRejectedValue(new Error('API error'));
+      const mockInvoke = supabase.functions.invoke as any;
+      mockInvoke.mockRejectedValue(new Error('API error'));
 
       render(
         <TestWrapper>

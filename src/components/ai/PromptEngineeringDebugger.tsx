@@ -19,8 +19,27 @@ import {
 } from 'lucide-react';
 import { PromptEngineering, PromptConfig } from '@/utils/promptEngineering';
 
+interface PromptAnalysisResult {
+  analysis: {
+    style?: string;
+    category?: string;
+    mood?: string;
+    targetAudience?: string;
+    colors?: string[];
+  };
+  enhanced: {
+    estimatedComplexity: string;
+    recommendedService: string;
+    qualityModifiers: string[];
+    enhancedPrompt: string;
+    negativePrompt?: string;
+  };
+  aiParams: Record<string, unknown>;
+  config: PromptConfig;
+}
+
 interface PromptEngineeringDebuggerProps {
-  onPromptAnalyzed?: (result: any) => void;
+  onPromptAnalyzed?: (result: PromptAnalysisResult) => void;
   showAdvanced?: boolean;
 }
 
@@ -29,8 +48,8 @@ export const PromptEngineeringDebugger: React.FC<PromptEngineeringDebuggerProps>
   showAdvanced = false
 }) => {
   const [userPrompt, setUserPrompt] = useState('');
-  const [analysis, setAnalysis] = useState<any>(null);
-  const [enhancedResult, setEnhancedResult] = useState<any>(null);
+  const [analysis, setAnalysis] = useState<PromptAnalysisResult['analysis'] | null>(null);
+  const [enhancedResult, setEnhancedResult] = useState<PromptAnalysisResult['enhanced'] | null>(null);
   const [processing, setProcessing] = useState(false);
 
   const analyzePrompt = () => {

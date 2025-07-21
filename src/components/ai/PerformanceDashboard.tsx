@@ -38,7 +38,13 @@ interface PerformanceMetrics {
 
 export const PerformanceDashboard: React.FC = () => {
   const [metrics, setMetrics] = useState<PerformanceMetrics | null>(null);
-  const [cacheStats, setCacheStats] = useState<any>(null);
+  const [cacheStats, setCacheStats] = useState<{
+    totalHits: number;
+    totalMisses: number;
+    totalSavings: number;
+    averageResponseTime: number;
+    popularPrompts: Array<{ prompt: string; hits: number }>;
+  } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
 
@@ -283,7 +289,7 @@ export const PerformanceDashboard: React.FC = () => {
             <div>
               <label className="text-xs text-gray-500 mb-2 block">Popular Prompts</label>
               <div className="space-y-1 max-h-32 overflow-y-auto">
-                {cacheStats.popularPrompts.slice(0, 5).map((prompt: any, index: number) => (
+                {cacheStats.popularPrompts.slice(0, 5).map((prompt: { prompt: string; hits: number }, index: number) => (
                   <div key={index} className="flex items-center justify-between text-xs">
                     <span className="truncate flex-1 mr-2">{prompt.prompt}</span>
                     <Badge variant="outline" className="text-xs">

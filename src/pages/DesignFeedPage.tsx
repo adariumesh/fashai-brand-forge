@@ -7,6 +7,27 @@ import { Header } from '@/components/layout/Header';
 import { DesignFeed } from '@/components/gallery/DesignFeed';
 import { logger } from '@/utils/logger';
 
+interface FeedItem {
+  id: string;
+  type: 'historical' | 'user-created';
+  title: string;
+  imageUrl: string;
+  author: string;
+  createdAt: string;
+  tags: string[];
+  style: string;
+  views: number;
+  likes: number;
+  shares: number;
+  confidence?: number;
+  period?: string;
+  movement?: string;
+  isIconic?: boolean;
+  isTrending?: boolean;
+  prompt?: string;
+  enhancedPrompt?: string;
+}
+
 export const DesignFeedPage: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
   const navigate = useNavigate();
@@ -25,7 +46,7 @@ export const DesignFeedPage: React.FC = () => {
     return () => subscription.unsubscribe();
   }, []);
 
-  const handleDesignSelect = (design: any) => {
+  const handleDesignSelect = (design: FeedItem) => {
     // Navigate to design detail or open modal
     logger.info('Selected design:', design);
   };

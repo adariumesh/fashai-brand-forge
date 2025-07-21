@@ -9,15 +9,15 @@
     "paths": {
       "@/*": ["./src/*"]
     },
-    "strict": false,
-    "noImplicitAny": false,
-    "noUnusedParameters": false,
+    "strict": true,
+    "noImplicitAny": true,
+    "noUnusedParameters": true,
     "skipLibCheck": true,
     "allowJs": true,
-    "noUnusedLocals": false,
-    "strictNullChecks": false,
+    "noUnusedLocals": true,
+    "strictNullChecks": true,
     "exactOptionalPropertyTypes": false,
-    "noImplicitReturns": false,
-    "noUncheckedIndexedAccess": false
+    "noImplicitReturns": true,
+    "noUncheckedIndexedAccess": true
   }
 }

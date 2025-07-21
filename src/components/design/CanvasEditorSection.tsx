@@ -1,13 +1,11 @@
 import { Suspense, lazy } from 'react';
 import { Button } from '@/components/ui/button';
-import { FabricCanvasErrorBoundary } from '@/components/error/CanvasErrorBoundary';
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { MultiModalResponse } from '@/lib/multiModalAI';
 
-// Use the unified canvas editor
+// Use the unified canvas editor with proper lazy loading
 const UnifiedCanvasEditor = lazy(() => 
-  import('@/components/canvas/UnifiedCanvasEditor').then(module => ({
-    default: module.UnifiedCanvasEditor
-  }))
+  import('@/features/canvas/components/UnifiedCanvasEditor')
 );
 
 interface CanvasEditorSectionProps {
@@ -38,7 +36,7 @@ export const CanvasEditorSection = ({
         </p>
       </div>
 
-      <FabricCanvasErrorBoundary>
+      <ErrorBoundary>
         <Suspense 
           fallback={
             <div className="flex items-center justify-center h-96 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
@@ -60,7 +58,7 @@ export const CanvasEditorSection = ({
             productId="1"
           />
         </Suspense>
-      </FabricCanvasErrorBoundary>
+      </ErrorBoundary>
 
       <div className="mt-8 text-center">
         <div className="flex gap-4 justify-center">

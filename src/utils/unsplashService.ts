@@ -69,7 +69,7 @@ export interface UnsplashSearchResult {
 }
 
 export class UnsplashService {
-  private unsplash: Record<string, unknown>;
+  private unsplash: Record<string, unknown> | null = null;
   private accessKey: string;
 
   constructor() {
@@ -82,7 +82,7 @@ export class UnsplashService {
 
     this.unsplash = createApi({
       accessKey: this.accessKey,
-    });
+    }) as Record<string, unknown>;
   }
 
   /**
@@ -94,7 +94,9 @@ export class UnsplashService {
     }
 
     try {
-      const result = await this.unsplash.search.getPhotos({
+      const unsplashApi = this.unsplash as Record<string, unknown>;
+      const searchApi = unsplashApi.search as Record<string, unknown>;
+      const result = await (searchApi.getPhotos as Function)({
         query: params.query,
         page: params.page || 1,
         perPage: params.perPage || 20,
@@ -131,7 +133,9 @@ export class UnsplashService {
     }
 
     try {
-      const result = await this.unsplash.photos.list({
+      const unsplashApi = this.unsplash as Record<string, unknown>;
+      const photosApi = unsplashApi.photos as Record<string, unknown>;
+      const result = await (photosApi.list as Function)({
         page: params.page || 1,
         perPage: params.perPage || 20,
         orderBy: params.orderBy || 'popular'
@@ -159,7 +163,9 @@ export class UnsplashService {
     }
 
     try {
-      const result = await this.unsplash.collections.list({
+      const unsplashApi = this.unsplash as Record<string, unknown>;
+      const collectionsApi = unsplashApi.collections as Record<string, unknown>;
+      const result = await (collectionsApi.list as Function)({
         page: params.page || 1,
         perPage: params.perPage || 10
       });
@@ -189,7 +195,9 @@ export class UnsplashService {
     }
 
     try {
-      const result = await this.unsplash.collections.getPhotos({
+      const unsplashApi = this.unsplash as Record<string, unknown>;
+      const collectionsApi = unsplashApi.collections as Record<string, unknown>;
+      const result = await (collectionsApi.getPhotos as Function)({
         collectionId,
         page: params.page || 1,
         perPage: params.perPage || 20
@@ -214,7 +222,9 @@ export class UnsplashService {
     }
 
     try {
-      const result = await this.unsplash.photos.get({ photoId });
+      const unsplashApi = this.unsplash as Record<string, unknown>;
+      const photosApi = unsplashApi.photos as Record<string, unknown>;
+      const result = await (photosApi.get as Function)({ photoId });
 
       if (result.errors) {
         throw new Error(result.errors.join(', '));
@@ -240,7 +250,9 @@ export class UnsplashService {
     }
 
     try {
-      await this.unsplash.photos.trackDownload({
+      const unsplashApi = this.unsplash as Record<string, unknown>;
+      const photosApi = unsplashApi.photos as Record<string, unknown>;
+      await (photosApi.trackDownload as Function)({
         downloadLocation: photo.links.downloadLocation
       });
     } catch (error) {
@@ -382,7 +394,7 @@ export class UnsplashService {
   }
 
   // Private helper methods
-  private formatPhoto(photo: any): UnsplashPhoto {
+  private formatPhoto(photo: Record<string, unknown>): UnsplashPhoto {
     return {
       id: photo.id,
       description: photo.description,
@@ -412,7 +424,7 @@ export class UnsplashService {
       color: photo.color,
       downloads: photo.downloads || 0,
       likes: photo.likes || 0,
-      tags: photo.tags?.map((tag: any) => ({ title: tag.title })) || [],
+      tags: photo.tags?.map((tag: Record<string, unknown>) => ({ title: tag.title as string })) || [],
       links: {
         html: photo.links.html,
         download: photo.links.download,
@@ -421,13 +433,13 @@ export class UnsplashService {
     };
   }
 
-  private formatCollection(collection: any): UnsplashCollection {
+  private formatCollection(collection: Record<string, unknown>): UnsplashCollection {
     return {
       id: collection.id,
       title: collection.title,
       description: collection.description,
       totalPhotos: collection.total_photos,
-      coverPhoto: this.formatPhoto(collection.cover_photo),
+      coverPhoto: this.formatPhoto(collection.cover_photo as Record<string, unknown>),
       user: {
         username: collection.user.username,
         name: collection.user.name

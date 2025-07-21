@@ -25,7 +25,7 @@ describe('Background Removal Service', () => {
         error: null
       };
 
-      vi.mocked(supabase.functions.invoke).mockResolvedValue(mockResponse);
+      (supabase.functions.invoke as any).mockResolvedValue(mockResponse);
 
       const result = await supabase.functions.invoke('enhanced-background-removal', {
         body: {
@@ -60,7 +60,7 @@ describe('Background Removal Service', () => {
         error: null
       };
 
-      vi.mocked(supabase.functions.invoke).mockResolvedValue(mockResponse);
+      (supabase.functions.invoke as any).mockResolvedValue(mockResponse);
 
       const result = await supabase.functions.invoke('enhanced-background-removal', {
         body: {
@@ -84,7 +84,7 @@ describe('Background Removal Service', () => {
         error: null
       };
 
-      vi.mocked(supabase.functions.invoke).mockResolvedValue(mockResponse);
+      (supabase.functions.invoke as any).mockResolvedValue(mockResponse);
 
       const result = await supabase.functions.invoke('enhanced-background-removal', {
         body: {
@@ -125,7 +125,7 @@ describe('Background Removal Service', () => {
         error: null
       };
 
-      vi.mocked(supabase.functions.invoke).mockResolvedValue(mockResponse);
+      (supabase.functions.invoke as any).mockResolvedValue(mockResponse);
 
       const result = await supabase.functions.invoke('enhanced-background-removal', {
         body: {
@@ -165,7 +165,7 @@ describe('Background Removal Service', () => {
         error: null
       };
 
-      vi.mocked(supabase.functions.invoke).mockResolvedValue(mockResponse);
+      (supabase.functions.invoke as any).mockResolvedValue(mockResponse);
 
       const result = await supabase.functions.invoke('enhanced-background-removal', {
         body: {
@@ -209,7 +209,7 @@ describe('Background Removal Service', () => {
         error: null
       };
 
-      vi.mocked(supabase.functions.invoke).mockResolvedValue(mockResponse);
+      (supabase.functions.invoke as any).mockResolvedValue(mockResponse);
 
       const result = await supabase.functions.invoke('enhanced-background-removal', {
         body: {
@@ -228,7 +228,7 @@ describe('Background Removal Service', () => {
   describe('Error Handling', () => {
     it('should handle network errors', async () => {
       const mockError = new Error('Network error');
-      vi.mocked(supabase.functions.invoke).mockRejectedValue(mockError);
+      (supabase.functions.invoke as any).mockRejectedValue(mockError);
 
       try {
         await supabase.functions.invoke('enhanced-background-removal', {
@@ -251,7 +251,7 @@ describe('Background Removal Service', () => {
         error: null
       };
 
-      vi.mocked(supabase.functions.invoke).mockResolvedValue(mockResponse);
+      (supabase.functions.invoke as any).mockResolvedValue(mockResponse);
 
       const result = await supabase.functions.invoke('enhanced-background-removal', {
         body: {
@@ -272,7 +272,7 @@ describe('Background Removal Service', () => {
         error: null
       };
 
-      vi.mocked(supabase.functions.invoke).mockResolvedValue(mockResponse);
+      (supabase.functions.invoke as any).mockResolvedValue(mockResponse);
 
       const result = await supabase.functions.invoke('enhanced-background-removal', {
         body: {
@@ -296,7 +296,7 @@ describe('Background Removal Service', () => {
         error: null
       };
 
-      vi.mocked(supabase.functions.invoke).mockResolvedValue(mockResponse);
+      (supabase.functions.invoke as any).mockResolvedValue(mockResponse);
 
       const result = await supabase.functions.invoke('enhanced-background-removal', {
         body: {
@@ -322,7 +322,7 @@ describe('Background Removal Service', () => {
         error: null
       };
 
-      vi.mocked(supabase.functions.invoke).mockResolvedValue(mockResponse);
+      (supabase.functions.invoke as any).mockResolvedValue(mockResponse);
 
       const result = await supabase.functions.invoke('enhanced-background-removal', {
         body: {

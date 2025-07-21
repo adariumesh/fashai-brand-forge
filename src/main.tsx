@@ -3,8 +3,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
-import { ErrorBoundary } from './components/ui/ErrorBoundary'
+import './styles/mobile-optimizations.css'
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { AuthProvider } from '@/hooks/useAuth';
+import { performanceMonitor } from '@/utils/performanceMonitor';
 
 // Enhanced error logging with preview environment detection
 const isPreviewEnv = typeof window !== 'undefined' && (
@@ -13,7 +15,7 @@ const isPreviewEnv = typeof window !== 'undefined' && (
   window.location.hostname.includes('staging')
 );
 
-const logError = (error: Error, errorInfo: any) => {
+const logError = (error: Error, errorInfo: React.ErrorInfo) => {
   if (isPreviewEnv) {
     console.error('🔍 Preview Environment - App initialization error:', {
       message: error.message,
@@ -26,6 +28,13 @@ const logError = (error: Error, errorInfo: any) => {
     console.error('App initialization error:', error, errorInfo);
   }
 };
+
+// Phase 1 Performance Monitoring - Start immediately
+console.log('🚀 Phase 1 Promptheos - Performance monitoring active');
+const phase1Status = performanceMonitor.getPhase1Status();
+if (!phase1Status.overallPhase1Ready) {
+  console.warn('⚠️ Phase 1 Performance: Monitoring for <2s load time requirement');
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

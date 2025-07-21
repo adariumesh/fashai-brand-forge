@@ -1,9 +1,9 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Header } from '@/components/layout/Header';
-import { UnifiedCanvasEditor } from '@/components/canvas/UnifiedCanvasEditor';
+import { Button } from '@/shared/ui';
+import { Header } from '@/shared/ui';
+import { LazyCanvasLoader } from '@/components/canvas/LazyCanvasLoader';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -85,7 +85,7 @@ const CanvasEditor = () => {
       </div>
 
       {/* Canvas Editor */}
-      <UnifiedCanvasEditor
+      <LazyCanvasLoader
         initialDesignUrl={initialDesignUrl}
         onDesignChange={handleDesignChange}
         onExport={handleExport}

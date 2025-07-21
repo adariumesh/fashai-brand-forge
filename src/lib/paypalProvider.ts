@@ -120,7 +120,7 @@ export class PayPalProvider implements PaymentProvider {
     }
   }
 
-  private async apiRequest(endpoint: string, options: RequestInit = {}): Promise<any> {
+  private async apiRequest(endpoint: string, options: RequestInit = {}): Promise<Record<string, unknown>> {
     const token = await this.getAccessToken();
     
     const response = await fetch(`${this.baseUrl}${endpoint}`, {
@@ -343,11 +343,11 @@ export class PayPalProvider implements PaymentProvider {
         
         return {
           success: true,
-          orderId: (resource as any).id,
-          paymentId: (resource as any).id,
+          orderId: typeof resource === 'object' && resource !== null && typeof (resource as any).id === 'string' ? (resource as any).id : '',
+          paymentId: typeof resource === 'object' && resource !== null && typeof (resource as any).id === 'string' ? (resource as any).id : '',
           status: 'completed',
-          amount: Math.round(parseFloat((resource as any).amount?.value || '0') * 100),
-          currency: (resource as any).amount?.currency_code || 'USD',
+          amount: typeof resource === 'object' && resource !== null && typeof (resource as any).amount?.value === 'string' ? Math.round(parseFloat((resource as any).amount.value) * 100) : 0,
+          currency: typeof resource === 'object' && resource !== null && typeof (resource as any).amount?.currency_code === 'string' ? (resource as any).amount.currency_code : 'USD',
           rawResponse: payload
         };
       }

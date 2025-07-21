@@ -249,7 +249,10 @@ export class OptimizedImageProcessor {
       thumbnailUrl: this.generateFallbackThumbnail(imageUrl),
       optimizedUrl: processedUrl,
       metadata: {
-        ...metadata,
+        width: typeof metadata.width === 'number' ? metadata.width : 512,
+        height: typeof metadata.height === 'number' ? metadata.height : 512,
+        format: typeof metadata.format === 'string' ? metadata.format : 'unknown',
+        size: typeof metadata.size === 'number' ? metadata.size : 0,
         processingTime: Date.now() - startTime,
         optimizations
       }
@@ -264,7 +267,7 @@ export class OptimizedImageProcessor {
   private async processWithCanvas(
     imageUrl: string,
     options: ImageProcessingOptions
-  ): Promise<{ processedUrl: string; metadata: any }> {
+  ): Promise<{ processedUrl: string; metadata: Record<string, unknown> }> {
     return new Promise((resolve) => {
       const img = new Image();
       img.crossOrigin = 'anonymous';
@@ -342,7 +345,7 @@ export class OptimizedImageProcessor {
         const blob = await response.blob();
         const fileName = `design_${Date.now()}.${this.getExtensionFromBlob(blob)}`;
         
-        return await this.imageKit.uploadImage(blob as any, fileName, {
+        return await this.imageKit.uploadImage(blob as File, fileName, {
           folder: '/ai-generated',
           tags: ['ai-design', 'processed'],
           useUniqueFileName: true

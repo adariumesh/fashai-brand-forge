@@ -1,3 +1,8 @@
+// PHASE 2: Payment Service Abstraction Layer - Comment out for Phase 1
+// Phase 1 uses simple credit system instead of real payments
+// Uncomment in Phase 2 when payment processing is required
+
+/*
 // Payment Service Abstraction Layer
 // Supports PayPal now, Stripe migration later
 
@@ -88,8 +93,8 @@ export class PaymentService {
         provider: this.provider.name,
         orderId: order.id,
         amount: order.amount.total,
-        userId: order.metadata.userId,
-        orderType: order.metadata.orderType
+        userId: typeof order.metadata.userId === 'string' ? order.metadata.userId : undefined,
+        orderType: (order.metadata.orderType === 'direct_sale' || order.metadata.orderType === 'marketplace_purchase') ? order.metadata.orderType : 'direct_sale'
       });
       return await this.provider.createOrder(order);
     } catch (error) {
@@ -320,3 +325,99 @@ export class PaymentService {
 
 // Export provider types for registration
 export { PaymentProvider, PaymentOrder, PaymentResult, CreatorPayout, PayoutResult };
+*/
+
+// PHASE 1: Simple Credit System
+// Replace payment processing with credits for Phase 1 scope compliance
+
+export interface UserCredits {
+  userId: string;
+  credits: number;
+  generationsUsed: number;
+  maxGenerations: number;
+}
+
+export interface CreditTransaction {
+  id: string;
+  userId: string;
+  type: 'grant' | 'spend' | 'refund';
+  amount: number;
+  reason: string;
+  timestamp: Date;
+}
+
+export class SimpleCreditsService {
+  private static readonly DEFAULT_CREDITS = 10; // Free credits for new users
+  private static readonly GENERATION_COST = 1; // 1 credit per generation
+
+  /**
+   * Get user's current credit balance
+   */
+  static async getUserCredits(userId: string): Promise<UserCredits> {
+    // In Phase 1, give everyone default credits
+    // In Phase 2+, this would connect to actual database
+    return {
+      userId,
+      credits: this.DEFAULT_CREDITS,
+      generationsUsed: 0,
+      maxGenerations: this.DEFAULT_CREDITS
+    };
+  }
+
+  /**
+   * Check if user can afford a generation
+   */
+  static async canAffordGeneration(userId: string): Promise<boolean> {
+    const userCredits = await this.getUserCredits(userId);
+    return userCredits.credits >= this.GENERATION_COST;
+  }
+
+  /**
+   * Spend credits for AI generation
+   */
+  static async spendCredits(userId: string, amount: number = this.GENERATION_COST): Promise<boolean> {
+    const userCredits = await this.getUserCredits(userId);
+    
+    if (userCredits.credits >= amount) {
+      // In Phase 1, just return success
+      // In Phase 2+, this would update database
+      console.log(`Phase 1: User ${userId} spent ${amount} credits for generation`);
+      return true;
+    }
+    
+    return false;
+  }
+
+  /**
+   * Grant credits to user (for promotions, etc)
+   */
+  static async grantCredits(userId: string, amount: number, reason: string): Promise<boolean> {
+    // In Phase 1, just log the action
+    // In Phase 2+, this would update database
+    console.log(`Phase 1: Granted ${amount} credits to user ${userId} - ${reason}`);
+    return true;
+  }
+
+  /**
+   * Get credit transaction history
+   */
+  static async getCreditHistory(userId: string): Promise<CreditTransaction[]> {
+    // In Phase 1, return empty array
+    // In Phase 2+, this would query actual transaction history
+    return [];
+  }
+
+  /**
+   * Phase 1 export workflow (no payment required)
+   */
+  static async processExport(userId: string, designId: string): Promise<{ success: boolean; downloadUrl?: string }> {
+    console.log(`Phase 1: Processing free export for user ${userId}, design ${designId}`);
+    
+    // In Phase 1, all exports are free
+    // In Phase 2+, this would handle payment processing
+    return {
+      success: true,
+      downloadUrl: `/api/export/${designId}` // Phase 1: direct download
+    };
+  }
+}

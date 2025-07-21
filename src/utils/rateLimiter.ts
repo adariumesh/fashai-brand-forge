@@ -8,7 +8,7 @@ import { logger } from './logger';
 interface RateLimitConfig {
   maxRequests: number;
   windowMs: number;
-  keyGenerator?: (params?: any) => string;
+  keyGenerator?: (params?: Record<string, unknown>) => string;
 }
 
 interface RateLimitEntry {
@@ -141,7 +141,7 @@ class RateLimiter {
   /**
    * Rate limit decorator for async functions
    */
-  public withRateLimit<T extends (...args: any[]) => Promise<any>>(
+  public withRateLimit<T extends (...args: unknown[]) => Promise<unknown>>(
     fn: T,
     endpoint: string,
     preset: keyof typeof this.presets = 'general'
@@ -151,7 +151,7 @@ class RateLimiter {
       
       if (!limitResult.allowed) {
         const error = new Error(`Rate limit exceeded for ${endpoint}. Retry after ${limitResult.retryAfter} seconds.`);
-        (error as any).rateLimitInfo = limitResult;
+        (error as Record<string, unknown>).rateLimitInfo = limitResult;
         throw error;
       }
       

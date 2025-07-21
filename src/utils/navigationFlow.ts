@@ -17,11 +17,11 @@ export type FlowContext = {
   assetUrl?: string;
   prompt?: string;
   enhancedPrompt?: string;
-  selectedProduct?: any;
+  selectedProduct?: Record<string, unknown>;
   mockupUrl?: string;
   userId?: string;
   sessionId?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 };
 
 export interface NavigationState {
@@ -371,10 +371,10 @@ export class NavigationFlowManager {
     this.state.progress = Math.round((completedCount / totalSteps) * 100);
   }
 
-  private prepareNavigationState(targetStep: FlowStep): Record<string, any> {
+  private prepareNavigationState(targetStep: FlowStep): Record<string, unknown> {
     // Prepare the state object to pass to React Router
     const stepConfig = FLOW_STEPS[targetStep];
-    const contextData: Record<string, any> = {};
+    const contextData: Record<string, unknown> = {};
 
     // Include relevant context data based on step requirements
     stepConfig.requiredContext.forEach(key => {
@@ -497,7 +497,7 @@ export const NavigationUtils = {
   /**
    * Handle product selection and move to placement
    */
-  selectProduct: (productData: any) => {
+  selectProduct: (productData: Record<string, unknown>) => {
     navigationFlow.updateContext({ selectedProduct: productData });
     return navigationFlow.navigateToStep('placement');
   },

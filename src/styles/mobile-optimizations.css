@@ -1,0 +1,320 @@
+/* Mobile Optimizations - Phase 1 Compliance */
+/* Touch-first, 60fps animations, thumb-reachable UI */
+
+/* CSS Custom Properties for mobile */
+:root {
+  --mobile-tap-target: 44px;
+  --mobile-spacing: 16px;
+  --mobile-border-radius: 12px;
+  --thumb-zone-height: 120px;
+  --safe-area-top: env(safe-area-inset-top);
+  --safe-area-bottom: env(safe-area-inset-bottom);
+  --safe-area-left: env(safe-area-inset-left);
+  --safe-area-right: env(safe-area-inset-right);
+}
+
+/* Mobile-first base styles */
+.mobile-optimized {
+  /* Prevent zoom on input focus */
+  font-size: 16px;
+  line-height: 1.5;
+  
+  /* Hardware acceleration for 60fps */
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+  
+  /* Optimize touch scrolling */
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* Touch-optimized interactive elements */
+.touch-enabled button,
+.touch-enabled .btn,
+.touch-enabled input[type="button"],
+.touch-enabled input[type="submit"],
+.touch-enabled .clickable {
+  /* Minimum touch target size (44px Apple, 48px Material) */
+  min-height: var(--mobile-tap-target);
+  min-width: var(--mobile-tap-target);
+  
+  /* Touch-friendly padding */
+  padding: 12px 16px;
+  
+  /* Rounded corners for modern feel */
+  border-radius: var(--mobile-border-radius);
+  
+  /* Fast, smooth animations */
+  transition: transform 0.1s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              background-color 0.1s ease-out,
+              box-shadow 0.1s ease-out;
+  
+  /* Hardware acceleration */
+  will-change: transform;
+  backface-visibility: hidden;
+  
+  /* Remove default touch highlights */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  
+  /* Prevent text selection */
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+/* Active state for touch feedback */
+.touch-enabled button:active,
+.touch-enabled .btn:active,
+.touch-enabled .clickable:active {
+  transform: scale(0.97);
+  transition-duration: 0.05s;
+}
+
+/* Input fields mobile optimization */
+.mobile-optimized input,
+.mobile-optimized textarea,
+.mobile-optimized select {
+  /* Prevent zoom on focus */
+  font-size: 16px;
+  
+  /* Touch-friendly sizing */
+  min-height: var(--mobile-tap-target);
+  padding: 12px 16px;
+  border-radius: var(--mobile-border-radius);
+  
+  /* Allow text selection */
+  -webkit-user-select: text;
+  user-select: text;
+  
+  /* Smooth focus transitions */
+  transition: border-color 0.2s ease-out, box-shadow 0.2s ease-out;
+}
+
+/* Thumb zone optimization */
+.thumb-zone {
+  position: fixed;
+  bottom: var(--safe-area-bottom);
+  left: var(--safe-area-left);
+  right: var(--safe-area-right);
+  height: var(--thumb-zone-height);
+  pointer-events: none;
+  z-index: 1000;
+}
+
+.thumb-zone > * {
+  pointer-events: auto;
+}
+
+/* Thumb-reachable primary actions */
+.thumb-primary {
+  position: fixed;
+  bottom: calc(var(--safe-area-bottom) + 20px);
+  right: calc(var(--safe-area-right) + 20px);
+  min-width: 60px;
+  min-height: 60px;
+  border-radius: 30px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 1001;
+}
+
+/* Landscape mode adjustments */
+.landscape .mobile-optimized {
+  --mobile-spacing: 12px;
+  --mobile-border-radius: 8px;
+}
+
+.landscape .thumb-zone {
+  height: 80px;
+}
+
+/* Performance optimizations */
+.mobile-optimized .animated,
+.mobile-optimized .transition {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  perspective: 1000px;
+}
+
+/* Smooth scrolling */
+.mobile-optimized {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--safe-area-top);
+  scroll-padding-bottom: calc(var(--safe-area-bottom) + 80px);
+}
+
+/* High DPI optimizations */
+@media (-webkit-min-device-pixel-ratio: 2) {
+  .mobile-optimized {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Focus management for accessibility */
+.mobile-optimized :focus-visible {
+  outline: 3px solid #3b82f6;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Large text mode support */
+@media (prefers-reduced-motion: reduce) {
+  .mobile-optimized * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* High contrast mode */
+@media (prefers-contrast: high) {
+  .mobile-optimized button,
+  .mobile-optimized .btn {
+    border: 2px solid currentColor;
+  }
+}
+
+/* Dark mode optimizations for OLED */
+@media (prefers-color-scheme: dark) {
+  .mobile-optimized {
+    background-color: #000000;
+    color: #ffffff;
+  }
+  
+  .mobile-optimized button,
+  .mobile-optimized .btn {
+    background-color: #1a1a1a;
+    border-color: #333333;
+  }
+}
+
+/* Notch and island safe areas */
+.safe-area-aware {
+  padding-top: var(--safe-area-top);
+  padding-bottom: var(--safe-area-bottom);
+  padding-left: var(--safe-area-left);
+  padding-right: var(--safe-area-right);
+}
+
+/* Progress indicators mobile optimization */
+.mobile-progress {
+  position: sticky;
+  top: var(--safe-area-top);
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Cards and containers */
+.mobile-optimized .card,
+.mobile-optimized .container {
+  border-radius: var(--mobile-border-radius);
+  margin: var(--mobile-spacing);
+  padding: var(--mobile-spacing);
+}
+
+/* Typography mobile optimization */
+.mobile-optimized h1 { font-size: 1.75rem; }
+.mobile-optimized h2 { font-size: 1.5rem; }
+.mobile-optimized h3 { font-size: 1.25rem; }
+.mobile-optimized h4 { font-size: 1.1rem; }
+
+/* Spacing utilities */
+.mobile-optimized .text-xs { font-size: 0.75rem; }
+.mobile-optimized .text-sm { font-size: 0.875rem; }
+.mobile-optimized .text-base { font-size: 1rem; }
+.mobile-optimized .text-lg { font-size: 1.125rem; }
+
+/* Grid optimizations for mobile */
+.mobile-optimized .grid {
+  gap: var(--mobile-spacing);
+}
+
+.mobile-optimized .grid-cols-1 {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 640px) {
+  .mobile-optimized .grid-cols-2 {
+    grid-template-columns: 1fr;
+  }
+  
+  .mobile-optimized .grid-cols-3 {
+    grid-template-columns: 1fr;
+  }
+  
+  .mobile-optimized .grid-cols-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Loading states mobile optimization */
+.mobile-loading {
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #f3f4f6;
+  border-top: 3px solid #3b82f6;
+  border-radius: 50%;
+  animation: mobile-spin 1s linear infinite;
+}
+
+@keyframes mobile-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Toast and notification positioning */
+.mobile-toast {
+  position: fixed;
+  top: calc(var(--safe-area-top) + 20px);
+  left: var(--mobile-spacing);
+  right: var(--mobile-spacing);
+  z-index: 1000;
+}
+
+/* Bottom sheet styles */
+.mobile-bottom-sheet {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: white;
+  border-radius: 16px 16px 0 0;
+  padding: 20px 20px calc(var(--safe-area-bottom) + 20px);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  z-index: 1000;
+}
+
+.mobile-bottom-sheet.open {
+  transform: translateY(0);
+}
+
+/* Performance monitoring indicator */
+.mobile-performance-indicator {
+  position: fixed;
+  top: var(--safe-area-top);
+  right: 10px;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 10px;
+  z-index: 1001;
+  opacity: 0.3;
+  transition: opacity 0.2s ease-out;
+}
+
+.mobile-performance-indicator:hover {
+  opacity: 1;
+}

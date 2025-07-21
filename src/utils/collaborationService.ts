@@ -83,12 +83,12 @@ export interface RoomEvent {
   userId: string;
   objectId?: string;
   timestamp: string;
-  data?: any;
+  data?: Record<string, unknown>;
 }
 
 export class CollaborationService {
-  private client: CollaborationService;
-  private room: any = null;
+  private client: Record<string, unknown> | null = null;
+  private room: Record<string, unknown> | null = null;
   private publicApiKey: string;
   private currentUser: CollaborationUser | null = null;
   private onPresenceChange?: (users: CollaborationUser[]) => void;
@@ -107,7 +107,7 @@ export class CollaborationService {
     this.client = createClient({
       publicApiKey: this.publicApiKey,
       throttle: 16, // 60fps
-    });
+    }) as Record<string, unknown>;
   }
 
   /**
@@ -132,7 +132,7 @@ export class CollaborationService {
       };
 
       // Enter the room
-      this.room = this.client.enterRoom(roomId, {
+      this.room = (this.client as Record<string, unknown>).enterRoom(roomId, {
         initialPresence: {
           user: this.currentUser,
           cursor: null,
@@ -177,7 +177,7 @@ export class CollaborationService {
    */
   leaveRoom(): void {
     if (this.room) {
-      this.room.leave();
+      (this.room as Record<string, unknown>).leave();
       this.room = null;
       this.currentUser = null;
     }
@@ -189,7 +189,7 @@ export class CollaborationService {
   updateCursor(x: number, y: number): void {
     if (!this.room) return;
 
-    this.room.updatePresence({
+    (this.room as Record<string, unknown>).updatePresence({
       cursor: { x, y }
     });
   }
@@ -200,7 +200,7 @@ export class CollaborationService {
   updateSelection(objectIds: string[]): void {
     if (!this.room) return;
 
-    this.room.updatePresence({
+    (this.room as Record<string, unknown>).updatePresence({
       selection: objectIds
     });
   }
@@ -211,7 +211,7 @@ export class CollaborationService {
   updateViewport(bounds: { x: number; y: number; width: number; height: number }): void {
     if (!this.room) return;
 
-    this.room.updatePresence({
+    (this.room as Record<string, unknown>).updatePresence({
       viewportBounds: bounds
     });
   }
@@ -222,8 +222,8 @@ export class CollaborationService {
   updateObject(object: CanvasObject): void {
     if (!this.room || !this.currentUser) return;
 
-    const storage = this.room.getStorage();
-    const objects = storage.get('objects');
+    const storage = (this.room as Record<string, unknown>).getStorage();
+    const objects = (storage as Record<string, unknown>).get('objects');
     
     const updatedObject = {
       ...object,
@@ -231,11 +231,11 @@ export class CollaborationService {
       modifiedAt: new Date().toISOString()
     };
 
-    objects.set(object.id, updatedObject);
+    (objects as Record<string, unknown>).set(object.id, updatedObject);
 
     // Emit room event
     this.emitRoomEvent({
-      type: object.id in objects ? 'object-updated' : 'object-created',
+      type: object.id in (objects as Record<string, unknown>) ? 'object-updated' : 'object-created',
       userId: this.currentUser.id,
       objectId: object.id,
       timestamp: new Date().toISOString()
@@ -248,10 +248,10 @@ export class CollaborationService {
   deleteObject(objectId: string): void {
     if (!this.room || !this.currentUser) return;
 
-    const storage = this.room.getStorage();
-    const objects = storage.get('objects');
+    const storage = (this.room as Record<string, unknown>).getStorage();
+    const objects = (storage as Record<string, unknown>).get('objects');
     
-    objects.delete(objectId);
+    (objects as Record<string, unknown>).delete(objectId);
 
     // Emit room event
     this.emitRoomEvent({
@@ -268,8 +268,8 @@ export class CollaborationService {
   addComment(comment: Omit<DesignComment, 'id' | 'createdAt'>): string {
     if (!this.room || !this.currentUser) return '';
 
-    const storage = this.room.getStorage();
-    const comments = storage.get('comments');
+    const storage = (this.room as Record<string, unknown>).getStorage();
+    const comments = (storage as Record<string, unknown>).get('comments');
     
     const commentId = `comment_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     const newComment: DesignComment = {
@@ -278,7 +278,7 @@ export class CollaborationService {
       createdAt: new Date().toISOString()
     };
 
-    comments.set(commentId, newComment);
+    (comments as Record<string, unknown>).set(commentId, newComment);
 
     // Emit room event
     this.emitRoomEvent({
@@ -298,9 +298,9 @@ export class CollaborationService {
   replyToComment(commentId: string, content: string): void {
     if (!this.room || !this.currentUser) return;
 
-    const storage = this.room.getStorage();
-    const comments = storage.get('comments');
-    const comment = comments.get(commentId);
+    const storage = (this.room as Record<string, unknown>).getStorage();
+    const comments = (storage as Record<string, unknown>).get('comments');
+    const comment = (comments as Record<string, unknown>).get(commentId) as DesignComment;
     
     if (!comment) return;
 
@@ -317,7 +317,7 @@ export class CollaborationService {
       replies: [...comment.replies, reply]
     };
 
-    comments.set(commentId, updatedComment);
+    (comments as Record<string, unknown>).set(commentId, updatedComment);
   }
 
   /**
@@ -326,13 +326,13 @@ export class CollaborationService {
   resolveComment(commentId: string): void {
     if (!this.room) return;
 
-    const storage = this.room.getStorage();
-    const comments = storage.get('comments');
-    const comment = comments.get(commentId);
+    const storage = (this.room as Record<string, unknown>).getStorage();
+    const comments = (storage as Record<string, unknown>).get('comments');
+    const comment = (comments as Record<string, unknown>).get(commentId) as DesignComment;
     
     if (!comment) return;
 
-    comments.set(commentId, { ...comment, resolved: true });
+    (comments as Record<string, unknown>).set(commentId, { ...comment, resolved: true });
   }
 
   /**
@@ -341,11 +341,11 @@ export class CollaborationService {
   updateCanvasProperties(properties: Partial<CanvasState['canvasProperties']['data']>): void {
     if (!this.room) return;
 
-    const storage = this.room.getStorage();
-    const canvasProps = storage.get('canvasProperties');
+    const storage = (this.room as Record<string, unknown>).getStorage();
+    const canvasProps = (storage as Record<string, unknown>).get('canvasProperties');
     
     Object.entries(properties).forEach(([key, value]) => {
-      canvasProps.set(key as any, value);
+      (canvasProps as Record<string, unknown>).set(key, value);
     });
   }
 
@@ -355,16 +355,16 @@ export class CollaborationService {
   updateDesignMetadata(metadata: Partial<CanvasState['designMetadata']['data']>): void {
     if (!this.room) return;
 
-    const storage = this.room.getStorage();
-    const designMeta = storage.get('designMetadata');
+    const storage = (this.room as Record<string, unknown>).getStorage();
+    const designMeta = (storage as Record<string, unknown>).get('designMetadata');
     
     Object.entries(metadata).forEach(([key, value]) => {
-      designMeta.set(key as any, value);
+      (designMeta as Record<string, unknown>).set(key, value);
     });
 
     // Update version and last modified
-    designMeta.set('lastModified', new Date().toISOString());
-    designMeta.set('version', (designMeta.get('version') || 0) + 1);
+    (designMeta as Record<string, unknown>).set('lastModified', new Date().toISOString());
+    (designMeta as Record<string, unknown>).set('version', ((designMeta as Record<string, unknown>).get('version') as number || 0) + 1);
   }
 
   /**
@@ -373,8 +373,8 @@ export class CollaborationService {
   getRoomState(): {
     objects: CanvasObject[];
     comments: DesignComment[];
-    canvasProperties: any;
-    designMetadata: any;
+    canvasProperties: Record<string, unknown>;
+    designMetadata: Record<string, unknown>;
     users: CollaborationUser[];
   } | null {
     if (!this.room) return null;
@@ -383,11 +383,11 @@ export class CollaborationService {
     const presence = this.room.getPresence();
     
     return {
-      objects: Array.from(storage.get('objects').entries()).map(([_, obj]) => obj),
-      comments: Array.from(storage.get('comments').entries()).map(([_, comment]) => comment),
-      canvasProperties: storage.get('canvasProperties').toObject(),
-      designMetadata: storage.get('designMetadata').toObject(),
-      users: Object.values(presence).map((p: any) => p.user)
+      objects: Array.from((storage as Record<string, unknown>).get('objects').entries()).map(([_, obj]) => obj),
+      comments: Array.from((storage as Record<string, unknown>).get('comments').entries()).map(([_, comment]) => comment),
+      canvasProperties: (storage as Record<string, unknown>).get('canvasProperties').toObject(),
+      designMetadata: (storage as Record<string, unknown>).get('designMetadata').toObject(),
+      users: Object.values(presence).map((p: Record<string, unknown>) => p.user as CollaborationUser)
     };
   }
 
@@ -396,7 +396,7 @@ export class CollaborationService {
    */
   getConnectionStatus(): 'connecting' | 'open' | 'closed' | 'unavailable' {
     if (!this.room) return 'unavailable';
-    return this.room.getStatus();
+    return (this.room as Record<string, unknown>).getStatus() as 'connecting' | 'open' | 'closed';
   }
 
   /**
@@ -439,15 +439,15 @@ export class CollaborationService {
   /**
    * Export room data for backup
    */
-  exportRoomData(): any {
+  exportRoomData(): Record<string, unknown> | null {
     if (!this.room) return null;
 
-    const storage = this.room.getStorage();
+    const storage = (this.room as Record<string, unknown>).getStorage();
     return {
-      objects: storage.get('objects').toObject(),
-      comments: storage.get('comments').toObject(),
-      canvasProperties: storage.get('canvasProperties').toObject(),
-      designMetadata: storage.get('designMetadata').toObject(),
+      objects: (storage as Record<string, unknown>).get('objects').toObject(),
+      comments: (storage as Record<string, unknown>).get('comments').toObject(),
+      canvasProperties: (storage as Record<string, unknown>).get('canvasProperties').toObject(),
+      designMetadata: (storage as Record<string, unknown>).get('designMetadata').toObject(),
       exportedAt: new Date().toISOString()
     };
   }
@@ -464,15 +464,15 @@ export class CollaborationService {
   } | null {
     if (!this.room) return null;
 
-    const storage = this.room.getStorage();
-    const presence = this.room.getPresence();
+    const storage = (this.room as Record<string, unknown>).getStorage();
+    const presence = (this.room as Record<string, unknown>).getPresence();
     
     return {
-      totalObjects: storage.get('objects').size,
-      totalComments: storage.get('comments').size,
+      totalObjects: (storage as Record<string, unknown>).get('objects').size,
+      totalComments: (storage as Record<string, unknown>).get('comments').size,
       activeUsers: Object.keys(presence).length,
-      sessionDuration: Date.now() - (this.room.sessionStartTime || Date.now()),
-      collaborationEvents: this.room.eventCount || 0
+      sessionDuration: Date.now() - ((this.room as Record<string, unknown>).sessionStartTime as number || Date.now()),
+      collaborationEvents: (this.room as Record<string, unknown>).eventCount as number || 0
     };
   }
 
@@ -481,26 +481,26 @@ export class CollaborationService {
     if (!this.room) return;
 
     // Listen for presence changes (users joining/leaving, cursor movements)
-    this.room.subscribe('presence', (presence: any) => {
-      const users: CollaborationUser[] = Object.values(presence).map((p: any) => ({
-        ...p.user,
-        cursor: p.cursor,
-        selection: p.selection
+    (this.room as Record<string, unknown>).subscribe('presence', (presence: Record<string, unknown>) => {
+      const users: CollaborationUser[] = Object.values(presence).map((p: Record<string, unknown>) => ({
+        ...(p.user as CollaborationUser),
+        cursor: p.cursor as CollaborationUser['cursor'],
+        selection: p.selection as CollaborationUser['selection']
       }));
       this.onPresenceChange?.(users);
     });
 
     // Listen for storage changes (objects, comments)
-    this.room.subscribe('storage', (storage: any) => {
-      const objects = Array.from(storage.objects.entries()).map(([_, obj]: any) => obj);
-      const comments = Array.from(storage.comments.entries()).map(([_, comment]: any) => comment);
+    (this.room as Record<string, unknown>).subscribe('storage', (storage: Record<string, unknown>) => {
+      const objects = Array.from((storage.objects as Record<string, unknown>).entries()).map(([_, obj]: [string, unknown]) => obj as CanvasObject);
+      const comments = Array.from((storage.comments as Record<string, unknown>).entries()).map(([_, comment]: [string, unknown]) => comment as DesignComment);
       
       this.onObjectChange?.(objects);
       this.onCommentChange?.(comments);
     });
 
     // Listen for connection status changes
-    this.room.subscribe('status', (status: string) => {
+    (this.room as Record<string, unknown>).subscribe('status', (status: string) => {
       if (status === 'connected' && this.currentUser) {
         this.emitRoomEvent({
           type: 'user-joined',

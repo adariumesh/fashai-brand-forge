@@ -40,7 +40,7 @@ export interface AIServiceResponse {
   cost: number;
   processingTime: number;
   qualityScore: number;
-  data: any;
+  data: Record<string, unknown>;
   metadata: {
     fallbacksUsed: number;
     totalAttempts: number;

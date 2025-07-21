@@ -412,7 +412,7 @@ export class TrendingAlgorithm {
     return Math.pow(this.config.recency_decay, hoursAgo);
   }
 
-  private calculateEngagementScore(engagementEvents: any[]): number {
+  private calculateEngagementScore(engagementEvents: Record<string, unknown>[]): number {
     return engagementEvents.reduce((score, event) => {
       const weight = this.config.weights[event.event_type as keyof typeof this.config.weights] || 1;
       return score + weight;
@@ -434,8 +434,8 @@ export class TrendingAlgorithm {
 
     const categoryMetrics: Record<string, { total: number; velocity: number }> = {};
 
-    data?.forEach(event => {
-      const category = event.published_designs?.primary_category;
+    data?.forEach((event: Record<string, unknown>) => {
+      const category = (event.published_designs as Record<string, unknown>)?.primary_category as string;
       if (!category) return;
 
       if (!categoryMetrics[category]) {
@@ -458,8 +458,9 @@ export class TrendingAlgorithm {
       .gte('published_designs.created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString());
 
     const tagCounts: Record<string, number> = {};
-    data?.forEach(item => {
-      tagCounts[item.tag] = (tagCounts[item.tag] || 0) + 1;
+    data?.forEach((item: Record<string, unknown>) => {
+      const tag = item.tag as string;
+      tagCounts[tag] = (tagCounts[tag] || 0) + 1;
     });
 
     return Object.entries(tagCounts)
@@ -476,7 +477,7 @@ export class TrendingAlgorithm {
       .gte('created_at', new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
       .limit(5);
 
-    return data?.map(item => item.profiles?.username).filter(Boolean) || [];
+    return data?.map((item: Record<string, unknown>) => (item.profiles as Record<string, unknown>)?.username as string).filter(Boolean) || [];
   }
 
   private async getUserPersonalization(userId: string): Promise<UserPersonalization> {
@@ -531,22 +532,22 @@ export class TrendingAlgorithm {
       .select('*')
       .in('id', itemIds);
 
-    return items?.map(item => ({
+    return items?.map((item: Record<string, unknown>) => ({
       id: item.id,
       type: 'design' as const,
-      title: item.title,
-      thumbnail_url: item.preview_url,
+      title: item.title as string,
+      thumbnail_url: item.preview_url as string,
       engagement_metrics: {} as EngagementMetrics,
       trend_score: 0,
       velocity: 0,
-      category: item.primary_category,
-      tags: item.tags || [],
-      created_at: item.created_at,
-      creator_id: item.creator_id,
+      category: item.primary_category as string,
+      tags: (item.tags as string[]) || [],
+      created_at: item.created_at as string,
+      creator_id: item.creator_id as string,
       creator_name: '',
       momentum_factor: 1,
       recency_factor: 1,
-      quality_score: item.quality_score || 7
+      quality_score: (item.quality_score as number) || 7
     })) || [];
   }
 
@@ -576,7 +577,7 @@ export class TrendingAlgorithm {
     return score;
   }
 
-  private async setCacheData(key: string, data: any, ttl: number): Promise<void> {
+  private async setCacheData(key: string, data: Record<string, unknown>, ttl: number): Promise<void> {
     // In a real implementation, this would use Redis or similar
     // For now, we'll use localStorage or skip caching
     try {
@@ -592,7 +593,7 @@ export class TrendingAlgorithm {
     }
   }
 
-  async getCachedData(key: string): Promise<any> {
+  async getCachedData(key: string): Promise<Record<string, unknown> | null> {
     try {
       if (typeof window !== 'undefined') {
         const cached = localStorage.getItem(`trending_cache_${key}`);

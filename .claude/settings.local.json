@@ -75,7 +75,17 @@
       "Bash(npx vite:*)",
       "Bash(npx serve:*)",
       "Bash(git fetch:*)",
-      "Bash(git stash push:*)"
+      "Bash(git stash push:*)",
+      "WebFetch(domain:replicate.com)",
+      "Bash(npx eslint:*)",
+      "Bash(tsc --noEmit)",
+      "Bash(npm ls:*)",
+      "Bash(python3:*)",
+      "Bash(git clone:*)",
+      "Bash(git --version)",
+      "Bash(/bin/ls)",
+      "Bash(/bin/bash -c \"pwd\")",
+      "Bash(./node_modules/.bin/vitest run --coverage)"
     ],
     "deny": []
   }

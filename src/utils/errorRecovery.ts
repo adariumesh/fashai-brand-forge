@@ -5,7 +5,7 @@ interface RetryConfig {
   backoffMultiplier: number;
 }
 
-interface ErrorRecoveryOptions {
+interface ErrorRecoveryOptions<T = unknown> {
   fallbackValue?: T;
   onError?: (error: Error, attempt: number) => void;
   shouldRetry?: (error: Error) => boolean;
@@ -27,7 +27,7 @@ export class ErrorRecovery {
   static async withRetry<T>(
     operation: () => Promise<T>,
     config: Partial<RetryConfig> = {},
-    options: ErrorRecoveryOptions = {}
+    options: ErrorRecoveryOptions<T> = {}
   ): Promise<T> {
     const finalConfig = { ...DEFAULT_CONFIG, ...config };
     const { fallbackValue, onError, shouldRetry } = options;
@@ -169,18 +169,20 @@ export const supabaseBreaker = new CircuitBreaker(5, 45000);
 
 // Supabase-specific error recovery utilities
 export class SupabaseErrorHandler {
-  static isSupabaseError(error: any): boolean {
-    return error?.message?.includes?.('supabase') || 
-           error?.code?.includes?.('PGRST') ||
-           error?.hint !== undefined ||
-           error?.details !== undefined;
+  static isSupabaseError(error: unknown): boolean {
+    const err = error as Record<string, unknown>;
+    return (typeof err?.message === 'string' && err.message.includes('supabase')) || 
+           (typeof err?.code === 'string' && err.code.includes('PGRST')) ||
+           err?.hint !== undefined ||
+           err?.details !== undefined;
   }
 
-  static isRetryableSupabaseError(error: any): boolean {
+  static isRetryableSupabaseError(error: unknown): boolean {
     if (!this.isSupabaseError(error)) {
-      return ErrorRecovery.isRetryableError(error);
+      return ErrorRecovery.isRetryableError(error as Error);
     }
 
+    const err = error as Record<string, unknown>;
     // Supabase specific retryable errors
     const retryableCodes = [
       'PGRST301', // Connection could not be made
@@ -192,10 +194,12 @@ export class SupabaseErrorHandler {
       '40P01'     // Deadlock detected
     ];
 
-    return retryableCodes.includes(error.code) || 
-           error.message?.includes('timeout') ||
-           error.message?.includes('network') ||
-           error.message?.includes('connection');
+    return (typeof err.code === 'string' && retryableCodes.includes(err.code)) || 
+           (typeof err.message === 'string' && (
+             err.message.includes('timeout') ||
+             err.message.includes('network') ||
+             err.message.includes('connection')
+           ));
   }
 
   static async withSupabaseRetry<T>(
@@ -211,11 +215,12 @@ export class SupabaseErrorHandler {
           fallbackValue: fallback,
           shouldRetry: this.isRetryableSupabaseError,
           onError: (error, attempt) => {
+            const err = error as Record<string, unknown>;
             console.warn(`Supabase ${context} failed (attempt ${attempt}):`, {
               message: error.message,
-              code: (error as any).code,
-              hint: (error as any).hint,
-              details: (error as any).details
+              code: err.code,
+              hint: err.hint,
+              details: err.details
             });
           }
         }
@@ -223,13 +228,14 @@ export class SupabaseErrorHandler {
     }, fallback);
   }
 
-  static logSupabaseError(error: any, context: string): void {
+  static logSupabaseError(error: unknown, context: string): void {
+    const err = error as Record<string, unknown>;
     if (this.isSupabaseError(error)) {
       console.error(`Supabase Error in ${context}:`, {
-        message: error.message,
-        code: error.code,
-        hint: error.hint,
-        details: error.details,
+        message: err.message,
+        code: err.code,
+        hint: err.hint,
+        details: err.details,
         timestamp: new Date().toISOString()
       });
     } else {

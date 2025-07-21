@@ -14,9 +14,9 @@ export interface SavedDesign {
   confidence_score: number;
   marketing_tags: string[];
   category: string;
-  mockups: any;
-  ai_metadata: any;
-  design_metadata: any;
+  mockups: Record<string, unknown>;
+  ai_metadata: Record<string, unknown>;
+  design_metadata: Record<string, unknown>;
   cost_estimate: number;
   is_favorite: boolean;
   view_count: number;
@@ -36,9 +36,9 @@ export class DesignService {
     confidence_score: number;
     marketing_tags: string[];
     category?: string;
-    mockups?: any;
-    ai_metadata?: any;
-    design_metadata?: any;
+    mockups?: Record<string, unknown>;
+    ai_metadata?: Record<string, unknown>;
+    design_metadata?: Record<string, unknown>;
     cost_estimate?: number;
   }): Promise<SavedDesign> {
     try {

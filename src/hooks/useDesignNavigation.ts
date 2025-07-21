@@ -18,7 +18,7 @@ export interface DesignFlowActions {
   refineDesign: () => void;
   
   // Product selection actions
-  selectProduct: (product: any) => void;
+  selectProduct: (product: Record<string, unknown>) => void;
   proceedToPlacement: () => void;
   
   // Mockup and checkout actions
@@ -34,7 +34,7 @@ export interface DesignFlowActions {
   // State queries
   canProceed: () => boolean;
   getRequiredData: () => string[];
-  getCurrentStepInfo: () => any;
+  getCurrentStepInfo: () => Record<string, unknown>;
 }
 
 export const useDesignNavigation = (options: DesignNavigationOptions = {}) => {
@@ -64,9 +64,9 @@ export const useDesignNavigation = (options: DesignNavigationOptions = {}) => {
     
     // Load initial state from location if available
     if (location.state) {
-      const { designId, assetUrl, prompt, selectedProduct, mockupUrl, ...rest } = location.state as any;
+      const { designId, assetUrl, prompt, selectedProduct, mockupUrl, ...rest } = location.state as Record<string, unknown>;
       
-      const contextUpdate: any = {};
+      const contextUpdate: Record<string, unknown> = {};
       if (designId) contextUpdate.designId = designId;
       if (assetUrl) contextUpdate.assetUrl = assetUrl;
       if (prompt) contextUpdate.prompt = prompt;
@@ -155,7 +155,7 @@ export const useDesignNavigation = (options: DesignNavigationOptions = {}) => {
     return success;
   }, [navigateToStep, toast]);
 
-  const selectProduct = useCallback((product: any) => {
+  const selectProduct = useCallback((product: Record<string, unknown>) => {
     const success = NavigationUtils.selectProduct(product);
     if (success) {
       toast({
@@ -252,7 +252,7 @@ export const useDesignNavigation = (options: DesignNavigationOptions = {}) => {
   }, [navigateNext, toast]);
 
   const skipTo = useCallback((step: string) => {
-    const success = navigateToStep(step as any);
+    const success = navigateToStep(step);
     if (!success) {
       toast({
         title: "Cannot Skip",

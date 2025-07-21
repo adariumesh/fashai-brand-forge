@@ -4,10 +4,13 @@ import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
 import { StreamlinedLanding } from '@/components/landing/StreamlinedLanding';
+import { usePhase1Analytics } from '@/utils/phase1Analytics';
+import { Phase1CompletionSummary } from '@/components/admin/Phase1CompletionSummary';
 
 const Index = () => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const { getReport } = usePhase1Analytics();
 
   useEffect(() => {
     // Get initial session with timeout protection for preview environments
@@ -37,7 +40,7 @@ const Index = () => {
     initAuth();
 
     // Listen for auth changes with error handling
-    let subscription: any;
+    let subscription: { unsubscribe: () => void } | undefined;
     try {
       const { data } = supabase.auth.onAuthStateChange(
         (event, session) => {
@@ -55,6 +58,18 @@ const Index = () => {
     };
   }, []);
 
+  // Phase 1 Analytics: Log current status on landing page
+  useEffect(() => {
+    const report = getReport();
+    if (report.metrics.totalSessions > 0) {
+      console.log('📈 Phase 1 Status on Landing:', {
+        completionRate: `${report.metrics.completionRate.toFixed(1)}%`,
+        status: report.status,
+        totalSessions: report.metrics.totalSessions
+      });
+    }
+  }, [getReport]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -69,6 +84,14 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header user={user} />
+      
+      {/* Phase 1 Status Summary - Development/Admin View */}
+      {process.env.NODE_ENV === 'development' && (
+        <div className="container mx-auto px-4 py-4">
+          <Phase1CompletionSummary />
+        </div>
+      )}
+      
       <StreamlinedLanding />
     </div>
   );

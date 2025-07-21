@@ -330,7 +330,7 @@ export class TemplateService {
    * Apply template to canvas
    */
   async applyTemplate(templateId: string): Promise<{
-    canvasData: any;
+    canvasData: Record<string, unknown>;
     template: DesignTemplate;
   }> {
     try {
@@ -474,7 +474,7 @@ export class TemplateService {
       const objects = data.objects || [];
       
       // Analyze element types
-      const elementTypes = objects.map((obj: any) => obj.type);
+      const elementTypes = objects.map((obj: Record<string, unknown>) => obj.type);
       const hasText = elementTypes.includes('text');
       const hasImages = elementTypes.includes('image');
       const hasShapes = elementTypes.some((type: string) => ['rect', 'circle', 'triangle'].includes(type));
@@ -491,8 +491,8 @@ export class TemplateService {
       
       // Extract colors (simplified)
       const colors = objects
-        .map((obj: any) => obj.fill)
-        .filter((color: any) => typeof color === 'string' && color.startsWith('#'))
+        .map((obj: Record<string, unknown>) => obj.fill)
+        .filter((color: unknown) => typeof color === 'string' && color.startsWith('#'))
         .slice(0, 3);
       
       return {
