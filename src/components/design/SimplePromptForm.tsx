@@ -8,7 +8,6 @@ import { InstantPreview } from './InstantPreview';
 import { DesignSuccessFlow } from './DesignSuccessFlow';
 import { openaiService } from '@/lib/openaiService';
 import { useAuth } from '@/hooks/useAuth';
-import { designService } from '@/lib/designService';
 import { toast } from 'sonner';
 
 interface StyleOption {
@@ -194,20 +193,6 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
           marketingTags: ['t-shirt', 'design', selectedStyle || 'custom'].filter(Boolean)
         };
         
-        // Auto-save design for authenticated users (only if not a mock response)
-        if (user && designData.imageUrl && !isMockImage) {
-          try {
-            const savedDesign = await designService.saveDesign(user, designData);
-            
-            if (savedDesign) {
-              designData.id = savedDesign.id;
-              console.log('✅ Design auto-saved to library:', { designId: savedDesign.id });
-            }
-          } catch (error) {
-            console.warn('Failed to auto-save design:', error);
-          }
-        }
-        
         setGeneratedDesign(designData);
         
         if (showSuccessFlow) {
@@ -271,7 +256,6 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
         <DesignSuccessFlow
           design={generatedDesign}
           onRetry={handleRetryGeneration}
-          showProductRecommendations={true}
         />
       </div>
     );
