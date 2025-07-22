@@ -22,9 +22,11 @@ interface PrintifyStyleCanvasProps {
   };
   selectedProduct?: PrintifyProduct;
   onSave?: (designData: any) => void;
+  onExport?: (exportedUrl: string) => Promise<void>;
+  onBack?: () => void;
 }
 
-export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave }: PrintifyStyleCanvasProps) => {
+export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave, onExport, onBack }: PrintifyStyleCanvasProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [designPosition, setDesignPosition] = useState({ x: 0, y: 0 });
   const [designSize, setDesignSize] = useState(200);
@@ -101,6 +103,28 @@ export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave }: Printif
     }
   };
 
+  // Export design function
+  const handleExportDesign = async () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    try {
+      setIsLoading(true);
+      const exportedUrl = canvas.toDataURL();
+      
+      if (onExport) {
+        await onExport(exportedUrl);
+      } else {
+        toast.success('Design exported successfully!');
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      toast.error('Failed to export design');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Save design function
   const handleSaveDesign = async () => {
     if (!selectedProduct || !selectedVariant) {
@@ -134,7 +158,7 @@ export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave }: Printif
       if (onSave) {
         onSave(designData);
       } else {
-        // Direct save to Supabase - store enhanced_prompt in design_metadata
+        // Direct save to Supabase
         const { error } = await supabase
           .from('designs')
           .insert({
@@ -179,7 +203,14 @@ export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave }: Printif
       {/* Canvas Area */}
       <Card className="p-6">
         <div className="space-y-4">
-          <h3 className="text-lg font-semibold">Design Preview</h3>
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-semibold">Design Preview</h3>
+            {onBack && (
+              <Button onClick={onBack} variant="outline" size="sm">
+                Back
+              </Button>
+            )}
+          </div>
           
           <div className="flex justify-center">
             <div className="relative border rounded-lg overflow-hidden bg-gray-50">
@@ -225,6 +256,17 @@ export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave }: Printif
             >
               {isLoading ? 'Saving...' : 'Save Design'}
             </Button>
+
+            {onExport && (
+              <Button
+                onClick={handleExportDesign}
+                disabled={isLoading}
+                size="sm"
+                className="gold-gradient text-promptheos-charcoal"
+              >
+                {isLoading ? 'Exporting...' : 'Export'}
+              </Button>
+            )}
           </div>
         </div>
       </Card>

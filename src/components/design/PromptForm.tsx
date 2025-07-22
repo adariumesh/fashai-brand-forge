@@ -58,9 +58,9 @@ export const PromptForm = ({ onSubmit, initialPrompt = '' }: PromptFormProps) =>
       const result = await openaiService.generateImage({
         prompt: enhancedPrompt,
         userId: user?.id || 'anonymous',
-        size: '1024x1024',
-        quality: 'standard',
-        style: 'vivid'
+        size: '1024x1024' as const,
+        quality: 'standard' as const,
+        style: 'vivid' as const
       });
 
       if (result.success && result.imageUrl) {

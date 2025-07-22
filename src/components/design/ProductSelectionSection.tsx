@@ -61,7 +61,7 @@ export const ProductSelectionSection = ({ designUrl, onProductSelected }: Produc
 
   const handleProductSelect = (product: Product) => {
     setSelectedProduct(product.id);
-    setSelectedColor(product.colors[0]);
+    setSelectedColor(product.colors[0] || '');
     setSelectedSize('M');
   };
 
