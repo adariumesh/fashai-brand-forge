@@ -8,7 +8,6 @@ interface MobileOptimizedWrapperProps {
   children: ReactNode;
   showPurchaseButton?: boolean;
   purchaseData?: {
-    designUrl: string;
     price: number;
     onPurchase: () => void;
   };
@@ -56,85 +55,86 @@ export const MobileOptimizedWrapper = ({
       {/* Sticky Purchase Button */}
       {showPurchaseButton && purchaseData && isMobile && (
         <StickyPurchaseButton
-          designUrl={purchaseData.designUrl}
           price={purchaseData.price}
           onPurchase={purchaseData.onPurchase}
         />
       )}
 
       {/* Mobile-specific styles */}
-      <style>{`
-        .mobile-nav-padding {
-          padding-bottom: 4rem;
-        }
-        
-        .landscape-optimized {
-          padding-top: 0.5rem;
-          padding-bottom: 3rem;
-        }
-        
-        @media (min-width: 768px) {
+      <style dangerouslySetInnerHTML={{
+        __html: `
           .mobile-nav-padding {
-            padding-bottom: 0;
+            padding-bottom: 4rem;
           }
           
           .landscape-optimized {
-            padding-top: 0;
-            padding-bottom: 0;
-          }
-        }
-
-        /* Touch target improvements */
-        @media (max-width: 767px) {
-          button, .clickable {
-            min-height: 44px;
-            min-width: 44px;
+            padding-top: 0.5rem;
+            padding-bottom: 3rem;
           }
           
-          input, textarea, select {
-            font-size: 16px; /* Prevent zoom on iOS */
-          }
-          
-          /* Improve text readability */
-          body {
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-          }
-          
-          /* Safe area handling for newer iPhones */
-          .safe-area-bottom {
-            padding-bottom: env(safe-area-inset-bottom);
-          }
-          
-          .safe-area-top {
-            padding-top: env(safe-area-inset-top);
-          }
-        }
-
-        /* Performance optimizations */
-        @media (max-width: 767px) {
-          * {
-            -webkit-tap-highlight-color: transparent;
-          }
-          
-          img {
-            image-rendering: -webkit-optimize-contrast;
-          }
-          
-          .will-change-transform {
-            will-change: transform;
-          }
-          
-          /* Reduce motion for better performance */
-          @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-              animation-duration: 0.01ms !important;
-              animation-iteration-count: 1 !important;
-              transition-duration: 0.01ms !important;
+          @media (min-width: 768px) {
+            .mobile-nav-padding {
+              padding-bottom: 0;
+            }
+            
+            .landscape-optimized {
+              padding-top: 0;
+              padding-bottom: 0;
             }
           }
-        }
-      `}</style>
+
+          /* Touch target improvements */
+          @media (max-width: 767px) {
+            button, .clickable {
+              min-height: 44px;
+              min-width: 44px;
+            }
+            
+            input, textarea, select {
+              font-size: 16px; /* Prevent zoom on iOS */
+            }
+            
+            /* Improve text readability */
+            body {
+              -webkit-font-smoothing: antialiased;
+              -moz-osx-font-smoothing: grayscale;
+            }
+            
+            /* Safe area handling for newer iPhones */
+            .safe-area-bottom {
+              padding-bottom: env(safe-area-inset-bottom);
+            }
+            
+            .safe-area-top {
+              padding-top: env(safe-area-inset-top);
+            }
+          }
+
+          /* Performance optimizations */
+          @media (max-width: 767px) {
+            * {
+              -webkit-tap-highlight-color: transparent;
+            }
+            
+            img {
+              image-rendering: -webkit-optimize-contrast;
+            }
+            
+            .will-change-transform {
+              will-change: transform;
+            }
+            
+            /* Reduce motion for better performance */
+            @media (prefers-reduced-motion: reduce) {
+              *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+              }
+            }
+          }
+        `
+      }} />
     </div>
   );
 };

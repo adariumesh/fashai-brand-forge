@@ -7,7 +7,6 @@ import {
   Home, 
   Palette, 
   User, 
-  ShoppingCart, 
   Heart,
   Menu,
   X,
@@ -175,17 +174,19 @@ export const MobileNavigationBar = () => {
       )}
 
       {/* Add padding to prevent content from being hidden behind bottom nav */}
-      <style>{`
-        .mobile-nav-padding {
-          padding-bottom: 4rem;
-        }
-        
-        @media (min-width: 1024px) {
+      <style dangerouslySetInnerHTML={{
+        __html: `
           .mobile-nav-padding {
-            padding-bottom: 0;
+            padding-bottom: 4rem;
           }
-        }
-      `}</style>
+          
+          @media (min-width: 1024px) {
+            .mobile-nav-padding {
+              padding-bottom: 0;
+            }
+          }
+        `
+      }} />
     </>
   );
 };
