@@ -1,20 +1,20 @@
+
 // Design Feed - Pinterest-like gallery with historical art and user creations
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/hooks/useAuth';
-import { designService, type SavedDesign } from '@/lib/designService';
+import { designService } from '@/lib/designService';
 import { FAMOUS_DESIGNS } from '@/data/famousDesigns';
 import { 
   Search,
   Heart,
   Eye,
   Share2,
-  Download,
   Crown,
   Sparkles,
   TrendingUp,
@@ -24,12 +24,10 @@ import {
   Zap,
   Grid,
   List,
-  Filter,
   Star,
   Users,
   History,
-  Flame,
-  Award
+  Flame
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -106,7 +104,7 @@ export const DesignFeed: React.FC<DesignFeedProps> = ({
       let userItems: FeedItem[] = [];
       if (user) {
         try {
-          const userDesigns = await designService.getUserDesigns(user, 20);
+          const userDesigns = await designService.getUserDesigns();
           userItems = userDesigns.map(design => ({
             id: `user-${design.id}`,
             type: 'user-created' as const,
@@ -118,7 +116,7 @@ export const DesignFeed: React.FC<DesignFeedProps> = ({
             style: design.style,
             views: design.view_count,
             likes: design.is_favorite ? 1 : 0,
-            shares: design.share_count,
+            shares: design.view_count, // Use view_count as share placeholder
             confidence: design.confidence_score,
             prompt: design.prompt,
             enhancedPrompt: design.enhanced_prompt,
@@ -354,7 +352,7 @@ export const DesignFeed: React.FC<DesignFeedProps> = ({
         </Card>
 
         {/* Filter Tabs */}
-        <Tabs value={activeFilter} onValueChange={(value: 'all' | 'historical' | 'user-created' | 'trending') => setActiveFilter(value)}>
+        <Tabs value={activeFilter} onValueChange={(value) => setActiveFilter(value as 'all' | 'historical' | 'user-created' | 'trending')}>
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="all" className="flex items-center gap-2">
               <Grid className="w-4 h-4" />
@@ -403,7 +401,7 @@ export const DesignFeed: React.FC<DesignFeedProps> = ({
           'space-y-4'
         }
       `}>
-        {filteredItems.map((item, index) => (
+        {filteredItems.map((item) => (
           <Card 
             key={item.id} 
             className={`group cursor-pointer hover:shadow-lg transition-all duration-300 ${
@@ -494,93 +492,30 @@ export const DesignFeed: React.FC<DesignFeedProps> = ({
             </div>
             
             <CardContent className="p-4">
-              <div className="space-y-3">
-                <div>
-                  <h3 className="font-medium text-sm line-clamp-2">{item.title}</h3>
-                  <p className="text-xs text-gray-600">
-                    by {item.author} 
-                    {item.type === 'historical' ? ` • ${item.createdAt}` : 
-                     ` • ${new Date(item.createdAt).toLocaleDateString()}`}
-                  </p>
+              <h3 className="font-semibold text-promptheos-charcoal group-hover:text-promptheos-gold transition-colors truncate">
+                {item.title}
+              </h3>
+              <p className="text-sm text-promptheos-muted-blue">
+                by {item.author}
+              </p>
+              
+              <div className="flex items-center justify-between mt-3 text-xs text-gray-500">
+                <div className="flex items-center gap-3">
+                  <span className="flex items-center gap-1">
+                    <Eye className="w-3 h-3" />
+                    {item.views}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Heart className="w-3 h-3" />
+                    {item.likes}
+                  </span>
                 </div>
-                
-                {/* Style and movement */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Badge variant="outline" className="text-xs">
-                    {item.style}
-                  </Badge>
-                  {item.movement && (
-                    <Badge variant="secondary" className="text-xs">
-                      {item.movement}
-                    </Badge>
-                  )}
-                  {item.confidence && (
-                    <Badge className="text-xs bg-green-100 text-green-700">
-                      {Math.round(item.confidence * 100)}%
-                    </Badge>
-                  )}
-                </div>
-                
-                {/* Tags */}
-                <div className="flex flex-wrap gap-1">
-                  {item.tags.slice(0, 3).map((tag, idx) => (
-                    <Badge key={idx} variant="outline" className="text-xs">
-                      {tag}
-                    </Badge>
-                  ))}
-                  {item.tags.length > 3 && (
-                    <span className="text-xs text-gray-500">+{item.tags.length - 3}</span>
-                  )}
-                </div>
-                
-                {/* Engagement stats */}
-                <div className="flex items-center justify-between text-xs text-gray-500">
-                  <div className="flex items-center gap-3">
-                    <span className="flex items-center gap-1">
-                      <Eye className="w-3 h-3" />
-                      {item.views.toLocaleString()}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Heart className="w-3 h-3" />
-                      {item.likes}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Share2 className="w-3 h-3" />
-                      {item.shares}
-                    </span>
-                  </div>
-                  
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-6 px-2 text-xs"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleRecreate(item);
-                    }}
-                  >
-                    <Zap className="w-3 h-3 mr-1" />
-                    Recreate
-                  </Button>
-                </div>
+                <span>{item.createdAt}</span>
               </div>
             </CardContent>
           </Card>
         ))}
       </div>
-
-      {/* Load more button */}
-      {filteredItems.length > 0 && (
-        <div className="text-center pt-8">
-          <Button 
-            variant="outline" 
-            size="lg"
-            onClick={loadFeedData}
-          >
-            Load More Designs
-          </Button>
-        </div>
-      )}
     </div>
   );
 };

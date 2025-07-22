@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -75,11 +76,14 @@ export const OnboardingTour = ({ onComplete, onSkip }: OnboardingTourProps) => {
   ];
 
   const handleNext = () => {
+    const currentStepData = steps[currentStep];
+    if (!currentStepData) return;
+    
     if (currentStep < steps.length - 1) {
-      setCompleted([...completed, steps[currentStep].id]);
+      setCompleted([...completed, currentStepData.id]);
       setCurrentStep(currentStep + 1);
     } else {
-      setCompleted([...completed, steps[currentStep].id]);
+      setCompleted([...completed, currentStepData.id]);
       onComplete();
     }
   };
@@ -89,6 +93,8 @@ export const OnboardingTour = ({ onComplete, onSkip }: OnboardingTourProps) => {
   };
 
   const currentStepData = steps[currentStep];
+  if (!currentStepData) return null;
+  
   const isLastStep = currentStep === steps.length - 1;
 
   return (

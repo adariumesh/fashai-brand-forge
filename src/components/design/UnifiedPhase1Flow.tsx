@@ -2,422 +2,415 @@
 // Ultra-Simple Phase 1 Design Flow - Streamlined & Clean
 // AI → Canvas → Export (No complexity, maximum conversion focus)
 
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { 
   Sparkles, 
   Download, 
   RefreshCw, 
   Palette,
+  Shirt,
+  ShoppingCart,
   CheckCircle,
-  AlertCircle,
-  Smartphone,
-  Monitor
+  Clock,
+  Zap,
+  Crown
 } from 'lucide-react';
-import { toast } from 'sonner';
-import { 
-  usePhase1WorkflowStore, 
-  selectCurrentStep, 
-  selectTimings,
-  selectIsMobile,
-  validatePhase1Performance,
-  type Phase1Step
-} from '@/stores/phase1WorkflowStore';
-import { optimizedOpenAIService } from '@/lib/optimizedOpenAIService';
+import { SimplePromptForm } from './SimplePromptForm';
 import { PrintifyStyleCanvas } from '@/components/canvas/PrintifyStyleCanvas';
-import { MobileOptimizedWrapper } from '@/components/mobile/MobileOptimizedWrapper';
-import { MobileNavigationBar } from '@/components/mobile/MobileNavigationBar';
-import { MobilePerformanceMonitor } from '@/components/mobile/MobilePerformanceMonitor';
+import { printifyService } from '@/services/printifyService';
+import { toast } from 'sonner';
+import { logger } from '@/utils/logger';
 
-// Phase 1: Ultra-simple product data
-const PHASE1_PRODUCT = {
-  name: 'Unisex Ultra Cotton T-Shirt',
-  type: 'T-Shirt'
-};
+// Phase 1 Critical: Single journey state machine
+type Phase1Step = 'prompt' | 'design' | 'canvas' | 'export';
+
+interface AIGenerationResult {
+  imageUrl: string;
+  prompt: string;
+  enhancedPrompt?: string;
+  confidence?: number;
+  style?: string;
+}
+
+interface Design {
+  id: string;
+  imageUrl: string;
+  prompt: string;
+  enhancedPrompt?: string;
+  style?: string;
+}
 
 export const UnifiedPhase1Flow = () => {
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-  
-  // Store state
-  const currentStep = usePhase1WorkflowStore(selectCurrentStep);
-  const timings = usePhase1WorkflowStore(selectTimings);
-  const isMobile = usePhase1WorkflowStore(selectIsMobile);
-  
-  const {
-    prompt,
-    aiResult,
-    aiError,
-    exportUrl,
-    sessionId,
-    actions
-  } = usePhase1WorkflowStore();
-  
-  // Local state (simplified)
-  const [localPrompt, setLocalPrompt] = useState(searchParams.get('prompt') || prompt);
-  const [isGenerating, setIsGenerating] = useState(false);
-  
-  // Mobile detection
-  useEffect(() => {
-    const checkMobile = () => {
-      const isMobileDevice = window.innerWidth < 768 || 'ontouchstart' in window;
-      const touchOptimized = 'ontouchstart' in window;
-      actions.setMobileOptimization(isMobileDevice, touchOptimized);
-    };
-    
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, [actions]);
-  
-  // Initialize from URL
-  useEffect(() => {
-    if (searchParams.get('prompt') && !aiResult) {
-      const prompt = searchParams.get('prompt')!;
-      handleStartWorkflow(prompt);
-    }
-  }, [searchParams, aiResult]);
-  
-  // AI Generation (ultra-simplified and stateless)
-  const handleStartWorkflow = async (promptText: string) => {
-    if (!promptText.trim()) {
-      toast.error('Please enter a design prompt');
+  const [currentStep, setCurrentStep] = useState<Phase1Step>('prompt');
+  const [aiResult, setAiResult] = useState<AIGenerationResult | null>(null);
+  const [canvasUrl, setCanvasUrl] = useState<string>('');
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [generationAttempts, setGenerationAttempts] = useState(0);
+
+  // Phase 1 Critical: Streamlined AI generation handler
+  const handleAIGeneration = useCallback(async (prompt: string, imageUrl?: string) => {
+    if (!imageUrl) {
+      logger.error('Phase 1: No image URL provided from AI generation');
+      toast.error('Generation failed - no image received');
       return;
     }
+
+    console.log('🎯 Phase 1 AI Generation Success:', {
+      prompt,
+      imageUrl,
+      step: 'design',
+      attempts: generationAttempts + 1
+    });
+
+    const result: AIGenerationResult = {
+      imageUrl,
+      prompt,
+      enhancedPrompt: prompt,
+      confidence: 0.9,
+      style: 'digital-art'
+    };
+
+    setAiResult(result);
+    setCurrentStep('design');
+    setGenerationAttempts(prev => prev + 1);
     
-    console.log('🎯 Starting generation with prompt:', promptText);
-    setIsGenerating(true);
-    
-    // Clear any old results first
-    actions.setAIResult(null);
-    actions.setAIError(null);
-    actions.startWorkflow(promptText, 'default');
-    
-    try {
-      console.log('📡 Making API call with prompt:', promptText);
-      const result = await optimizedOpenAIService.generateImage({
-        prompt: promptText, // Use the actual input prompt
-        aspectRatio: '1:1',
-        quality: 'hd',
-        userId: `user_${Date.now()}` // Force fresh user ID
-      });
-      
-      if (result.success && result.imageUrl) {
-        const aiResult = {
-          imageUrl: result.imageUrl,
-          revisedPrompt: result.revisedPrompt || promptText,
-          generationTime: result.generationTime || 25000,
-          cost: result.cost || 0.05,
-          model: 'dall-e-3' as const
-        };
-        
-        actions.setAIResult(aiResult);
-      } else {
-        actions.setAIError(result.error || 'AI generation failed');
-        toast.error('Failed to generate image. Please try again.');
-      }
-      
-    } catch (error) {
-      actions.setAIError(error instanceof Error ? error.message : 'Unknown error');
-      toast.error('Failed to generate image. Please try again.');
-    } finally {
-      setIsGenerating(false);
+    // Phase 1 Analytics
+    logger.info('Phase 1: User generated design', {
+      prompt: prompt.substring(0, 50),
+      hasImage: !!imageUrl,
+      attempt: generationAttempts + 1
+    });
+  }, [generationAttempts]);
+
+  // Phase 1 Critical: Handle retry generation
+  const handleRetryGeneration = useCallback(() => {
+    console.log('🔄 Phase 1 Retry Generation');
+    setAiResult(null);
+    setCanvasUrl('');
+    setCurrentStep('prompt');
+    setGenerationAttempts(prev => prev + 1);
+  }, []);
+
+  // Phase 1 Critical: Move to canvas step
+  const handleProceedToCanvas = useCallback(() => {
+    if (!aiResult) {
+      toast.error('No design available for canvas');
+      return;
     }
-  };
-  
-  // Reset workflow
-  const handleReset = () => {
-    actions.resetWorkflow();
-    setLocalPrompt('');
-    setIsGenerating(false);
-  };
-  
-  // Performance status
-  const PerformanceStatus = () => {
-    const performance = validatePhase1Performance(timings);
+
+    console.log('🎨 Phase 1 Moving to Canvas:', {
+      imageUrl: aiResult.imageUrl,  
+      step: 'canvas'
+    });
+
+    setCurrentStep('canvas');
     
-    return (
-      <div className="mt-4 p-3 bg-gray-50 rounded-lg">
-        <div className="flex items-center gap-2 mb-2">
-          {performance.isValid ? (
-            <CheckCircle className="w-4 h-4 text-green-600" />
-          ) : (
-            <AlertCircle className="w-4 h-4 text-orange-600" />
-          )}
-          <span className="text-sm font-medium">
-            Phase 1 Performance {performance.isValid ? 'Compliant' : 'Issues Detected'}
-          </span>
-        </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
-          <div className="flex justify-between">
-            <span>AI Generation:</span>
-            <span className={timings.promptToGeneration && timings.promptToGeneration > 30000 ? 'text-red-600' : 'text-green-600'}>
-              {timings.promptToGeneration ? `${(timings.promptToGeneration / 1000).toFixed(1)}s` : '-'}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span>Total Time:</span>
-            <span className={timings.totalWorkflow && timings.totalWorkflow > 180000 ? 'text-red-600' : 'text-green-600'}>
-              {timings.totalWorkflow ? `${(timings.totalWorkflow / 1000).toFixed(1)}s` : '-'}
-            </span>
-          </div>
-        </div>
-        
-        {!performance.isValid && (
-          <div className="mt-2 text-xs text-orange-600">
-            {performance.issues.map((issue, idx) => (
-              <div key={idx}>• {issue}</div>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  };
-  
-  // Step indicator (simplified)
-  const StepIndicator = () => {
-    const steps: { key: Phase1Step; label: string; icon: any }[] = [
-      { key: 'prompt', label: 'Generate', icon: Sparkles },
-      { key: 'canvas', label: 'Canvas', icon: Palette },
-      { key: 'complete', label: 'Complete', icon: CheckCircle }
-    ];
+    logger.info('Phase 1: User proceeded to canvas', {
+      hasDesign: !!aiResult,
+      imageUrl: aiResult.imageUrl.substring(0, 50)
+    });
+  }, [aiResult]);
+
+  // Phase 1 Critical: Handle canvas export
+  const handleCanvasExport = useCallback(async (exportedUrl: string) => {
+    console.log('📤 Phase 1 Canvas Export:', {
+      exportedUrl,
+      step: 'export'
+    });
+
+    setCanvasUrl(exportedUrl);
+    setCurrentStep('export');
+    toast.success('Design exported successfully!');
     
-    return (
-      <div className="mb-8">
-        <div className="flex items-center justify-between relative">
-          {steps.map((step, index) => {
-            const Icon = step.icon;
-            const isActive = currentStep === step.key;
-            const isComplete = steps.findIndex(s => s.key === currentStep) > index;
+    logger.info('Phase 1: User exported design', {
+      hasExport: !!exportedUrl,
+      finalStep: true
+    });
+  }, []);
+
+  // Phase 1 Critical: Handle purchase flow
+  const handlePurchase = useCallback(async () => {
+    if (!canvasUrl) {
+      toast.error('No design ready for purchase');
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      console.log('🛒 Phase 1 Purchase Flow Started:', {
+        canvasUrl,
+        step: 'purchase'
+      });
+
+      // Phase 1: Redirect to streamlined checkout
+      window.location.href = `/checkout?design=${encodeURIComponent(canvasUrl)}`;
+      
+      logger.info('Phase 1: User initiated purchase', {
+        hasDesign: !!canvasUrl,
+        conversionStep: 'purchase'
+      });
+
+    } catch (error) {
+      console.error('❌ Phase 1 Purchase Error:', error);
+      toast.error('Purchase failed. Please try again.');
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [canvasUrl]);
+
+  // Phase 1 Critical: Render current step
+  const renderCurrentStep = () => {
+    switch (currentStep) {
+      case 'prompt':
+        return (
+          <div className="space-y-8">
+            <div className="text-center">
+              <Badge className="mb-4 bg-promptheos-gold/20 text-promptheos-charcoal">
+                <Sparkles className="w-4 h-4 mr-2" />
+                Step 1: Describe Your Design
+              </Badge>
+              <h2 className="text-3xl font-bold text-promptheos-charcoal mb-2">
+                What do you want on your t-shirt?
+              </h2>
+              <p className="text-promptheos-muted-blue">
+                Describe your idea and our AI will create it in seconds
+              </p>
+            </div>
             
-            return (
-              <div key={step.key} className="flex flex-col items-center relative z-10">
-                <div className={`
-                  w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors
-                  ${isActive ? 'bg-blue-600 text-white border-blue-600' : 
-                    isComplete ? 'bg-green-600 text-white border-green-600' : 
-                    'bg-white text-gray-400 border-gray-300'}
-                `}>
-                  <Icon className="w-4 h-4" />
-                </div>
-                <span className={`mt-2 text-xs ${isActive ? 'text-blue-600 font-medium' : 'text-gray-500'}`}>
-                  {step.label}
-                </span>
-              </div>
-            );
-          })}
-          
-          {/* Progress line */}
-          <div className="absolute top-5 left-5 right-5 h-0.5 bg-gray-200 -z-10">
-            <div 
-              className="h-full bg-blue-600 transition-all duration-500"
-              style={{ 
-                width: `${(steps.findIndex(s => s.key === currentStep) / (steps.length - 1)) * 100}%` 
-              }}
+            <SimplePromptForm 
+              onSubmit={handleAIGeneration}
+              showSuccessFlow={false}
             />
           </div>
-        </div>
-      </div>
-    );
-  };
-  
-  // Mobile indicator
-  const MobileIndicator = () => (
-    <div className="flex items-center gap-2 text-xs text-gray-500 mb-4">
-      {isMobile ? <Smartphone className="w-4 h-4" /> : <Monitor className="w-4 h-4" />}
-      <span>Optimized for {isMobile ? 'Mobile' : 'Desktop'}</span>
-      <Badge variant="outline" className="text-xs">
-        Session: {sessionId.split('_')[1]}
-      </Badge>
-    </div>
-  );
-  
-  return (
-    <MobileOptimizedWrapper>
-      <MobilePerformanceMonitor />
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4">
-        <div className="max-w-4xl mx-auto">
-          <MobileIndicator />
-          {!isMobile && <StepIndicator />}
-        
-          {/* STEP 1: Ultra-Simple Generate (Input + Preview) */}
-          {currentStep === 'prompt' && (
-            <Card className="p-6 max-w-2xl mx-auto">
-              <div className="text-center mb-6">
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                  Create Your Design
-                </h1>
-                <p className="text-gray-600">
-                  Describe your vision and we'll create it instantly
-                </p>
-              </div>
-              
-              {/* Input Section */}
-              <div className="space-y-4">
-                <Input
-                  value={localPrompt}
-                  onChange={(e) => setLocalPrompt(e.target.value)}
-                  placeholder="Describe your design idea... (e.g., 'cute cat logo')"
-                  className="text-lg h-12"
-                  disabled={isGenerating}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && localPrompt.trim() && !isGenerating) {
-                      handleStartWorkflow(localPrompt);
-                    }
-                  }}
-                />
-                
-                <Button 
-                  onClick={() => {
-                    console.log('🚀 Generating with prompt:', localPrompt);
-                    actions.clearState(); // Clear any cached state
-                    handleStartWorkflow(localPrompt);
-                  }}
-                  disabled={!localPrompt.trim() || isGenerating}
-                  className="w-full h-12 text-lg"
-                  size="lg"
-                >
-                  {isGenerating ? (
-                    <>
-                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                      Generating...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-5 h-5 mr-2" />
-                      Generate Design
-                    </>
-                  )}
-                </Button>
-              </div>
+        );
 
-              {/* Preview Section - Shows after generation (fresh results only) */}
-              {aiResult && !isGenerating && (
-                <div className="mt-8 p-6 border-t border-gray-200">
-                  <h3 className="text-lg font-semibold text-center mb-4">Your Generated Design</h3>
-                  
-                  <div className="max-w-sm mx-auto">
+      case 'design':
+        return (
+          <div className="space-y-8">
+            <div className="text-center">
+              <Badge className="mb-4 bg-green-500/20 text-green-700">
+                <CheckCircle className="w-4 h-4 mr-2" />
+                Step 2: Your Design is Ready!
+              </Badge>
+              <h2 className="text-3xl font-bold text-promptheos-charcoal mb-2">
+                Beautiful Design Created
+              </h2>
+              <p className="text-promptheos-muted-blue">
+                Perfect! Now let's customize it for your t-shirt
+              </p>
+            </div>
+
+            <Card className="max-w-2xl mx-auto">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Palette className="w-5 h-5 text-promptheos-gold" />
+                  Generated Design
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {aiResult && (
+                  <div className="aspect-square bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg overflow-hidden">
                     <img 
                       src={aiResult.imageUrl} 
-                      alt="Generated design"
-                      className="w-full rounded-lg shadow-lg"
+                      alt={aiResult.prompt}
+                      className="w-full h-full object-cover"
                     />
-                    
-                    <div className="mt-3 text-center">
-                      <p className="text-sm text-gray-600">
-                        "{aiResult.revisedPrompt}"
-                      </p>
-                      <p className="text-xs text-gray-400 mt-1">
-                        Generated in {(aiResult.generationTime / 1000).toFixed(1)}s
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="flex gap-4 justify-center mt-6">
-                    <Button onClick={handleReset} variant="outline">
-                      <RefreshCw className="w-4 h-4 mr-2" />
-                      Generate Again
-                    </Button>
-                    <Button onClick={() => actions.goToStep('canvas')}>
-                      <Palette className="w-4 h-4 mr-2" />
-                      Continue to Canvas
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {/* Error State */}
-              {aiError && (
-                <div className="mt-6 bg-red-50 border border-red-200 rounded-lg p-4">
-                  <p className="text-red-800">{aiError}</p>
-                  <Button 
-                    onClick={handleReset}
-                    variant="outline" 
-                    className="mt-2"
-                  >
-                    Try Again
-                  </Button>
-                </div>
-              )}
-            </Card>
-          )}
-          
-          {/* STEP 2: Canvas Editor (PrintifyStyleCanvas as Primary) */}
-          {currentStep === 'canvas' && (
-            <div className="fixed inset-0 z-50 bg-white">
-              <PrintifyStyleCanvas
-                design={{
-                  imageUrl: aiResult?.imageUrl || '',
-                  prompt: prompt || ''
-                }}
-                onSave={(designData: any) => {
-                  actions.setExportUrl(designData);
-                  actions.goToStep('complete');
-                  toast.success('Design exported successfully!');
-                }}
-              />
-            </div>
-          )}
-
-          {/* STEP 3: Complete */}
-          {currentStep === 'complete' && (
-            <Card className="p-6">
-              <div className="text-center space-y-4">
-                <CheckCircle className="w-16 h-16 text-green-600 mx-auto" />
-                <h2 className="text-2xl font-bold">Design Complete!</h2>
-                <p className="text-gray-600">Your professional design is ready</p>
-                
-                {exportUrl && (
-                  <div className="max-w-md mx-auto">
-                    <img 
-                      src={exportUrl} 
-                      alt="Final design on product"
-                      className="w-full rounded-lg shadow-lg"
-                    />
-                    <p className="text-sm text-gray-500 mt-2 text-center">
-                      Your design on {PHASE1_PRODUCT.name}
-                    </p>
                   </div>
                 )}
                 
-                <div className="flex gap-4 justify-center">
-                  <Button onClick={handleReset} variant="outline">
-                    <RefreshCw className="w-4 h-4 mr-2" />
-                    Create Another
+                <div className="flex gap-4">
+                  <Button 
+                    onClick={handleProceedToCanvas}
+                    size="lg"
+                    className="flex-1 gold-gradient text-promptheos-charcoal hover:gold-glow"
+                  >
+                    <Shirt className="w-5 h-5 mr-2" />
+                    Customize on T-Shirt
                   </Button>
-                  <Button onClick={() => window.open(exportUrl || '', '_blank')}>
-                    <Download className="w-4 h-4 mr-2" />
-                    Download
+                  
+                  <Button 
+                    onClick={handleRetryGeneration}
+                    variant="outline"
+                    size="lg"
+                    className="border-promptheos-gold/30"
+                  >
+                    <RefreshCw className="w-5 h-5 mr-2" />
+                    Try Again
                   </Button>
                 </div>
-              </div>
+              </CardContent>
             </Card>
-          )}
+          </div>
+        );
+
+      case 'canvas':
+        return (
+          <div className="space-y-8">
+            <div className="text-center">
+              <Badge className="mb-4 bg-blue-500/20 text-blue-700">
+                <Shirt className="w-4 h-4 mr-2" />
+                Step 3: Position Your Design
+              </Badge>
+              <h2 className="text-3xl font-bold text-promptheos-charcoal mb-2">
+                Customize Your T-Shirt
+              </h2>
+              <p className="text-promptheos-muted-blue">
+                Position and resize your design exactly how you want it
+              </p>
+            </div>
+
+            {aiResult && (
+              <PrintifyStyleCanvas 
+                design={{
+                  id: 'current-design',
+                  imageUrl: aiResult.imageUrl,
+                  prompt: aiResult.prompt,
+                  enhancedPrompt: aiResult.enhancedPrompt,
+                  style: aiResult.style
+                }}
+                onExport={handleCanvasExport}
+                onBack={() => setCurrentStep('design')}
+              />
+            )}
+          </div>
+        );
+
+      case 'export':
+        return (
+          <div className="space-y-8">
+            <div className="text-center">
+              <Badge className="mb-4 bg-purple-500/20 text-purple-700">
+                <Crown className="w-4 h-4 mr-2" />
+                Step 4: Ready to Purchase!
+              </Badge>
+              <h2 className="text-3xl font-bold text-promptheos-charcoal mb-2">
+                Your Design is Perfect
+              </h2>
+              <p className="text-promptheos-muted-blue">
+                Complete your order in just a few clicks
+              </p>
+            </div>
+
+            <Card className="max-w-2xl mx-auto">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CheckCircle className="w-5 h-5 text-green-500" />
+                  Final Design Preview
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {canvasUrl && (
+                  <div className="aspect-square bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg overflow-hidden">
+                    <img 
+                      src={canvasUrl} 
+                      alt="Final design"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+                
+                <div className="space-y-4">
+                  <Button 
+                    onClick={handlePurchase}
+                    disabled={isProcessing}
+                    size="lg"
+                    className="w-full gold-gradient text-promptheos-charcoal hover:gold-glow text-lg py-4"
+                  >
+                    {isProcessing ? (
+                      <>
+                        <Clock className="w-5 h-5 mr-2 animate-spin" />
+                        Processing...
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingCart className="w-5 h-5 mr-2" />
+                        Buy Now - $24.99
+                      </>
+                    )}
+                  </Button>
+                  
+                  <div className="flex gap-4">
+                    <Button 
+                      onClick={() => setCurrentStep('canvas')}
+                      variant="outline"
+                      size="lg"
+                      className="flex-1 border-promptheos-gold/30"
+                    >
+                      Back to Canvas
+                    </Button>
+                    
+                    <Button 
+                      onClick={handleRetryGeneration}
+                      variant="outline"
+                      size="lg"
+                      className="flex-1 border-promptheos-gold/30"
+                    >
+                      <Zap className="w-5 h-5 mr-2" />
+                      New Design
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen py-8 px-4">
+      <div className="max-w-7xl mx-auto">
+        {/* Phase 1 Progress Header */}
+        <div className="mb-12">
+          <div className="flex items-center justify-center mb-8">
+            <div className="flex items-center space-x-4">
+              {['prompt', 'design', 'canvas', 'export'].map((step, index) => (
+                <div key={step} className="flex items-center">
+                  <div className={`
+                    w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold
+                    ${currentStep === step 
+                      ? 'bg-promptheos-gold text-promptheos-charcoal' 
+                      : (['prompt', 'design', 'canvas', 'export'].indexOf(currentStep) > index
+                        ? 'bg-green-500 text-white'
+                        : 'bg-gray-200 text-gray-600'
+                      )
+                    }
+                  `}>
+                    {index + 1}
+                  </div>
+                  {index < 3 && (
+                    <div className={`
+                      w-12 h-1 mx-2
+                      ${['prompt', 'design', 'canvas', 'export'].indexOf(currentStep) > index
+                        ? 'bg-green-500'
+                        : 'bg-gray-200'
+                      }
+                    `} />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
           
-          {/* Performance tracking (only show after first step) */}
-          {(currentStep !== 'prompt') && <PerformanceStatus />}
-          
-          {/* Mobile Navigation Bar */}
-          {isMobile && (
-            <MobileNavigationBar
-              onBack={() => {
-                if (currentStep === 'canvas') actions.goToStep('prompt');
-                if (currentStep === 'complete') actions.goToStep('canvas');
-              }}
-              onReset={handleReset}
-              onExport={currentStep === 'canvas' || currentStep === 'complete' ? undefined : undefined}
-              onHome={() => navigate('/')}
-              showProgress={currentStep !== 'prompt'}
-            />
-          )}
+          <div className="text-center">
+            <h1 className="text-4xl font-bold text-promptheos-charcoal mb-2">
+              Create Your Perfect T-Shirt
+            </h1>
+            <p className="text-xl text-promptheos-muted-blue">
+              From idea to purchase in under 2 minutes
+            </p>
+          </div>
         </div>
+
+        {/* Current Step Content */}
+        {renderCurrentStep()}
       </div>
-    </MobileOptimizedWrapper>
+    </div>
   );
 };

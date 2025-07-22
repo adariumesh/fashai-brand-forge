@@ -1,8 +1,9 @@
+
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
-import { Sparkles, Zap, Shuffle, AlertCircle, Clock, Wifi, WifiOff } from 'lucide-react';
+import { Sparkles, Zap, Shuffle, AlertCircle, Clock, Wifi } from 'lucide-react';
 import { InstantPreview } from './InstantPreview';
 import { DesignSuccessFlow } from './DesignSuccessFlow';
 import { openaiService } from '@/lib/openaiService';
@@ -81,7 +82,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
         decoded: decodedPrompt,
         currentPrompt: prompt
       });
-      setPrompt(decodedPrompt);
+      setPrompt(decodedPrompt || '');
     }
   }, []);
 
@@ -131,17 +132,19 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
       setGenerationProgress('Enhancing your prompt with AI...');
       
       // Use advanced prompt enhancer for beautiful results
-      const enhancementResult = await advancedPromptEnhancer.enhancePrompt({
-        userPrompt: prompt.trim(),
-        style: selectedStyle as CommercialStyle || 'digital-art',
-        target: 'millennials',
-        viralBoost: true,
-        qualityLevel: 'premium'
-      });
+      const enhancementResult = await advancedPromptEnhancer.enhancePrompt(
+        prompt.trim(),
+        {
+          style: selectedStyle as CommercialStyle || 'digital-art',
+          target: 'millennials',
+          viralBoost: true,
+          qualityLevel: 'premium'
+        }
+      );
 
       console.log('✨ Prompt enhancement completed:', { 
         enhancedPrompt: enhancementResult.enhancedPrompt,
-        confidenceScore: enhancementResult.confidenceScore,
+        confidence: enhancementResult.confidence,
         marketingTags: enhancementResult.marketingTags
       });
       
@@ -151,9 +154,9 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
       const result = await openaiService.generateImage({
         prompt: enhancementResult.enhancedPrompt,
         userId: user?.id || 'anonymous',
-        size: enhancementResult.suggestedParams?.size || '1024x1024',
-        quality: enhancementResult.suggestedParams?.quality || 'standard',
-        style: enhancementResult.suggestedParams?.style || 'vivid'
+        size: '1024x1024',
+        quality: 'standard',
+        style: 'vivid'
       });
 
       console.log('📦 OpenAI service result with enhanced details:', {
@@ -179,7 +182,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
           toast.warning(`🎭 Placeholder image created! Configure OpenAI API key for real AI generation. ${result.remainingRequests} generations remaining today.`);
           console.warn('⚠️ Mock/placeholder image returned - API key may not be configured');
         } else {
-          toast.success(`✨ Beautiful design created! ${result.remainingRequests} generations remaining today. Confidence: ${Math.round(enhancementResult.confidenceScore * 100)}%`);
+          toast.success(`✨ Beautiful design created! ${result.remainingRequests} generations remaining today. Confidence: ${Math.round(enhancementResult.confidence * 100)}%`);
           console.log('✅ Real AI image generated successfully');
         }
         
@@ -189,21 +192,14 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
           enhancedPrompt: enhancementResult.enhancedPrompt,
           imageUrl: result.imageUrl,
           style: selectedStyle as CommercialStyle || 'digital-art',
-          confidence: enhancementResult.confidenceScore,
+          confidence: enhancementResult.confidence,
           marketingTags: enhancementResult.marketingTags
         };
         
         // Auto-save design for authenticated users (only if not a mock response)
         if (user && designData.imageUrl && !isMockImage) {
           try {
-            const savedDesign = await designService.saveDesign(user, {
-              prompt: designData.prompt,
-              enhancedPrompt: designData.enhancedPrompt,
-              imageUrl: designData.imageUrl,
-              style: designData.style,
-              confidence: designData.confidence,
-              marketingTags: designData.marketingTags
-            });
+            const savedDesign = await designService.saveDesign(user, designData);
             
             if (savedDesign) {
               designData.id = savedDesign.id;

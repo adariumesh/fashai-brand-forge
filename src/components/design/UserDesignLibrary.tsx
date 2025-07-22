@@ -1,3 +1,4 @@
+
 // User Design Library - View and manage saved designs
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -12,7 +13,6 @@ import {
   Download,
   Grid,
   List,
-  Filter,
   Trash2,
   RefreshCw
 } from 'lucide-react';
@@ -41,8 +41,8 @@ export const UserDesignLibrary: React.FC = () => {
     try {
       setLoading(true);
       const userDesigns = showFavoritesOnly 
-        ? await designService.getFavoriteDesigns(user)
-        : await designService.getUserDesigns(user);
+        ? await designService.getFavoriteDesigns()
+        : await designService.getUserDesigns();
       
       setDesigns(userDesigns);
     } catch (error) {
@@ -58,7 +58,7 @@ export const UserDesignLibrary: React.FC = () => {
 
     try {
       setLoading(true);
-      const searchResults = await designService.searchDesigns(user, searchQuery.trim());
+      const searchResults = await designService.searchDesigns(searchQuery.trim());
       setDesigns(searchResults);
     } catch (error) {
       console.error('Search failed:', error);
@@ -71,7 +71,7 @@ export const UserDesignLibrary: React.FC = () => {
   const handleToggleFavorite = async (designId: string, currentFavoriteState: boolean) => {
     try {
       const newFavoriteState = !currentFavoriteState;
-      await designService.toggleFavorite(designId, newFavoriteState);
+      await designService.toggleFavorite(designId);
       
       // Update local state
       setDesigns(designs.map(design => 
@@ -92,7 +92,7 @@ export const UserDesignLibrary: React.FC = () => {
     if (!confirm('Are you sure you want to delete this design?')) return;
 
     try {
-      await designService.deleteDesign(designId, user.id);
+      await designService.deleteDesign(designId);
       setDesigns(designs.filter(design => design.id !== designId));
       toast.success('Design deleted successfully');
     } catch (error) {
@@ -286,7 +286,7 @@ export const UserDesignLibrary: React.FC = () => {
                         </span>
                         <span className="flex items-center gap-1">
                           <Share2 className="w-3 h-3" />
-                          {design.share_count}
+                          {design.view_count} {/* Use view_count as share placeholder */}
                         </span>
                       </div>
                     </div>
@@ -316,7 +316,7 @@ export const UserDesignLibrary: React.FC = () => {
                         </span>
                         <span className="flex items-center gap-1">
                           <Share2 className="w-3 h-3" />
-                          {design.share_count}
+                          {design.view_count} {/* Use view_count as share placeholder */}
                         </span>
                         <Badge className="bg-green-500/10 text-green-700">
                           {Math.round(design.confidence_score * 100)}%
