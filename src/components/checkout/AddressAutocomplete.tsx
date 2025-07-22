@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Input } from "@/components/ui/input"
 import { Card, CardContent } from "@/components/ui/card"
@@ -31,7 +32,6 @@ export function AddressAutocomplete({ onSelect }: AddressAutocompleteProps) {
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [selectedAddress, setSelectedAddress] = useState<AddressSuggestion | null>(null);
 
   useEffect(() => {
     if (!query) {
@@ -68,16 +68,14 @@ export function AddressAutocomplete({ onSelect }: AddressAutocompleteProps) {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setQuery(e.target.value);
-    setSelectedAddress(null);
   };
 
-  const handleSuggestionClick = (suggestion: AddressSuggestion) => {
+  const handleSuggestionClick = (suggestion: AddressSuggestion | undefined) => {
     if (!suggestion) return;
     
     setQuery(suggestion.display_name);
     setSuggestions([]);
     setShowSuggestions(false);
-    setSelectedAddress(suggestion);
     
     if (onSelect) {
       onSelect(suggestion);

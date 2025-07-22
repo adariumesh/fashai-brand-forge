@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -94,15 +93,6 @@ const DIVINE_INSPIRATIONS: InspirationPrompt[] = [
     tags: ["curiosity", "consequences", "knowledge"]
   }
 ];
-
-interface InspirationItem {
-  id: string;
-  subject: string;
-  style: string;
-  category: string;
-  imageUrl: string;
-  variations?: string[];
-}
 
 export const InspirationGallery = ({ onSelectInspiration, onVariationGenerate }: InspirationGalleryProps) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');

@@ -1,3 +1,4 @@
+
 // Ultra-Simple Phase 1 Design Flow - Streamlined & Clean
 // AI → Canvas → Export (No complexity, maximum conversion focus)
 
@@ -9,7 +10,6 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { 
   Sparkles, 
-  ArrowLeft, 
   Download, 
   RefreshCw, 
   Palette,
