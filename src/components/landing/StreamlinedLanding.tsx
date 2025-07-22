@@ -1,186 +1,246 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, Zap, Crown, ArrowRight, Palette, Shirt } from 'lucide-react';
+import { 
+  Sparkles, 
+  Zap, 
+  Clock, 
+  Star, 
+  ArrowRight, 
+  CheckCircle,
+  TrendingUp,
+  Crown,
+  Heart
+} from 'lucide-react';
+
+const QUICK_PROMPTS = [
+  'Majestic dragon breathing fire',
+  'Cool cat with sunglasses',
+  'Vintage sunset landscape',
+  'Abstract geometric pattern',
+  'Minimalist mountain silhouette',
+  'Neon cyberpunk skull'
+];
 
 const STYLE_OPTIONS = [
   { id: 'photorealistic', name: 'Photo', emoji: '📸' },
-  { id: 'anime-pop', name: 'Anime', emoji: '🎌' },
+  { id: 'anime', name: 'Anime', emoji: '🎌' },
+  { id: 'vintage', name: 'Vintage', emoji: '📻' },
+  { id: 'minimalist', name: 'Minimal', emoji: '✨' },
   { id: 'street-art', name: 'Street', emoji: '🎨' },
-  { id: 'minimalist-luxury', name: 'Luxury', emoji: '✨' },
-  { id: 'vintage-retro', name: 'Retro', emoji: '📻' },
-  { id: 'cyberpunk-neon', name: 'Cyber', emoji: '💎' }
+  { id: 'cyberpunk', name: 'Cyber', emoji: '💎' }
 ];
 
 export const StreamlinedLanding = () => {
-  const [prompt, setPrompt] = useState('');
+  const [heroPrompt, setHeroPrompt] = useState('');
   const [selectedStyle, setSelectedStyle] = useState('');
 
-  const handleGetStarted = () => {
-    const urlParams = new URLSearchParams();
-    if (prompt) urlParams.set('prompt', prompt);
-    if (selectedStyle) {
-      const style = STYLE_OPTIONS.find(s => s.id === selectedStyle);
-      if (style) urlParams.set('style', style.name);
-    }
-    
-    const url = `/design${urlParams.toString() ? '?' + urlParams.toString() : ''}`;
-    window.location.href = url;
-  };
+  useEffect(() => {
+    // Cycle through sample prompts
+    const interval = setInterval(() => {
+      const randomPrompt = QUICK_PROMPTS[Math.floor(Math.random() * QUICK_PROMPTS.length)];
+      const randomStyle = STYLE_OPTIONS[Math.floor(Math.random() * STYLE_OPTIONS.length)];
+      setHeroPrompt(randomPrompt || '');
+      setSelectedStyle(randomStyle?.id || '');
+    }, 3000);
 
-  const handleSurpriseMe = () => {
-    const samplePrompts = [
-      'Majestic dragon with golden scales',
-      'Vintage sunset over mountains',
-      'Cool cat wearing sunglasses',
-      'Sacred geometry mandala',
-      'Cyberpunk cityscape at night',
-      'Japanese cherry blossom tree'
-    ];
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleGetStarted = () => {
+    const params = new URLSearchParams();
+    if (heroPrompt) params.set('prompt', heroPrompt);
+    if (selectedStyle) params.set('style', selectedStyle);
     
-    const randomPrompt = samplePrompts[Math.floor(Math.random() * samplePrompts.length)];
-    const randomStyle = STYLE_OPTIONS[Math.floor(Math.random() * STYLE_OPTIONS.length)];
-    
-    setPrompt(randomPrompt || '');
-    setSelectedStyle(randomStyle?.id || '');
+    window.location.href = `/design${params.toString() ? '?' + params.toString() : ''}`;
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50">
       {/* Hero Section */}
-      <section className="py-20 px-4">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="flex items-center justify-center mb-6">
-            <Crown className="w-12 h-12 text-promptheos-gold mr-4" />
-            <h1 className="text-5xl font-bold text-promptheos-charcoal">
-              Promptheos
-            </h1>
-          </div>
-          
-          <h2 className="text-4xl font-bold text-promptheos-charcoal mb-6">
-            Create Perfect T-Shirts with AI
-          </h2>
-          
-          <p className="text-xl text-promptheos-muted-blue mb-12 max-w-2xl mx-auto">
-            From idea to purchase in under 60 seconds. Just describe what you want, 
-            and our AI creates beautiful, print-ready designs for your custom t-shirts.
-          </p>
+      <div className="relative overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 py-20">
+          <div className="text-center space-y-8">
+            
+            {/* Main Headline */}
+            <div className="space-y-4">
+              <Badge className="bg-promptheos-gold/20 text-promptheos-charcoal border-promptheos-gold/30 mb-4">
+                <Sparkles className="w-4 h-4 mr-2" />
+                AI-Powered T-Shirt Design
+              </Badge>
+              
+              <h1 className="text-5xl md:text-7xl font-bold text-promptheos-charcoal leading-tight">
+                Create Amazing
+                <span className="block text-transparent bg-clip-text bg-gradient-to-r from-promptheos-gold to-purple-600">
+                  T-Shirt Designs
+                </span>
+                in Seconds
+              </h1>
+              
+              <p className="text-xl md:text-2xl text-promptheos-muted-blue max-w-3xl mx-auto">
+                Just describe your idea and watch our AI create beautiful, print-ready designs instantly
+              </p>
+            </div>
 
-          {/* Quick Start Form */}
-          <Card className="max-w-3xl mx-auto mb-12 bg-white/95 backdrop-blur-sm border-2 border-promptheos-gold/30">
-            <CardContent className="p-8">
-              <div className="space-y-6">
-                <div>
-                  <label className="block text-lg font-semibold text-promptheos-charcoal mb-3 text-left">
-                    What do you want on your t-shirt?
-                  </label>
-                  <Input
-                    type="text"
-                    placeholder="e.g., cool dragon, vintage sunset, geometric pattern..."
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    className="text-lg py-4 bg-white border-2 border-promptheos-gold/20 focus:border-promptheos-gold"
-                    maxLength={200}
-                  />
-                </div>
+            {/* Quick Start Form */}
+            <Card className="max-w-2xl mx-auto border-2 border-promptheos-gold/30 bg-white/80 backdrop-blur-sm">
+              <CardContent className="p-6 space-y-6">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-promptheos-charcoal block text-left">
+                      What do you want on your t-shirt?
+                    </label>
+                    <Input
+                      placeholder="e.g., cool dragon, vintage sunset, geometric pattern..."
+                      value={heroPrompt}
+                      onChange={(e) => setHeroPrompt(e.target.value)}
+                      className="text-lg py-4 border-2 border-promptheos-gold/20 focus:border-promptheos-gold"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-lg font-semibold text-promptheos-charcoal mb-3 text-left">
-                    Choose a style (optional)
-                  </label>
-                  <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
-                    {STYLE_OPTIONS.map((style) => (
-                      <Button
-                        key={style.id}
-                        type="button"
-                        variant={selectedStyle === style.id ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => setSelectedStyle(selectedStyle === style.id ? '' : style.id)}
-                        className={`h-auto py-3 flex flex-col items-center gap-2 ${
-                          selectedStyle === style.id 
-                            ? 'bg-promptheos-gold/20 border-promptheos-gold text-promptheos-charcoal' 
-                            : 'border-promptheos-gold/20 hover:border-promptheos-gold/40'
-                        }`}
-                      >
-                        <span className="text-2xl">{style.emoji}</span>
-                        <span className="text-xs font-medium">{style.name}</span>
-                      </Button>
-                    ))}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-promptheos-charcoal block text-left">
+                      Choose a style (optional)
+                    </label>
+                    <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
+                      {STYLE_OPTIONS.map((style) => (
+                        <Button
+                          key={style.id}
+                          type="button"
+                          variant={selectedStyle === style.id ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setSelectedStyle(selectedStyle === style.id ? '' : style.id)}
+                          className={`h-auto py-3 flex flex-col items-center gap-1 ${
+                            selectedStyle === style.id 
+                              ? 'bg-promptheos-gold/20 border-promptheos-gold text-promptheos-charcoal' 
+                              : 'border-promptheos-gold/20 hover:border-promptheos-gold/40'
+                          }`}
+                        >
+                          <span className="text-lg">{style.emoji}</span>
+                          <span className="text-xs">{style.name}</span>
+                        </Button>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex gap-4">
-                  <Button
-                    onClick={handleGetStarted}
-                    size="lg"
-                    className="flex-1 gold-gradient text-promptheos-charcoal font-semibold py-4 text-lg"
-                  >
-                    <Zap className="w-5 h-5 mr-2" />
-                    Create My Design
-                  </Button>
-                  
-                  <Button
-                    onClick={handleSurpriseMe}
-                    variant="outline"
-                    size="lg"
-                    className="border-promptheos-gold/30 text-promptheos-gold hover:bg-promptheos-gold/10 py-4"
-                  >
-                    <Sparkles className="w-5 h-5 mr-2" />
-                    Surprise Me
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+                <Button
+                  onClick={handleGetStarted}
+                  size="lg"
+                  className="w-full gold-gradient text-promptheos-charcoal font-bold py-4 text-lg hover:gold-glow"
+                >
+                  <Zap className="w-6 h-6 mr-2" />
+                  Create My Design Now
+                  <ArrowRight className="w-6 h-6 ml-2" />
+                </Button>
 
-          {/* Quick Benefits */}
-          <div className="grid md:grid-cols-3 gap-6 mb-12">
-            <div className="text-center p-6">
-              <div className="w-16 h-16 bg-promptheos-gold/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Sparkles className="w-8 h-8 text-promptheos-gold" />
-              </div>
-              <h3 className="text-xl font-semibold text-promptheos-charcoal mb-2">AI-Powered</h3>
-              <p className="text-promptheos-muted-blue">Advanced AI creates stunning, unique designs from your simple descriptions</p>
-            </div>
-            
-            <div className="text-center p-6">
+                <div className="flex items-center justify-center gap-6 text-sm text-promptheos-muted-blue">
+                  <div className="flex items-center gap-2">
+                    <Clock className="w-4 h-4" />
+                    <span>30 seconds</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="w-4 h-4 text-green-500" />
+                    <span>Free to try</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Star className="w-4 h-4 text-yellow-500" />
+                    <span>AI-powered</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+
+      {/* Features Section */}
+      <div className="max-w-7xl mx-auto px-4 py-16">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl md:text-4xl font-bold text-promptheos-charcoal mb-4">
+            Why Choose Our AI Designer?
+          </h2>
+          <p className="text-xl text-promptheos-muted-blue">
+            The fastest way to create professional t-shirt designs
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-8">
+          <Card className="text-center hover:shadow-lg transition-shadow">
+            <CardContent className="p-8">
               <div className="w-16 h-16 bg-promptheos-gold/20 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Zap className="w-8 h-8 text-promptheos-gold" />
               </div>
-              <h3 className="text-xl font-semibold text-promptheos-charcoal mb-2">Lightning Fast</h3>
-              <p className="text-promptheos-muted-blue">From concept to checkout in under 60 seconds - no design skills needed</p>
-            </div>
-            
-            <div className="text-center p-6">
-              <div className="w-16 h-16 bg-promptheos-gold/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Shirt className="w-8 h-8 text-promptheos-gold" />
+              <h3 className="text-xl font-bold text-promptheos-charcoal mb-2">
+                Lightning Fast
+              </h3>
+              <p className="text-promptheos-muted-blue">
+                Generate professional designs in under 30 seconds with our advanced AI
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="text-center hover:shadow-lg transition-shadow">
+            <CardContent className="p-8">
+              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Crown className="w-8 h-8 text-blue-600" />
               </div>
-              <h3 className="text-xl font-semibold text-promptheos-charcoal mb-2">Print-Ready</h3>
-              <p className="text-promptheos-muted-blue">High-quality designs optimized for professional t-shirt printing</p>
+              <h3 className="text-xl font-bold text-promptheos-charcoal mb-2">
+                Professional Quality
+              </h3>
+              <p className="text-promptheos-muted-blue">
+                Print-ready designs optimized for t-shirts with perfect resolution
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="text-center hover:shadow-lg transition-shadow">
+            <CardContent className="p-8">
+              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Heart className="w-8 h-8 text-green-600" />
+              </div>
+              <h3 className="text-xl font-bold text-promptheos-charcoal mb-2">
+                Easy to Use
+              </h3>
+              <p className="text-promptheos-muted-blue">
+                No design skills needed. Just describe your idea and let AI do the work
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Social Proof */}
+      <div className="max-w-7xl mx-auto px-4 py-16">
+        <div className="text-center space-y-8">
+          <div className="flex items-center justify-center gap-8 text-promptheos-muted-blue">
+            <div className="flex items-center gap-2">
+              <TrendingUp className="w-5 h-5" />
+              <span className="font-semibold">50K+ designs created</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Star className="w-5 h-5 text-yellow-500" />
+              <span className="font-semibold">4.9/5 rating</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CheckCircle className="w-5 h-5 text-green-500" />
+              <span className="font-semibold">100% satisfaction</span>
             </div>
           </div>
 
-          {/* CTA */}
-          <div className="text-center">
-            <Badge className="mb-4 bg-green-500/20 text-green-700 px-4 py-2">
-              <Crown className="w-4 h-4 mr-2" />
-              Free to try - No account required
-            </Badge>
-            
-            <Button
-              onClick={() => window.location.href = '/design'}
-              size="lg"
-              className="gold-gradient text-promptheos-charcoal font-semibold px-8 py-4 text-lg"
-            >
-              Start Creating Now
-              <ArrowRight className="w-5 h-5 ml-2" />
-            </Button>
-          </div>
+          <Button
+            onClick={handleGetStarted}
+            size="lg"
+            className="gold-gradient text-promptheos-charcoal font-bold px-8 py-4 text-lg hover:gold-glow"
+          >
+            <Sparkles className="w-6 h-6 mr-2" />
+            Start Creating Now
+          </Button>
         </div>
-      </section>
+      </div>
     </div>
   );
 };

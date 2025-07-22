@@ -7,7 +7,6 @@ import { Sparkles, Zap, Shuffle, AlertCircle, Clock, Wifi } from 'lucide-react';
 import { InstantPreview } from './InstantPreview';
 import { DesignSuccessFlow } from './DesignSuccessFlow';
 import { openaiService } from '@/lib/openaiService';
-import { advancedPromptEnhancer, type CommercialStyle } from '@/lib/advancedPromptEnhancer';
 import { useAuth } from '@/hooks/useAuth';
 import { designService } from '@/lib/designService';
 import { toast } from 'sonner';
@@ -55,7 +54,7 @@ interface DesignData {
   prompt: string;
   enhancedPrompt: string;
   imageUrl: string;
-  style: CommercialStyle;
+  style: string;
   confidence: number;
   marketingTags: string[];
   id?: string;
@@ -117,7 +116,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
       return;
     }
 
-    console.log('🎨 Starting ENHANCED prompt processing with timeout protection:', { 
+    console.log('🎨 Starting streamlined DALL-E generation:', { 
       originalPrompt: prompt.trim(),
       selectedStyle,
       timestamp: new Date().toISOString(),
@@ -128,38 +127,37 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
     setGenerationProgress('Preparing your design...');
 
     try {
-      // Progress indicator
-      setGenerationProgress('Enhancing your prompt with AI...');
+      // Build enhanced prompt with style if selected
+      let enhancedPrompt = prompt.trim();
       
-      // Use advanced prompt enhancer for beautiful results
-      const enhancementResult = await advancedPromptEnhancer.enhancePrompt(
-        prompt.trim(),
-        {
-          style: selectedStyle as CommercialStyle || 'digital-art',
-          target: 'millennials',
-          viralBoost: true,
-          qualityLevel: 'premium'
+      if (selectedStyle) {
+        const styleOption = STYLE_OPTIONS.find(s => s.id === selectedStyle);
+        if (styleOption) {
+          enhancedPrompt = `${prompt.trim()}, ${styleOption.prompt}`;
         }
-      );
+      }
+      
+      // Add t-shirt design optimizations
+      enhancedPrompt += ', t-shirt design, isolated on transparent background, professional quality, print-ready';
 
-      console.log('✨ Prompt enhancement completed:', { 
-        enhancedPrompt: enhancementResult.enhancedPrompt,
-        confidence: enhancementResult.confidence,
-        marketingTags: enhancementResult.marketingTags
+      console.log('✨ Enhanced prompt:', { 
+        original: prompt.trim(),
+        enhanced: enhancedPrompt,
+        style: selectedStyle
       });
       
       setGenerationProgress('Generating your design with AI (this may take up to 60 seconds)...');
-      console.log('🚀 Calling OpenAI service for ENHANCED image generation...');
+      console.log('🚀 Calling OpenAI service for image generation...');
       
       const result = await openaiService.generateImage({
-        prompt: enhancementResult.enhancedPrompt,
+        prompt: enhancedPrompt,
         userId: user?.id || 'anonymous',
         size: '1024x1024',
         quality: 'standard',
         style: 'vivid'
       });
 
-      console.log('📦 OpenAI service result with enhanced details:', {
+      console.log('📦 OpenAI service result:', {
         success: result.success,
         hasImageUrl: !!result.imageUrl,
         errorMessage: result.errorMessage,
@@ -182,18 +180,18 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
           toast.warning(`🎭 Placeholder image created! Configure OpenAI API key for real AI generation. ${result.remainingRequests} generations remaining today.`);
           console.warn('⚠️ Mock/placeholder image returned - API key may not be configured');
         } else {
-          toast.success(`✨ Beautiful design created! ${result.remainingRequests} generations remaining today. Confidence: ${Math.round(enhancementResult.confidence * 100)}%`);
+          toast.success(`✨ Beautiful design created! ${result.remainingRequests} generations remaining today.`);
           console.log('✅ Real AI image generated successfully');
         }
         
         // Create design object for success flow
         const designData: DesignData = {
           prompt: prompt.trim(),
-          enhancedPrompt: enhancementResult.enhancedPrompt,
+          enhancedPrompt: enhancedPrompt,
           imageUrl: result.imageUrl,
-          style: selectedStyle as CommercialStyle || 'digital-art',
-          confidence: enhancementResult.confidence,
-          marketingTags: enhancementResult.marketingTags
+          style: selectedStyle || 'digital-art',
+          confidence: 0.9,
+          marketingTags: ['t-shirt', 'design', selectedStyle || 'custom'].filter(Boolean)
         };
         
         // Auto-save design for authenticated users (only if not a mock response)
@@ -215,7 +213,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
         if (showSuccessFlow) {
           setShowSuccess(true);
         } else {
-          onSubmit(enhancementResult.enhancedPrompt, result.imageUrl);
+          onSubmit(enhancedPrompt, result.imageUrl);
         }
       } else {
         const errorMessage = result.errorMessage || 'Generation failed. Please try again.';
@@ -231,17 +229,17 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
           toast.error(`❌ ${errorMessage}`);
         }
         
-        console.error('❌ Generation failed with enhanced error details:', {
+        console.error('❌ Generation failed:', {
           result,
           originalPrompt: prompt.trim(),
-          enhancedPrompt: enhancementResult.enhancedPrompt,
+          enhancedPrompt: enhancedPrompt,
           errorMessage,
           usageInfo: result.usageInfo
         });
       }
 
     } catch (error) {
-      console.error('❌ Unexpected generation error with enhanced details:', {
+      console.error('❌ Unexpected generation error:', {
         error,
         message: error instanceof Error ? error.message : 'Unknown error',
         stack: error instanceof Error ? error.stack : 'No stack trace',
@@ -299,14 +297,14 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
             </p>
           </div>
 
-          {/* Enhanced Service Status Indicator */}
+          {/* Service Status Indicator */}
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
             <div className="flex items-center gap-2 text-blue-800">
               <Wifi className="w-4 h-4" />
-              <span className="text-sm font-medium">Enhanced AI Service Active</span>
+              <span className="text-sm font-medium">Streamlined AI Service Active</span>
             </div>
             <p className="text-xs text-blue-700 mt-1">
-              ⚡ 60-second timeout protection • 🎯 Enhanced error handling • 📊 Real-time progress tracking
+              ⚡ Direct DALL-E generation • 🎯 60-second timeout protection • 📊 Simple workflow
             </p>
           </div>
 
@@ -358,7 +356,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
           {/* Style selection */}
           <div className="space-y-3">
             <label className="text-sm font-medium text-promptheos-charcoal block text-left">
-              Choose AI Style (recommended for better results)
+              Choose AI Style (optional)
             </label>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 style-grid">
               {STYLE_OPTIONS.map((style) => (
@@ -381,7 +379,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
             </div>
             {selectedStyle && (
               <div className="text-xs text-promptheos-muted-blue bg-blue-50 border border-blue-200 rounded p-2">
-                <span className="font-medium">✨ Enhancement Active:</span> Your prompt will be optimized for {STYLE_OPTIONS.find(s => s.id === selectedStyle)?.name.toLowerCase()} style with professional-grade quality modifiers.
+                <span className="font-medium">✨ Style Selected:</span> Your prompt will be enhanced with {STYLE_OPTIONS.find(s => s.id === selectedStyle)?.name.toLowerCase()} styling.
               </div>
             )}
           </div>
@@ -389,7 +387,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
           {/* Sample prompts */}
           <div className="space-y-2">
             <label className="text-sm font-medium text-promptheos-charcoal block text-left">
-              Try these viral-worthy prompts:
+              Try these popular prompts:
             </label>
             <div className="grid grid-cols-2 gap-2">
               {SAMPLE_PROMPTS.slice(0, 6).map((samplePrompt, index) => (
@@ -427,7 +425,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
             </div>
           )}
 
-          {/* Enhanced Action buttons */}
+          {/* Action buttons */}
           <div className="space-y-3">
             <Button
               type="submit"
@@ -461,11 +459,11 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
             </Button>
           </div>
 
-          {/* Enhanced Quick tips */}
+          {/* Quick tips */}
           <div className="text-center text-xs text-promptheos-muted-blue space-y-1">
-            <p>💡 <strong>Tip:</strong> Simple prompts work great! Our AI enhances them into beautiful, commercial-quality designs</p>
-            <p>⚡ Enhanced AI service with 60-second timeout protection and better error handling</p>
-            <p>🎯 Real-time generation tracking with clear progress updates</p>
+            <p>💡 <strong>Tip:</strong> Simple prompts work great! Our streamlined system creates beautiful designs</p>
+            <p>⚡ Direct DALL-E generation with 60-second timeout protection</p>
+            <p>🎯 Clean, simple workflow - no complex enhancement needed</p>
           </div>
         </form>
         </Card>
@@ -478,14 +476,14 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
             onPreviewReady={() => {}}
           />
           
-          {/* Enhanced Preview Tips */}
+          {/* Preview Tips */}
           <div className="bg-promptheos-gold/5 border border-promptheos-gold/20 rounded-lg p-4">
-            <h4 className="font-medium text-promptheos-charcoal mb-2">Enhanced AI Features</h4>
+            <h4 className="font-medium text-promptheos-charcoal mb-2">Streamlined Features</h4>
             <ul className="text-sm text-promptheos-muted-blue space-y-1">
-              <li>• ⚡ 60-second timeout protection</li>
-              <li>• 🔍 Enhanced error detection and reporting</li>
-              <li>• 📊 Real-time generation progress tracking</li>
-              <li>• 🎯 Improved success rate with better handling</li>
+              <li>• ⚡ Direct DALL-E generation</li>
+              <li>• 🔍 60-second timeout protection</li>
+              <li>• 📊 Real-time progress tracking</li>
+              <li>• 🎯 Simple, clean workflow</li>
             </ul>
           </div>
         </div>

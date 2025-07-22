@@ -1,118 +1,239 @@
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Upload, Loader2, CheckCircle } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
-import { logger } from '@/utils/logger';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Share2, Eye, Globe, Lock } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { designService } from '@/lib/designService';
+import { toast } from 'sonner';
 
 interface PublishButtonProps {
-  designId: string;
-  imageUrl: string;
-  title: string;
-  description?: string;
-  onPublishComplete?: (publicationId: string) => void;
+  design: {
+    id?: string;
+    imageUrl: string;
+    prompt: string;
+    enhancedPrompt?: string;
+  };
+  onPublished?: (publishedDesign: any) => void;
 }
 
-export const PublishButton: React.FC<PublishButtonProps> = ({
-  designId,
-  imageUrl,
-  title,
-  description,
-  onPublishComplete
-}) => {
+export const PublishButton = ({ design, onPublished }: PublishButtonProps) => {
+  const [isOpen, setIsOpen] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
-  const [isPublished, setIsPublished] = useState(false);
-  const { toast } = useToast();
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [tags, setTags] = useState('');
+  const [isPublic, setIsPublic] = useState(true);
+  const { user } = useAuth();
 
   const handlePublish = async () => {
-    if (isPublishing || isPublished) return;
+    if (!user) {
+      toast.error('Please sign in to publish designs');
+      return;
+    }
+
+    if (!title.trim()) {
+      toast.error('Please enter a title for your design');
+      return;
+    }
 
     setIsPublishing(true);
-    
+
     try {
-      logger.info('Publishing design:', { designId, title });
+      const publishData = {
+        title: title.trim(),
+        description: description.trim(),
+        tags: tags.split(',').map(tag => tag.trim()).filter(Boolean),
+        isPublic,
+        imageUrl: design.imageUrl,
+        prompt: design.prompt,
+        enhancedPrompt: design.enhancedPrompt
+      };
 
-      // Get current user
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      
-      if (authError || !user) {
-        throw new Error('User must be authenticated to publish designs');
-      }
+      const result = await designService.publishDesign(user, publishData);
 
-      // Create publication record
-      const { data: publication, error: publishError } = await supabase
-        .from('publications')
-        .insert({
-          design_id: designId,
-          user_id: user.id,
-          title: title,
-          description: description || '',
-          image_url: imageUrl,
-          status: 'published',
-          published_at: new Date().toISOString()
-        })
-        .select()
-        .single();
-
-      if (publishError) {
-        throw publishError;
-      }
-
-      setIsPublished(true);
-      
-      toast({
-        title: "Design Published!",
-        description: "Your design has been successfully published to the gallery.",
-      });
-
-      if (onPublishComplete && publication) {
-        onPublishComplete(publication.id);
+      if (result) {
+        toast.success('Design published successfully!');
+        setIsOpen(false);
+        
+        if (onPublished) {
+          onPublished(result);
+        }
+      } else {
+        toast.error('Failed to publish design');
       }
 
     } catch (error) {
-      logger.error('Publication error:', error);
-      
-      toast({
-        title: "Publication Failed",
-        description: error instanceof Error ? error.message : "Failed to publish design",
-        variant: "destructive",
-      });
+      console.error('Publish error:', error);
+      toast.error('Failed to publish design');
     } finally {
       setIsPublishing(false);
     }
   };
 
-  if (isPublished) {
-    return (
-      <Button 
-        variant="outline" 
-        className="w-full bg-green-50 border-green-200 text-green-700 hover:bg-green-100"
-        disabled
-      >
-        <CheckCircle className="w-4 h-4 mr-2" />
-        Published
-      </Button>
+  const generateTitle = () => {
+    const words = design.prompt.split(' ').slice(0, 4);
+    const generatedTitle = words.map(word => 
+      word.charAt(0).toUpperCase() + word.slice(1)
+    ).join(' ');
+    setTitle(generatedTitle);
+  };
+
+  const generateTags = () => {
+    const promptWords = design.prompt.toLowerCase().split(' ');
+    const relevantWords = promptWords.filter(word => 
+      word.length > 3 && 
+      !['the', 'and', 'with', 'for', 'are', 'but', 'not'].includes(word)
     );
-  }
+    setTags(relevantWords.slice(0, 5).join(', '));
+  };
 
   return (
-    <Button 
-      onClick={handlePublish}
-      disabled={isPublishing}
-      className="w-full"
-    >
-      {isPublishing ? (
-        <>
-          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          Publishing...
-        </>
-      ) : (
-        <>
-          <Upload className="w-4 h-4 mr-2" />
-          Publish to Gallery
-        </>
-      )}
-    </Button>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>
+        <Button
+          variant="outline"
+          className="flex items-center gap-2 border-promptheos-gold/30 text-promptheos-gold hover:bg-promptheos-gold/10"
+        >
+          <Share2 className="w-4 h-4" />
+          Publish Design
+        </Button>
+      </DialogTrigger>
+      
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Share2 className="w-5 h-5 text-promptheos-gold" />
+            Publish Your Design
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {/* Preview */}
+          <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden">
+            <img 
+              src={design.imageUrl} 
+              alt="Design preview"
+              className="w-full h-full object-cover"
+            />
+          </div>
+
+          {/* Title */}
+          <div className="space-y-2">
+            <Label htmlFor="title">Title *</Label>
+            <div className="flex gap-2">
+              <Input
+                id="title"
+                placeholder="Enter a catchy title..."
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                maxLength={100}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={generateTitle}
+                className="text-xs whitespace-nowrap"
+              >
+                Auto
+              </Button>
+            </div>
+            <div className="text-xs text-gray-500">{title.length}/100</div>
+          </div>
+
+          {/* Description */}
+          <div className="space-y-2">
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              placeholder="Describe your design..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              maxLength={500}
+            />
+            <div className="text-xs text-gray-500">{description.length}/500</div>
+          </div>
+
+          {/* Tags */}
+          <div className="space-y-2">
+            <Label htmlFor="tags">Tags</Label>
+            <div className="flex gap-2">
+              <Input
+                id="tags"
+                placeholder="art, design, cool, vintage..."
+                value={tags}
+                onChange={(e) => setTags(e.target.value)}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={generateTags}
+                className="text-xs whitespace-nowrap"
+              >
+                Auto
+              </Button>
+            </div>
+            <div className="text-xs text-gray-500">Separate with commas</div>
+          </div>
+
+          {/* Visibility */}
+          <div className="space-y-2">
+            <Label>Visibility</Label>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant={isPublic ? "default" : "outline"}
+                size="sm"
+                onClick={() => setIsPublic(true)}
+                className="flex-1"
+              >
+                <Globe className="w-4 h-4 mr-2" />
+                Public
+              </Button>
+              <Button
+                type="button"
+                variant={!isPublic ? "default" : "outline"}
+                size="sm"
+                onClick={() => setIsPublic(false)}
+                className="flex-1"
+              >
+                <Lock className="w-4 h-4 mr-2" />
+                Private
+              </Button>
+            </div>
+          </div>
+
+          {/* Publish Button */}
+          <Button
+            onClick={handlePublish}
+            disabled={isPublishing || !title.trim()}
+            className="w-full gold-gradient text-promptheos-charcoal font-semibold"
+          >
+            {isPublishing ? (
+              <>
+                <Eye className="w-4 h-4 mr-2 animate-pulse" />
+                Publishing...
+              </>
+            ) : (
+              <>
+                <Share2 className="w-4 h-4 mr-2" />
+                Publish Design
+              </>
+            )}
+          </Button>
+
+          <div className="text-xs text-center text-gray-500">
+            {isPublic ? 'Everyone can see this design' : 'Only you can see this design'}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 };

@@ -1,201 +1,203 @@
 
-import React, { useState, useEffect } from 'react';
-import { FamousDesign as FamousDesignType } from '@/data/famousDesigns';
-import { famousDesignsService } from '@/services/famousDesignsService';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Heart, Share2, Download, Eye, TrendingUp } from 'lucide-react';
-import { toast } from 'sonner';
+import { Heart, Eye, Download, Sparkles } from 'lucide-react';
+
+interface FamousDesign {
+  id: string;
+  title: string;
+  designer: string;
+  imageUrl: string;
+  category: string;
+  year: number;
+  description: string;
+  likes: number;
+  views: number;
+  isIconic: boolean;
+}
+
+const FAMOUS_DESIGNS: FamousDesign[] = [
+  {
+    id: 'i-love-ny',
+    title: 'I ❤ NY',
+    designer: 'Milton Glaser',
+    imageUrl: '/api/placeholder/300/300',
+    category: 'Typography',
+    year: 1977,
+    description: 'The iconic tourism campaign that became a cultural phenomenon',
+    likes: 15420,
+    views: 89234,
+    isIconic: true
+  },
+  {
+    id: 'che-guevara',
+    title: 'Che Guevara Portrait',
+    designer: 'Jim Fitzpatrick',
+    imageUrl: '/api/placeholder/300/300',
+    category: 'Portrait',
+    year: 1968,
+    description: 'Revolutionary portrait that became a symbol of rebellion',
+    likes: 12890,
+    views: 67543,
+    isIconic: true
+  },
+  {
+    id: 'smiley-face',
+    title: 'Smiley Face',
+    designer: 'Harvey Ball',
+    imageUrl: '/api/placeholder/300/300',
+    category: 'Icon',
+    year: 1963,
+    description: 'Simple design that spread happiness worldwide',
+    likes: 18750,
+    views: 95632,
+    isIconic: true
+  },
+  {
+    id: 'keep-calm',
+    title: 'Keep Calm and Carry On',
+    designer: 'British Government',
+    imageUrl: '/api/placeholder/300/300',
+    category: 'Motivational',
+    year: 1939,
+    description: 'WWII poster that became a modern meme template',
+    likes: 9876,
+    views: 54321,
+    isIconic: true
+  },
+  {
+    id: 'rolling-stones',
+    title: 'Rolling Stones Tongue',
+    designer: 'John Pasche',
+    imageUrl: '/api/placeholder/300/300',
+    category: 'Band Merch',
+    year: 1970,
+    description: 'Rock and roll logo that defined music merchandise',
+    likes: 14235,
+    views: 76543,
+    isIconic: true
+  },
+  {
+    id: 'obama-hope',
+    title: 'Obama Hope Poster',
+    designer: 'Shepard Fairey',
+    imageUrl: '/api/placeholder/300/300',
+    category: 'Political',
+    year: 2008,
+    description: 'Campaign poster that became a political art icon',
+    likes: 11567,
+    views: 63289,
+    isIconic: true
+  }
+];
 
 export const FamousDesignsGallery = () => {
-  const [designs, setDesigns] = useState<FamousDesignType[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const loadDesigns = async () => {
-      try {
-        setLoading(true);
-        const famousDesigns = await famousDesignsService.getFamousDesigns();
-        setDesigns(famousDesigns);
-        setError(null);
-      } catch (err) {
-        console.error('Failed to load famous designs:', err);
-        setError('Failed to load designs. Please try again later.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadDesigns();
-  }, []);
-
-  const handleLike = async (designId: string) => {
-    try {
-      await famousDesignsService.likeDesign(designId);
-      toast.success('Added to favorites!');
-      
-      // Update local state
-      setDesigns(prevDesigns =>
-        prevDesigns.map(design =>
-          design.id === designId
-            ? { ...design, likes: design.likes + 1 }
-            : design
-        )
-      );
-    } catch (error) {
-      console.error('Failed to like design:', error);
-      toast.error('Failed to add to favorites');
-    }
-  };
-
-  const handleShare = async (design: FamousDesignType) => {
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: design.title,
-          text: `Check out this amazing design: ${design.title} by ${design.artist}`,
-          url: window.location.href
-        });
-      } else {
-        await navigator.clipboard.writeText(window.location.href);
-        toast.success('Link copied to clipboard!');
-      }
-    } catch (error) {
-      console.error('Failed to share:', error);
-      toast.error('Failed to share design');
-    }
-  };
-
-  const handleDownload = async (design: FamousDesignType) => {
-    try {
-      const response = await fetch(design.imageUrl);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${design.title.replace(/\s+/g, '-').toLowerCase()}.jpg`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-      toast.success('Design downloaded!');
-    } catch (error) {
-      console.error('Failed to download:', error);
-      toast.error('Failed to download design');
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {[...Array(6)].map((_, i) => (
-          <Card key={i} className="p-4 animate-pulse">
-            <div className="aspect-square bg-gray-200 rounded-lg mb-4"></div>
-            <div className="h-4 bg-gray-200 rounded mb-2"></div>
-            <div className="h-3 bg-gray-200 rounded mb-4"></div>
-            <div className="flex gap-2">
-              <div className="h-8 bg-gray-200 rounded flex-1"></div>
-              <div className="h-8 w-8 bg-gray-200 rounded"></div>
-              <div className="h-8 w-8 bg-gray-200 rounded"></div>
-            </div>
-          </Card>
-        ))}
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="text-center py-8">
-        <p className="text-red-600 mb-4">{error}</p>
-        <Button onClick={() => setLoading(true)}>
-          Try Again
-        </Button>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h2 className="text-3xl font-bold text-gray-900 mb-2">Famous Designs Gallery</h2>
-        <p className="text-gray-600">Explore iconic designs that shaped culture and fashion</p>
+        <h2 className="text-3xl font-bold text-promptheos-charcoal mb-2">
+          Iconic T-Shirt Designs
+        </h2>
+        <p className="text-promptheos-muted-blue">
+          Learn from the greatest designs in history
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {designs.map((design) => (
-          <Card key={design.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-            <div className="aspect-square relative group">
-              <img
-                src={design.imageUrl}
-                alt={design.title}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  target.src = '/placeholder.svg';
-                }}
-              />
-              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => handleDownload(design)}
-                  className="bg-white/90 hover:bg-white"
-                >
-                  <Eye className="w-4 h-4 mr-2" />
-                  View Details
-                </Button>
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {FAMOUS_DESIGNS.map((design) => (
+          <Card key={design.id} className="group hover:shadow-xl transition-all duration-300 overflow-hidden">
+            <div className="relative">
+              <div className="aspect-square bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden">
+                <img 
+                  src={design.imageUrl} 
+                  alt={design.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
               </div>
-            </div>
-            
-            <div className="p-4">
-              <div className="flex items-start justify-between mb-2">
-                <div>
-                  <h3 className="font-semibold text-lg text-gray-900">{design.title}</h3>
-                  <p className="text-sm text-gray-600">by {design.artist}</p>
-                </div>
-                <Badge variant="secondary" className="flex items-center gap-1">
-                  <TrendingUp className="w-3 h-3" />
-                  {design.year}
+              
+              {design.isIconic && (
+                <Badge className="absolute top-3 left-3 bg-promptheos-gold/90 text-promptheos-charcoal">
+                  <Sparkles className="w-3 h-3 mr-1" />
+                  Iconic
                 </Badge>
-              </div>
+              )}
               
-              <p className="text-sm text-gray-700 mb-4 line-clamp-2">{design.description}</p>
-              
-              <div className="flex items-center justify-between">
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleLike(design.id)}
-                    className="flex items-center gap-1"
-                  >
-                    <Heart className="w-4 h-4" />
-                    {design.likes}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleShare(design)}
-                  >
-                    <Share2 className="w-4 h-4" />
-                  </Button>
-                </div>
-                
+              <div className="absolute top-3 right-3 flex gap-2">
                 <Button
                   size="sm"
-                  onClick={() => handleDownload(design)}
-                  className="flex items-center gap-1"
+                  variant="secondary"
+                  className="bg-white/90 hover:bg-white text-gray-700"
+                >
+                  <Heart className="w-4 h-4" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="bg-white/90 hover:bg-white text-gray-700"
                 >
                   <Download className="w-4 h-4" />
-                  Download
                 </Button>
               </div>
             </div>
+
+            <CardContent className="p-6 space-y-4">
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="font-bold text-lg text-promptheos-charcoal">
+                    {design.title}
+                  </h3>
+                  <Badge variant="outline" className="text-xs">
+                    {design.year}
+                  </Badge>
+                </div>
+                
+                <p className="text-sm text-promptheos-muted-blue mb-2">
+                  by {design.designer}
+                </p>
+                
+                <Badge className="text-xs bg-blue-100 text-blue-800 mb-3">
+                  {design.category}
+                </Badge>
+                
+                <p className="text-sm text-gray-600 leading-relaxed">
+                  {design.description}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between text-sm text-gray-500 pt-3 border-t">
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-1">
+                    <Heart className="w-4 h-4" />
+                    <span>{design.likes.toLocaleString()}</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Eye className="w-4 h-4" />
+                    <span>{design.views.toLocaleString()}</span>
+                  </div>
+                </div>
+                
+                <Button 
+                  size="sm" 
+                  variant="outline"
+                  className="border-promptheos-gold/30 text-promptheos-gold hover:bg-promptheos-gold/10"
+                >
+                  Inspire Me
+                </Button>
+              </div>
+            </CardContent>
           </Card>
         ))}
+      </div>
+
+      <div className="text-center pt-6">
+        <Button 
+          size="lg"
+          className="gold-gradient text-promptheos-charcoal font-semibold"
+        >
+          <Sparkles className="w-5 h-5 mr-2" />
+          Create Your Iconic Design
+        </Button>
       </div>
     </div>
   );

@@ -1,193 +1,199 @@
+
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ProductCatalog } from '@/components/catalog/ProductCatalog';
-import { EnhancedBackgroundRemoval } from '@/components/ai/EnhancedBackgroundRemoval';
-import { MultiModalResponse } from '@/lib/multiModalAI';
-import { Sparkles, Package } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Shirt, Star, ShoppingCart } from 'lucide-react';
 
 interface Product {
   id: string;
-  printify_id: number;
-  title: string;
+  name: string;
+  price: number;
+  image: string;
+  colors: string[];
+  sizes: string[];
+  rating: number;
   description: string;
-  base_price: number;
-  images: Array<{ src: string; alt: string }>;
-  variants: Array<{
-    id: number;
-    title: string;
-    price: number;
-    options: { size?: string; color?: string };
-  }>;
-  tags: string[];
 }
+
+const FEATURED_PRODUCTS: Product[] = [
+  {
+    id: 'classic-tee',
+    name: 'Classic Cotton T-Shirt',
+    price: 24.99,
+    image: '/api/placeholder/300/300',
+    colors: ['White', 'Black', 'Navy', 'Gray', 'Red'],
+    sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+    rating: 4.8,
+    description: 'Premium 100% cotton, perfect for everyday wear'
+  },
+  {
+    id: 'premium-tee',
+    name: 'Premium Organic T-Shirt',
+    price: 29.99,
+    image: '/api/placeholder/300/300',
+    colors: ['White', 'Black', 'Heather Gray', 'Natural'],
+    sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+    rating: 4.9,
+    description: 'Eco-friendly organic cotton with superior comfort'
+  },
+  {
+    id: 'tank-top',
+    name: 'Athletic Tank Top',
+    price: 22.99,
+    image: '/api/placeholder/300/300',
+    colors: ['White', 'Black', 'Navy', 'Red', 'Blue'],
+    sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+    rating: 4.7,
+    description: 'Moisture-wicking fabric perfect for active lifestyles'
+  }
+];
 
 interface ProductSelectionSectionProps {
-  designResult: MultiModalResponse;
-  selectedProduct: Product | null;
-  onProductSelect: (product: Product) => void;
-  onNewBrief: () => void;
-  onCreateMockup: () => void;
-  onDesignUpdated?: (newDesignUrl: string) => void;
+  designUrl?: string;
+  onProductSelected?: (product: Product, selectedColor: string, selectedSize: string) => void;
 }
 
-export const ProductSelectionSection = ({
-  designResult,
-  selectedProduct,
-  onProductSelect,
-  onNewBrief,
-  onCreateMockup,
-  onDesignUpdated
-}: ProductSelectionSectionProps) => {
-  const [activeTab, setActiveTab] = useState('optimize');
-  const [optimizedDesignUrl, setOptimizedDesignUrl] = useState<string | null>(null);
-  
-  const handleDesignOptimized = (processedImageUrl: string, metadata?: Record<string, unknown>) => {
-    setOptimizedDesignUrl(processedImageUrl);
-    if (onDesignUpdated) {
-      onDesignUpdated(processedImageUrl);
+export const ProductSelectionSection = ({ designUrl, onProductSelected }: ProductSelectionSectionProps) => {
+  const [selectedProduct, setSelectedProduct] = useState<string>('');
+  const [selectedColor, setSelectedColor] = useState<string>('');
+  const [selectedSize, setSelectedSize] = useState<string>('');
+
+  const handleProductSelect = (product: Product) => {
+    setSelectedProduct(product.id);
+    setSelectedColor(product.colors[0]);
+    setSelectedSize('M');
+  };
+
+  const handlePurchase = (product: Product) => {
+    if (!selectedColor || !selectedSize) {
+      return;
+    }
+    
+    if (onProductSelected) {
+      onProductSelected(product, selectedColor, selectedSize);
     }
   };
-  
-  const currentDesignUrl = optimizedDesignUrl || designResult.asset_url;
+
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
+    <div className="space-y-6">
       <div className="text-center">
-        <h2 className="text-4xl font-bold text-promptheos-charcoal mb-6">
-          Multi-Modal Design Created! 🎨
-        </h2>
-        <Card className="marble-texture border-promptheos-gold/20 p-8">
-          <div className="relative">
-            <img 
-              src={currentDesignUrl} 
-              alt="Generated design"
-              className="max-w-md mx-auto rounded-xl shadow-lg ring-2 ring-promptheos-gold/20"
-            />
-            {optimizedDesignUrl && (
-              <div className="absolute top-2 right-2 bg-green-500 text-white px-2 py-1 rounded-full text-xs font-medium">
-                Print Optimized
-              </div>
-            )}
-          </div>
-        </Card>
+        <h3 className="text-2xl font-bold text-promptheos-charcoal mb-2">
+          Choose Your Product
+        </h3>
+        <p className="text-promptheos-muted-blue">
+          Select the perfect item for your custom design
+        </p>
       </div>
-      
-      <Card className="marble-texture border-promptheos-gold/20">
-        <CardHeader>
-          <CardTitle className="text-promptheos-charcoal">Design Analysis</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <h4 className="font-semibold text-promptheos-charcoal mb-2">Original Vision:</h4>
-            <p className="text-promptheos-muted-blue italic">"{designResult.original_prompt}"</p>
-          </div>
-          
-          <div>
-            <h4 className="font-semibold text-promptheos-charcoal mb-2">AI Enhanced Prompt:</h4>
-            <p className="text-promptheos-muted-blue text-sm">"{designResult.enhanced_prompt}"</p>
-          </div>
-          
-          {designResult.analysis.applied_styles.length > 0 && (
-            <div>
-              <h4 className="font-semibold text-promptheos-charcoal mb-2">Applied Styles:</h4>
-              <div className="flex flex-wrap gap-2">
-                {designResult.analysis.applied_styles.map(style => (
-                  <span key={style} className="px-2 py-1 bg-promptheos-gold/20 text-promptheos-charcoal rounded text-sm">
-                    {style}
-                  </span>
-                ))}
+
+      <div className="grid md:grid-cols-3 gap-6">
+        {FEATURED_PRODUCTS.map((product) => (
+          <Card 
+            key={product.id}
+            className={`cursor-pointer transition-all hover:shadow-lg ${
+              selectedProduct === product.id 
+                ? 'ring-2 ring-promptheos-gold bg-promptheos-gold/5' 
+                : ''
+            }`}
+            onClick={() => handleProductSelect(product)}
+          >
+            <CardHeader className="pb-4">
+              <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden mb-4">
+                {designUrl ? (
+                  <div className="relative w-full h-full flex items-center justify-center bg-gray-200">
+                    <Shirt className="w-16 h-16 text-gray-400" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <img 
+                        src={designUrl} 
+                        alt="Your design"
+                        className="w-24 h-24 object-contain"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gray-200">
+                    <Shirt className="w-16 h-16 text-gray-400" />
+                  </div>
+                )}
               </div>
-            </div>
-          )}
-          
-          {designResult.analysis.color_palette.length > 0 && (
-            <div>
-              <h4 className="font-semibold text-promptheos-charcoal mb-2">Color Palette:</h4>
-              <div className="flex gap-2">
-                {designResult.analysis.color_palette.map((color, index) => (
-                  <div 
-                    key={index}
-                    className="w-8 h-8 rounded border border-promptheos-gold/20"
-                    style={{ backgroundColor: color }}
-                    title={color}
-                  />
-                ))}
+              
+              <CardTitle className="text-lg">{product.name}</CardTitle>
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
+                  <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                  <span className="text-sm font-medium">{product.rating}</span>
+                </div>
+                <Badge variant="outline" className="text-xs">
+                  ${product.price}
+                </Badge>
               </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-      
-      {/* Design Optimization and Product Selection */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="optimize" className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4" />
-            Optimize Design
-          </TabsTrigger>
-          <TabsTrigger value="products" className="flex items-center gap-2">
-            <Package className="w-4 h-4" />
-            Choose Product
-          </TabsTrigger>
-        </TabsList>
-        
-        <TabsContent value="optimize" className="space-y-6">
-          <div className="text-center">
-            <h3 className="text-2xl font-bold text-promptheos-charcoal mb-2">Optimize for Print Quality</h3>
-            <p className="text-promptheos-muted-blue mb-6">
-              Enhance your design with professional background removal and print optimization
-            </p>
-          </div>
-          
-          <EnhancedBackgroundRemoval
-            imageUrl={designResult.asset_url}
-            onProcessed={handleDesignOptimized}
-            showAdvancedOptions={true}
-          />
-          
-          <div className="text-center">
-            <Button
-              onClick={() => setActiveTab('products')}
-              className="gold-gradient hover:gold-glow text-promptheos-charcoal px-8 py-3 font-semibold"
-              disabled={!optimizedDesignUrl}
-            >
-              Continue to Products
-            </Button>
-          </div>
-        </TabsContent>
-        
-        <TabsContent value="products" className="space-y-6">
-          <div className="text-center">
-            <h3 className="text-2xl font-bold text-promptheos-charcoal mb-6">Choose Your Product</h3>
-          </div>
-          
-          <ProductCatalog 
-            onProductSelect={onProductSelect}
-            selectedProduct={selectedProduct}
-          />
-          
-          <div className="flex gap-6 justify-center">
-            <Button 
-              onClick={onNewBrief}
-              variant="outline"
-              size="lg"
-              className="border-promptheos-gold/30 text-promptheos-charcoal hover:bg-promptheos-gold/10 px-8 py-3"
-            >
-              New Creative Brief
-            </Button>
-            {selectedProduct && (
-              <Button 
-                onClick={onCreateMockup}
-                size="lg"
-                className="gold-gradient hover:gold-glow text-promptheos-charcoal px-8 py-3 font-semibold"
-              >
-                Create Mockup
-              </Button>
-            )}
-          </div>
-        </TabsContent>
-      </Tabs>
+            </CardHeader>
+
+            <CardContent className="space-y-4">
+              <p className="text-sm text-gray-600">{product.description}</p>
+
+              {selectedProduct === product.id && (
+                <div className="space-y-4">
+                  {/* Color Selection */}
+                  <div>
+                    <label className="text-sm font-medium block mb-2">Color</label>
+                    <div className="flex gap-2 flex-wrap">
+                      {product.colors.map((color) => (
+                        <Button
+                          key={color}
+                          variant={selectedColor === color ? "default" : "outline"}
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedColor(color);
+                          }}
+                          className="text-xs"
+                        >
+                          {color}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Size Selection */}
+                  <div>
+                    <label className="text-sm font-medium block mb-2">Size</label>
+                    <div className="flex gap-2 flex-wrap">
+                      {product.sizes.map((size) => (
+                        <Button
+                          key={size}
+                          variant={selectedSize === size ? "default" : "outline"}
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedSize(size);
+                          }}
+                          className="text-xs min-w-[3rem]"
+                        >
+                          {size}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Purchase Button */}
+                  <Button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handlePurchase(product);
+                    }}
+                    className="w-full gold-gradient text-promptheos-charcoal font-semibold"
+                    disabled={!selectedColor || !selectedSize}
+                  >
+                    <ShoppingCart className="w-4 h-4 mr-2" />
+                    Add to Cart - ${product.price}
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 };

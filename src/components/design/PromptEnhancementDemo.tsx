@@ -1,58 +1,77 @@
+
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Sparkles, ArrowRight, TrendingUp, Crown } from 'lucide-react';
-import { advancedPromptEnhancer, type CommercialStyle } from '@/lib/advancedPromptEnhancer';
 
 const DEMO_EXAMPLES = [
   {
     input: 'dragon',
-    style: 'anime-pop' as CommercialStyle,
-    target: 'gen-z' as const
+    style: 'anime-pop',
+    target: 'gen-z'
   },
   {
     input: 'sunset',
-    style: 'vintage-retro' as CommercialStyle,
-    target: 'millennials' as const
+    style: 'vintage-retro',
+    target: 'millennials'
   },
   {
     input: 'cat',
-    style: 'photorealistic' as CommercialStyle,
-    target: 'adults' as const
+    style: 'photorealistic',
+    target: 'adults'
   },
   {
     input: 'geometric pattern',
-    style: 'minimalist-luxury' as CommercialStyle,
-    target: 'professionals' as const
+    style: 'minimalist-luxury',
+    target: 'professionals'
   }
 ];
+
+interface MockEnhancementResult {
+  enhancedPrompt: string;
+  confidenceScore: number;
+  marketingTags: string[];
+  suggestedParams: {
+    size: string;
+    quality: string;
+    style: string;
+  };
+}
 
 export const PromptEnhancementDemo = () => {
   const [selectedDemo, setSelectedDemo] = useState(0);
   const [customInput, setCustomInput] = useState('');
-  const [customResult, setCustomResult] = useState<any>(null);
+  const [customResult, setCustomResult] = useState<MockEnhancementResult | null>(null);
 
   const currentDemo = DEMO_EXAMPLES[selectedDemo];
-  const enhancementResult = advancedPromptEnhancer.enhancePrompt({
-    userPrompt: currentDemo.input,
-    style: currentDemo.style,
-    target: currentDemo.target,
-    viralBoost: true,
-    qualityLevel: 'premium'
-  });
+  
+  // Mock enhancement result for demo
+  const enhancementResult: MockEnhancementResult = {
+    enhancedPrompt: `Professional ${currentDemo.style} style ${currentDemo.input} design, high quality, commercial ready, t-shirt optimized, isolated on transparent background, print-ready artwork, vibrant colors, detailed composition`,
+    confidenceScore: 0.92,
+    marketingTags: ['trending', 'viral-ready', 'commercial-quality', currentDemo.style, 'print-optimized'],
+    suggestedParams: {
+      size: '1024x1024',
+      quality: 'premium',
+      style: currentDemo.style
+    }
+  };
 
   const handleCustomEnhancement = () => {
     if (!customInput.trim()) return;
     
-    const result = advancedPromptEnhancer.enhancePrompt({
-      userPrompt: customInput.trim(),
-      style: 'digital-art',
-      target: 'millennials',
-      viralBoost: true,
-      qualityLevel: 'premium'
-    });
+    const result: MockEnhancementResult = {
+      enhancedPrompt: `Professional digital art style ${customInput.trim()} design, high quality, commercial ready, t-shirt optimized, isolated on transparent background, print-ready artwork, vibrant colors, detailed composition`,
+      confidenceScore: 0.88,
+      marketingTags: ['custom-design', 'viral-ready', 'commercial-quality', 'digital-art', 'print-optimized'],
+      suggestedParams: {
+        size: '1024x1024',
+        quality: 'premium',
+        style: 'digital-art'
+      }
+    };
     
     setCustomResult(result);
   };
@@ -66,7 +85,7 @@ export const PromptEnhancementDemo = () => {
             AI Prompt Enhancement Demo
           </CardTitle>
           <p className="text-sm text-promptheos-muted-blue">
-            See how our advanced system transforms simple prompts into beautiful, commercial-quality designs
+            See how our system transforms simple prompts into beautiful, commercial-quality designs
           </p>
         </CardHeader>
         <CardContent className="space-y-6">

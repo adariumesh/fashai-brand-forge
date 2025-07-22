@@ -1,203 +1,174 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Sparkles, Crown, X } from 'lucide-react';
-import { StyleGrid, STYLE_EXAMPLES } from './StyleExamples';
-import { InspirationGallery } from './InspirationGallery';
+import { Card } from '@/components/ui/card';
+import { Sparkles, Zap, Shuffle } from 'lucide-react';
+import { openaiService } from '@/lib/openaiService';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
 
 interface PromptFormProps {
-  onSubmit: (prompt: string) => void;
+  onSubmit: (prompt: string, imageUrl?: string) => void;
+  initialPrompt?: string;
 }
 
-export const PromptForm = ({ onSubmit }: PromptFormProps) => {
-  const [mainSubject, setMainSubject] = useState('');
-  const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
-  const [negativePrompt, setNegativePrompt] = useState('');
-  const [customStyle, setCustomStyle] = useState('');
+const SAMPLE_PROMPTS = [
+  'Majestic dragon breathing fire',
+  'Cool cat with sunglasses',
+  'Abstract geometric pattern',
+  'Vintage sunset landscape',
+  'Minimalist mountain silhouette',
+  'Neon cyberpunk skull'
+];
 
-  const handleStyleToggle = (styleId: string) => {
-    setSelectedStyles(prev => 
-      prev.includes(styleId) 
-        ? prev.filter(id => id !== styleId)
-        : [...prev, styleId]
-    );
-  };
+export const PromptForm = ({ onSubmit, initialPrompt = '' }: PromptFormProps) => {
+  const [prompt, setPrompt] = useState(initialPrompt);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const { user } = useAuth();
 
-  const removeStyle = (style: string) => {
-    setSelectedStyles(prev => prev.filter(s => s !== style));
-  };
-
-  const addCustomStyle = () => {
-    if (customStyle.trim() && !selectedStyles.includes(customStyle.trim())) {
-      setSelectedStyles(prev => [...prev, customStyle.trim()]);
-      setCustomStyle('');
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlPrompt = urlParams.get('prompt');
+    if (urlPrompt) {
+      const decodedPrompt = decodeURIComponent(urlPrompt.replace(/\+/g, ' '));
+      setPrompt(decodedPrompt || '');
     }
+  }, []);
+
+  const handleSurpriseMe = () => {
+    const randomPrompt = SAMPLE_PROMPTS[Math.floor(Math.random() * SAMPLE_PROMPTS.length)];
+    setPrompt(randomPrompt);
   };
 
-  const buildPrompt = () => {
-    let prompt = mainSubject.trim();
-    if (selectedStyles.length > 0) {
-      const selectedStylePrompts = selectedStyles
-        .map(styleId => STYLE_EXAMPLES.find(s => s.id === styleId)?.prompt)
-        .filter(Boolean);
-      prompt += `, ${selectedStylePrompts.join(', ')}`;
-    }
-    return prompt;
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const finalPrompt = buildPrompt();
-    if (finalPrompt.trim()) {
-      onSubmit(finalPrompt);
+    
+    if (!prompt.trim()) {
+      document.getElementById('prompt-input')?.focus();
+      return;
+    }
+
+    setIsGenerating(true);
+
+    try {
+      // Create enhanced prompt for t-shirt design
+      const enhancedPrompt = `${prompt.trim()}, t-shirt design, isolated on transparent background, professional quality, print-ready, high contrast, centered composition`;
+
+      const result = await openaiService.generateImage({
+        prompt: enhancedPrompt,
+        userId: user?.id || 'anonymous',
+        size: '1024x1024',
+        quality: 'standard',
+        style: 'vivid'
+      });
+
+      if (result.success && result.imageUrl) {
+        toast.success('✨ Design created successfully!');
+        onSubmit(enhancedPrompt, result.imageUrl);
+      } else {
+        toast.error(result.errorMessage || 'Generation failed. Please try again.');
+      }
+
+    } catch (error) {
+      console.error('Generation error:', error);
+      toast.error('Something went wrong. Please try again.');
+    } finally {
+      setIsGenerating(false);
     }
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
-      {/* Header */}
-      <div className="text-center mb-12">
-        <div className="flex items-center justify-center mb-6">
-          <Crown className="h-12 w-12 text-promptheos-gold mr-4" />
-          <h1 className="text-5xl font-bold text-promptheos-charcoal">
-            Prompt Builder Pro
-          </h1>
-        </div>
-        <p className="text-xl text-promptheos-muted-blue max-w-3xl mx-auto">
-          Craft your perfect streetwear design with our intelligent prompt builder. 
-          Describe your vision, select styles, and let our AI bring it to life.
-        </p>
-      </div>
-
-      {/* Main Prompt Builder */}
-      <Card className="marble-texture border-promptheos-gold/20 divine-shadow">
-        <CardHeader>
-          <CardTitle className="text-promptheos-charcoal flex items-center text-xl">
-            <Sparkles className="h-6 w-6 mr-3 text-promptheos-gold" />
-            Design Your Vision
-          </CardTitle>
-        </CardHeader>
+    <Card className="p-6 md:p-8 border-2 border-promptheos-gold/30 bg-white/95 backdrop-blur-sm">
+      <form onSubmit={handleSubmit} className="space-y-6">
         
-        <CardContent className="space-y-8">
-          <form onSubmit={handleSubmit} className="space-y-8">
-            {/* Main Subject */}
-            <div className="space-y-3">
-              <label className="text-lg font-semibold text-promptheos-charcoal block">
-                Main Subject
-              </label>
-              <Textarea
-                placeholder="Describe your streetwear design... e.g., 'A majestic lion wearing a crown of stars' or 'Abstract geometric patterns flowing like water'"
-                value={mainSubject}
-                onChange={(e) => setMainSubject(e.target.value)}
-                className="min-h-24 bg-white/80 border-promptheos-gold/30 text-promptheos-charcoal placeholder:text-promptheos-muted-blue/60 resize-none focus:ring-promptheos-gold"
-                maxLength={3000}
-              />
-              <div className="text-right text-sm text-promptheos-muted-blue">
-                {mainSubject.length}/3000 characters
-              </div>
-            </div>
+        <div className="text-center">
+          <div className="flex items-center justify-center gap-2 mb-4">
+            <Sparkles className="w-6 h-6 text-promptheos-gold" />
+            <h2 className="text-2xl font-bold text-promptheos-charcoal">
+              Create Your Design
+            </h2>
+          </div>
+          <p className="text-promptheos-muted-blue">
+            Describe what you want on your t-shirt
+          </p>
+        </div>
 
-            {/* Style Modifiers with Visual Examples */}
-            <StyleGrid 
-              selectedStyles={selectedStyles}
-              onStyleToggle={handleStyleToggle}
-            />
+        <div className="space-y-2">
+          <label htmlFor="prompt-input" className="text-sm font-medium text-promptheos-charcoal block text-left">
+            What do you want to create?
+          </label>
+          <Input
+            id="prompt-input"
+            type="text"
+            placeholder="e.g., cool dragon, vintage sunset, geometric pattern..."
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            className="text-lg py-4 bg-white border-2 border-promptheos-gold/20 focus:border-promptheos-gold"
+            maxLength={200}
+          />
+          <div className="text-right text-xs text-promptheos-muted-blue">
+            {prompt.length}/200 characters
+          </div>
+        </div>
 
-            {/* Custom Style Input */}
-            <div className="space-y-4">
-              <label className="text-lg font-semibold text-promptheos-charcoal block">
-                Custom Style
-              </label>
-              
-              {/* Selected Custom Styles */}
-              {selectedStyles.filter(style => !STYLE_EXAMPLES.find(s => s.id === style)).length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {selectedStyles
-                    .filter(style => !STYLE_EXAMPLES.find(s => s.id === style))
-                    .map((style) => (
-                      <Badge 
-                        key={style}
-                        variant="secondary"
-                        className="bg-promptheos-gold/20 text-promptheos-charcoal hover:bg-promptheos-gold/30 px-3 py-1"
-                      >
-                        {style}
-                        <X 
-                          className="h-3 w-3 ml-2 cursor-pointer hover:text-red-600" 
-                          onClick={() => removeStyle(style)}
-                        />
-                      </Badge>
-                    ))}
-                </div>
-              )}
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-promptheos-charcoal block text-left">
+            Try these ideas:
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            {SAMPLE_PROMPTS.slice(0, 6).map((samplePrompt, index) => (
+              <Button
+                key={index}
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setPrompt(samplePrompt)}
+                className="text-xs text-promptheos-muted-blue hover:text-promptheos-gold hover:bg-promptheos-gold/10 px-2 py-1 h-auto text-left justify-start"
+              >
+                "{samplePrompt}"
+              </Button>
+            ))}
+          </div>
+        </div>
 
-              {/* Custom Style Input */}
-              <div className="flex gap-2">
-                <Input
-                  placeholder="Add custom style..."
-                  value={customStyle}
-                  onChange={(e) => setCustomStyle(e.target.value)}
-                  className="bg-white/80 border-promptheos-gold/30 focus:ring-promptheos-gold"
-                  onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addCustomStyle())}
-                />
-                <Button 
-                  type="button" 
-                  onClick={addCustomStyle}
-                  variant="outline"
-                  className="border-promptheos-gold/30 text-promptheos-charcoal hover:bg-promptheos-gold/10"
-                >
-                  Add
-                </Button>
-              </div>
-            </div>
+        <div className="space-y-3">
+          <Button
+            type="submit"
+            disabled={!prompt.trim() || isGenerating}
+            size="lg"
+            className="w-full gold-gradient text-promptheos-charcoal font-semibold py-4 text-lg"
+          >
+            {isGenerating ? (
+              <>
+                <Sparkles className="w-5 h-5 mr-2 animate-spin" />
+                Creating...
+              </>
+            ) : (
+              <>
+                <Zap className="w-5 h-5 mr-2" />
+                Generate Design
+              </>
+            )}
+          </Button>
 
-            {/* Negative Prompt */}
-            <div className="space-y-3">
-              <label className="text-lg font-semibold text-promptheos-charcoal block">
-                Negative Prompt <span className="text-sm font-normal text-promptheos-muted-blue">(Optional)</span>
-              </label>
-              <Input
-                placeholder="Elements to exclude... e.g., 'blurry, low quality, text, watermarks'"
-                value={negativePrompt}
-                onChange={(e) => setNegativePrompt(e.target.value)}
-                className="bg-white/80 border-promptheos-gold/30 focus:ring-promptheos-gold"
-                maxLength={500}
-              />
-            </div>
+          <Button
+            type="button"
+            onClick={handleSurpriseMe}
+            variant="outline"
+            size="lg"
+            className="w-full border-promptheos-gold/30 text-promptheos-gold hover:bg-promptheos-gold/10"
+            disabled={isGenerating}
+          >
+            <Shuffle className="w-5 h-5 mr-2" />
+            Surprise Me!
+          </Button>
+        </div>
 
-            {/* Preview */}
-            <div className="bg-promptheos-cloud-grey/50 rounded-lg p-4 border border-promptheos-gold/20">
-              <h4 className="font-semibold text-promptheos-charcoal mb-2">Generated Prompt:</h4>
-              <p className="text-promptheos-muted-blue italic">
-                {buildPrompt() || "Your prompt will appear here as you build it..."}
-              </p>
-            </div>
-            
-            <Button
-              type="submit"
-              disabled={!mainSubject.trim()}
-              className="w-full gold-gradient hover:gold-glow text-promptheos-charcoal py-4 text-lg font-semibold transition-all duration-300"
-            >
-              <Crown className="mr-3 h-5 w-5" />
-              Generate Divine Design
-              <Sparkles className="ml-3 h-5 w-5" />
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-
-      {/* Enhanced Divine Inspiration Gallery */}
-      <InspirationGallery
-        onSelectInspiration={(prompt) => {
-          setMainSubject(prompt);
-        }}
-        onVariationGenerate={(basePrompt, variationPrompt) => {
-          setMainSubject(variationPrompt);
-        }}
-      />
-    </div>
+        <div className="text-center text-xs text-promptheos-muted-blue">
+          <p>💡 <strong>Tip:</strong> Simple descriptions work best!</p>
+        </div>
+      </form>
+    </Card>
   );
 };

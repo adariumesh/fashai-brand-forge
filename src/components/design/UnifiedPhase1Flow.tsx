@@ -8,7 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { 
   Sparkles, 
-  Download, 
   RefreshCw, 
   Palette,
   Shirt,
@@ -20,7 +19,6 @@ import {
 } from 'lucide-react';
 import { SimplePromptForm } from './SimplePromptForm';
 import { PrintifyStyleCanvas } from '@/components/canvas/PrintifyStyleCanvas';
-import { printifyService } from '@/services/printifyService';
 import { toast } from 'sonner';
 import { logger } from '@/utils/logger';
 
@@ -32,14 +30,6 @@ interface AIGenerationResult {
   prompt: string;
   enhancedPrompt?: string;
   confidence?: number;
-  style?: string;
-}
-
-interface Design {
-  id: string;
-  imageUrl: string;
-  prompt: string;
-  enhancedPrompt?: string;
   style?: string;
 }
 
@@ -265,11 +255,9 @@ export const UnifiedPhase1Flow = () => {
             {aiResult && (
               <PrintifyStyleCanvas 
                 design={{
-                  id: 'current-design',
                   imageUrl: aiResult.imageUrl,
                   prompt: aiResult.prompt,
-                  enhancedPrompt: aiResult.enhancedPrompt,
-                  style: aiResult.style
+                  enhancedPrompt: aiResult.enhancedPrompt
                 }}
                 onExport={handleCanvasExport}
                 onBack={() => setCurrentStep('design')}
