@@ -1,5 +1,5 @@
 
-import { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -111,6 +111,13 @@ export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave }: Printif
     setIsLoading(true);
     
     try {
+      // Get current user
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      
+      if (authError || !user) {
+        throw new Error('User must be authenticated to save designs');
+      }
+
       const designData = {
         product_id: selectedProduct.id,
         variant_id: selectedVariant.id,
@@ -131,6 +138,7 @@ export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave }: Printif
         const { error } = await supabase
           .from('designs')
           .insert({
+            user_id: user.id,
             prompt: design.prompt,
             asset_url: design.imageUrl,
             design_metadata: {

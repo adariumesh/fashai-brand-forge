@@ -356,8 +356,8 @@ export const UnifiedPhase1Flow = () => {
                   imageUrl: aiResult?.imageUrl || '',
                   prompt: prompt || ''
                 }}
-                onSave={(exportUrl: any) => {
-                  actions.setExportUrl(exportUrl);
+                onSave={(designData: any) => {
+                  actions.setExportUrl(designData);
                   actions.goToStep('complete');
                   toast.success('Design exported successfully!');
                 }}
