@@ -352,14 +352,14 @@ export const UnifiedPhase1Flow = () => {
           {currentStep === 'canvas' && (
             <div className="fixed inset-0 z-50 bg-white">
               <PrintifyStyleCanvas
-                aiImageUrl={aiResult?.imageUrl || ''}
-                onExport={(exportUrl) => {
+                design={{
+                  imageUrl: aiResult?.imageUrl || '',
+                  prompt: prompt || ''
+                }}
+                onSave={(exportUrl: any) => {
                   actions.setExportUrl(exportUrl);
                   actions.goToStep('complete');
                   toast.success('Design exported successfully!');
-                }}
-                onBack={() => {
-                  actions.goToStep('prompt');
                 }}
               />
             </div>

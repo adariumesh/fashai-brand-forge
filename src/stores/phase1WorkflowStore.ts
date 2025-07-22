@@ -303,7 +303,7 @@ export const usePhase1WorkflowStore = create<Phase1WorkflowState>()(
             aiResult: result,
             aiError: null,
             aiProgress: 100,
-            currentStep: 'enhancing',
+            currentStep: 'canvas',
             timings: {
               ...state.timings,
               promptToGeneration: generationTime

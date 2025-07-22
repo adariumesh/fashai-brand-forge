@@ -23,7 +23,7 @@ export interface OptimizedGenerationResult {
 }
 
 class OptimizedOpenAIService {
-  private readonly TIMEOUT_MS = 30000; // 30s Phase 1 requirement
+  private readonly TIMEOUT_MS = 60000; // 60s for DALL-E 3 HD generation
   private readonly MAX_RETRIES = 2;
   private readonly STYLE_PROMPTS = {
     minimal: 'clean, minimal, modern design with simple lines and plenty of white space',
@@ -114,9 +114,9 @@ class OptimizedOpenAIService {
       }
       
       return {
-        imageUrl: data.imageUrl,
-        revisedPrompt: data.revisedPrompt || prompt,
-        cost: data.cost || 0.04, // DALL-E 3 HD cost
+        imageUrl: data.asset_url,
+        revisedPrompt: data.enhanced_prompt || prompt,
+        cost: data.cost || 0.08, // DALL-E 3 HD cost
         model: 'dall-e-3'
       };
       
