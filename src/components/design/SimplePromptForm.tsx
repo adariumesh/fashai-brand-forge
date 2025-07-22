@@ -4,8 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Sparkles, Zap, Shuffle, AlertCircle, Clock, Wifi } from 'lucide-react';
-import { InstantPreview } from './InstantPreview';
-import { DesignSuccessFlow } from './DesignSuccessFlow';
+// MVP: Removed complex preview components - using simple workflow
 import { openaiService } from '@/lib/openaiService';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
@@ -136,8 +135,9 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
         }
       }
       
-      // Add t-shirt design optimizations
-      enhancedPrompt += ', t-shirt design, isolated on transparent background, professional quality, print-ready';
+      // Keep the prompt clean for pure asset generation - no template/mockup language
+      // Add negative prompts to prevent product mockups
+      enhancedPrompt += ', design element only, isolated graphic design, no t-shirt, no clothing, no products, no mockups, no templates, transparent or white background';
 
       console.log('✨ Enhanced prompt:', { 
         original: prompt.trim(),
@@ -249,17 +249,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
     setIsGenerating(false);
   };
 
-  // Show success flow if enabled and design is generated
-  if (showSuccessFlow && showSuccess && generatedDesign) {
-    return (
-      <div className="max-w-4xl mx-auto">
-        <DesignSuccessFlow
-          design={generatedDesign}
-          onRetry={handleRetryGeneration}
-        />
-      </div>
-    );
-  }
+  // MVP: Removed complex success flow - using simple callback pattern
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -452,24 +442,27 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
         </form>
         </Card>
 
-        {/* Right Column - Instant Preview */}
+        {/* Right Column - MVP Tips */}
         <div className="space-y-4">
-          <InstantPreview
-            prompt={prompt}
-            style={selectedStyle}
-            onPreviewReady={() => {}}
-          />
+          <Card className="p-6 border-2 border-promptheos-gold/30 bg-white/95 backdrop-blur-sm">
+            <h3 className="font-semibold text-promptheos-charcoal mb-4">Pure Design Tips</h3>
+            <ul className="text-sm text-promptheos-muted-blue space-y-2">
+              <li>• 🎨 Describe the design you want (dragon, logo, pattern)</li>
+              <li>• ✨ Keep prompts simple and creative</li>
+              <li>• 🖼️ AI creates pure design concepts</li>
+              <li>• 💾 Save to library for canvas layering</li>
+            </ul>
+          </Card>
           
-          {/* Preview Tips */}
-          <div className="bg-promptheos-gold/5 border border-promptheos-gold/20 rounded-lg p-4">
-            <h4 className="font-medium text-promptheos-charcoal mb-2">Streamlined Features</h4>
+          <Card className="bg-promptheos-gold/5 border-promptheos-gold/20 p-4">
+            <h4 className="font-medium text-promptheos-charcoal mb-2">MVP Features</h4>
             <ul className="text-sm text-promptheos-muted-blue space-y-1">
               <li>• ⚡ Direct DALL-E generation</li>
               <li>• 🔍 60-second timeout protection</li>
               <li>• 📊 Real-time progress tracking</li>
               <li>• 🎯 Simple, clean workflow</li>
             </ul>
-          </div>
+          </Card>
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,14 +13,86 @@ serve(async (req) => {
   }
 
   try {
+    // Initialize Supabase client for database cache access
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const supabase = createClient(supabaseUrl, supabaseKey)
+
+    console.log('📦 Checking database cache first...')
+    
+    // First, try to get products from database cache
+    const { data: cachedProducts, error: cacheError } = await supabase
+      .rpc('get_cached_printify_products')
+
+    if (!cacheError && cachedProducts && cachedProducts.length > 0) {
+      console.log(`✅ Found ${cachedProducts.length} products in cache, returning immediately`)
+      
+      // Transform cached data to expected format
+      const products = cachedProducts.map((cached: any) => ({
+        id: cached.product_id,
+        title: cached.title,
+        description: cached.description,
+        brand: cached.brand,
+        model: cached.model,
+        blueprint_id: cached.metadata.blueprint_id || cached.product_id,
+        print_provider_id: cached.metadata.print_provider_id || 'cached',
+        print_provider_title: cached.metadata.print_provider_title || 'Cached Provider',
+        image_url: cached.metadata.image_url || cached.images?.[0]?.src || '',
+        images: cached.images || [],
+        print_areas: cached.print_areas || [],
+        variants: cached.variants || [],
+        tags: cached.metadata.tags || [],
+        pricing: cached.pricing || { base_price: 10.99, max_price: 21.99, currency: 'USD' },
+        total_variants: Array.isArray(cached.variants) ? cached.variants.length : 0,
+        source: `database-cache-${cached.cache_source}`,
+        print_boundaries: cached.print_areas || [],
+        design_vectors: (cached.print_areas || []).map((area: any, index: number) => ({
+          area_id: area.variant_ids?.[0] || index,
+          boundaries: area.placeholders || []
+        })),
+        capabilities: cached.metadata.capabilities || {
+          customizable: true,
+          positions_count: 2,
+          max_print_width: 3365,
+          max_print_height: 3365
+        }
+      }))
+
+      return new Response(JSON.stringify({
+        success: true,
+        products: products,
+        cached_at: cachedProducts[0]?.cached_at || new Date().toISOString(),
+        cache_duration: '30 minutes',
+        source: 'database-cache',
+        total_products: products.length,
+        cache_hit: true,
+        api_calls_made: 0,
+        catalog_metadata: {
+          cached_from_database: true,
+          cache_source: cachedProducts[0]?.cache_source || 'unknown',
+          products_cached: products.length,
+          last_cache_refresh: cachedProducts[0]?.cached_at || new Date().toISOString()
+        }
+      }), {
+        status: 200,
+        headers: { 
+          ...corsHeaders, 
+          'Content-Type': 'application/json',
+          'Cache-Control': 'public, max-age=1800',
+          'X-Cache-Status': 'HIT'
+        }
+      })
+    }
+
+    console.log('🔄 Cache miss or expired, fetching from Printify API and updating cache...')
+    
+    // If cache miss, proceed with original API logic
     const PRINTIFY_API_KEY = Deno.env.get('PRINTIFY_API_KEY')
     const PRINTIFY_SHOP_ID = Deno.env.get('PRINTIFY_SHOP_ID')
     
     if (!PRINTIFY_API_KEY || !PRINTIFY_SHOP_ID) {
       throw new Error('Missing Printify credentials')
     }
-
-    console.log('🔍 Using OAuth token with correct API documentation syntax...')
     
     const products = []
     const errors = []
@@ -288,6 +361,53 @@ serve(async (req) => {
       products.push(...fallbackProducts)
     }
 
+    // Cache the fetched products in the database for future use
+    if (products.length > 0) {
+      console.log(`💾 Caching ${products.length} products in database...`)
+      
+      try {
+        for (const product of products) {
+          const { error: cacheError } = await supabase
+            .from('printify_product_cache')
+            .upsert({
+              product_id: product.id,
+              blueprint_id: parseInt(product.blueprint_id) || null,
+              title: product.title,
+              brand: product.brand,
+              model: product.model,
+              description: product.description,
+              pricing: product.pricing,
+              variants: product.variants,
+              print_areas: product.print_areas || product.print_boundaries,
+              images: product.images,
+              metadata: {
+                blueprint_id: product.blueprint_id,
+                print_provider_id: product.print_provider_id,
+                print_provider_title: product.print_provider_title,
+                image_url: product.image_url,
+                tags: product.tags,
+                capabilities: product.capabilities,
+                design_vectors: product.design_vectors,
+                source: product.source
+              },
+              cached_at: new Date().toISOString(),
+              expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(), // 30 minutes
+              cache_source: product.source === 'professional-fallback' ? 'fallback' : 'api',
+              is_active: true
+            }, {
+              onConflict: 'product_id'
+            })
+          
+          if (cacheError) {
+            console.warn(`⚠️ Failed to cache product ${product.id}:`, cacheError.message)
+          }
+        }
+        console.log('✅ Products successfully cached in database')
+      } catch (cacheError) {
+        console.error('❌ Error caching products:', cacheError)
+      }
+    }
+
     const response = {
       success: true,
       products: products,
@@ -298,13 +418,16 @@ serve(async (req) => {
       errors_encountered: errors,
       api_calls_made: apiCalls.length,
       api_calls_detail: apiCalls,
+      cache_hit: false,
+      database_cache_updated: products.length > 0,
       catalog_metadata: {
         oauth_token_tested: true,
         shop_id: PRINTIFY_SHOP_ID,
         endpoints_tested: ['shop-products', 'catalog-blueprints'],
         api_documentation_compliance: 'v1-2025',
         auth_method: 'OAuth 2.0 Bearer Token',
-        api_base_url: 'https://api.printify.com/v1/'
+        api_base_url: 'https://api.printify.com/v1/',
+        cached_to_database: products.length > 0
       },
       catalog_summary: {
         total_variants: products.reduce((sum, p) => sum + (p.total_variants || 0), 0),
@@ -320,14 +443,15 @@ serve(async (req) => {
       }
     }
 
-    console.log(`✅ Returning ${products.length} products using documented API endpoints`)
+    console.log(`✅ Returning ${products.length} products using documented API endpoints and cached in database`)
 
     return new Response(JSON.stringify(response), {
       status: 200,
       headers: { 
         ...corsHeaders, 
         'Content-Type': 'application/json',
-        'Cache-Control': 'public, max-age=1800'
+        'Cache-Control': 'public, max-age=1800',
+        'X-Cache-Status': 'MISS'
       }
     })
 

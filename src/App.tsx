@@ -7,11 +7,11 @@ import { Suspense, lazy, useEffect } from 'react';
 import {
   LoadingFallback,
   CanvasLoadingFallback,
-  CatalogLoadingFallback,
+  // CatalogLoadingFallback,    // PHASE 1: Disabled
   AuthLoadingFallback,
   CheckoutLoadingFallback,
-  LibraryLoadingFallback,
-  DashboardLoadingFallback,
+  // LibraryLoadingFallback,    // PHASE 1: Disabled  
+  // DashboardLoadingFallback,  // PHASE 1: Disabled
   RouteErrorFallback
 } from '@/components/ui/RouteLoadingStates';
 
@@ -28,13 +28,13 @@ const Design = lazy(() =>
   })
 );
 
-// Catalog page - image-heavy, optimize for visual content
-const Catalog = lazy(() => 
-  import('./pages/Catalog').catch(err => {
-    console.error('Failed to load Catalog page:', err);
-    throw err;
-  })
-);
+// PHASE 1: Disabled - Catalog page
+// const Catalog = lazy(() => 
+//   import('./pages/Catalog').catch(err => {
+//     console.error('Failed to load Catalog page:', err);
+//     throw err;
+//   })
+// );
 
 // Canvas editor - separate from Design for specific canvas use cases
 const CanvasEditor = lazy(() => 
@@ -66,7 +66,7 @@ const OrderConfirmation = lazy(() =>
   })
 );
 
-// User content and management
+// MVP Library page - Essential for asset management
 const Library = lazy(() => 
   import('./pages/Library').catch(err => {
     console.error('Failed to load Library page:', err);
@@ -81,56 +81,57 @@ const Auth = lazy(() =>
   })
 );
 
-const UserProfile = lazy(() => 
-  import('./pages/UserProfile').catch(err => {
-    console.error('Failed to load UserProfile page:', err);
-    throw err;
-  })
-);
+// PHASE 1: Disabled - Profile pages
+// const UserProfile = lazy(() => 
+//   import('./pages/UserProfile').catch(err => {
+//     console.error('Failed to load UserProfile page:', err);
+//     throw err;
+//   })
+// );
 
-const EditProfile = lazy(() => 
-  import('./pages/EditProfile').catch(err => {
-    console.error('Failed to load EditProfile page:', err);
-    throw err;
-  })
-);
+// const EditProfile = lazy(() => 
+//   import('./pages/EditProfile').catch(err => {
+//     console.error('Failed to load EditProfile page:', err);
+//     throw err;
+//   })
+// );
 
-// Admin and creator dashboards
-const AdminDashboard = lazy(() => 
-  import('./pages/AdminDashboard').catch(err => {
-    console.error('Failed to load AdminDashboard page:', err);
-    throw err;
-  })
-);
+// PHASE 1: Disabled - Dashboard pages
+// const AdminDashboard = lazy(() => 
+//   import('./pages/AdminDashboard').catch(err => {
+//     console.error('Failed to load AdminDashboard page:', err);
+//     throw err;
+//   })
+// );
 
-const CreatorDashboard = lazy(() => 
-  import('./pages/CreatorDashboard').catch(err => {
-    console.error('Failed to load CreatorDashboard page:', err);
-    throw err;
-  })
-);
+// const CreatorDashboard = lazy(() => 
+//   import('./pages/CreatorDashboard').catch(err => {
+//     console.error('Failed to load CreatorDashboard page:', err);
+//     throw err;
+//   })
+// );
 
-// Additional pages
-const Place = lazy(() => 
-  import('./pages/Place').catch(err => {
-    console.error('Failed to load Place page:', err);
-    throw err;
-  })
-);
+// PHASE 1: Disabled - Additional pages
+// const Place = lazy(() => 
+//   import('./pages/Place').catch(err => {
+//     console.error('Failed to load Place page:', err);
+//     throw err;
+//   })
+// );
 
-const FamousDesigns = lazy(() => 
-  import('./pages/FamousDesigns').catch(err => {
-    console.error('Failed to load FamousDesigns page:', err);
-    throw err;
-  })
-);
+// const FamousDesigns = lazy(() => 
+//   import('./pages/FamousDesigns').catch(err => {
+//     console.error('Failed to load FamousDesigns page:', err);
+//     throw err;
+//   })
+// );
 
-const DesignFeedPage = lazy(() => 
-  import('./pages/DesignFeedPage').catch(err => {
-    console.error('Failed to load DesignFeedPage page:', err);
-    throw err;
-  })
-);
+// const DesignFeedPage = lazy(() => 
+//   import('./pages/DesignFeedPage').catch(err => {
+//     console.error('Failed to load DesignFeedPage page:', err);
+//     throw err;
+//   })
+// );
 
 const NotFound = lazy(() => 
   import('./pages/NotFound').catch(err => {
@@ -214,16 +215,17 @@ function App() {
                   </ErrorBoundary>
                 } />
 
-                <Route path="/place" element={
+                {/* PHASE 1: Disabled - Non-essential route */}
+                {/* <Route path="/place" element={
                   <ErrorBoundary fallback={<RouteErrorFallback route="Place Design" />}>
                     <Suspense fallback={<CanvasLoadingFallback />}>
                       <Place />
                     </Suspense>
                   </ErrorBoundary>
-                } />
+                } /> */}
 
-                {/* Catalog and discovery routes */}
-                <Route path="/catalog" element={
+                {/* PHASE 1: Disabled - Non-essential discovery routes */}
+                {/* <Route path="/catalog" element={
                   <ErrorBoundary fallback={<RouteErrorFallback route="Catalog" />}>
                     <Suspense fallback={<CatalogLoadingFallback />}>
                       <Catalog />
@@ -245,7 +247,7 @@ function App() {
                       <DesignFeedPage />
                     </Suspense>
                   </ErrorBoundary>
-                } />
+                } /> */}
 
                 {/* Checkout flow - critical for conversion */}
                 <Route path="/checkout" element={
@@ -281,7 +283,8 @@ function App() {
                   </ErrorBoundary>
                 } />
 
-                <Route path="/profile" element={
+                {/* PHASE 1: Disabled - Non-essential profile routes */}
+                {/* <Route path="/profile" element={
                   <ErrorBoundary fallback={<RouteErrorFallback route="User Profile" />}>
                     <Suspense fallback={<LoadingFallback />}>
                       <UserProfile />
@@ -295,19 +298,19 @@ function App() {
                       <EditProfile />
                     </Suspense>
                   </ErrorBoundary>
-                } />
+                } /> */}
 
-                {/* User content library */}
+                {/* MVP Library route - Essential for asset gallery */}
                 <Route path="/library" element={
                   <ErrorBoundary fallback={<RouteErrorFallback route="Library" />}>
-                    <Suspense fallback={<LibraryLoadingFallback />}>
+                    <Suspense fallback={<LoadingFallback />}>
                       <Library />
                     </Suspense>
                   </ErrorBoundary>
                 } />
 
-                {/* Admin and creator dashboards */}
-                <Route path="/admin" element={
+                {/* PHASE 1: Disabled - Admin and creator dashboards */}
+                {/* <Route path="/admin" element={
                   <ErrorBoundary fallback={<RouteErrorFallback route="Admin Dashboard" />}>
                     <Suspense fallback={<DashboardLoadingFallback />}>
                       <AdminDashboard />
@@ -321,7 +324,7 @@ function App() {
                       <CreatorDashboard />
                     </Suspense>
                   </ErrorBoundary>
-                } />
+                } /> */}
 
                 {/* 404 fallback */}
                 <Route path="*" element={

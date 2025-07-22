@@ -71,6 +71,7 @@ export interface UnifiedCanvasEditorProps {
   onExport?: (exportUrl: string) => void;
   designId?: string;
   productId?: string;
+  user?: import('@supabase/supabase-js').User | null;
 }
 
 // Backward compatibility aliases

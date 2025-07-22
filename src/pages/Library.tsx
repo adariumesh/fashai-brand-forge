@@ -1,39 +1,50 @@
-
+// MVP Library Page - Beautiful masonry grid with real database integration
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
-import { DesignGrid } from '@/components/library/DesignGrid';
-import { EmptyLibrary } from '@/components/library/EmptyLibrary';
-import { DraftManager } from '@/components/library/DraftManager';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Search, Filter, Heart, Download, Eye, Palette, Plus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 
-export interface Design {
+export interface Asset {
   id: string;
-  prompt: string;
-  asset_url: string;
-  placements: string[];
-  mockups: Array<{placement: string, url: string}>;
+  name: string;
+  url: string;
   created_at: string;
+  metadata: {
+    original_prompt?: string;
+    generated_by?: string;
+    created_from?: string;
+    transparent_background?: boolean;
+  };
+  tags: string[];
+  category: string;
 }
 
 const Library = () => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [designs, setDesigns] = useState<Design[]>([]);
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [selectedAssets, setSelectedAssets] = useState<string[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    const initAuth = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
       setUser(session?.user ?? null);
       setLoading(false);
       if (!session?.user) {
         navigate('/auth');
       }
-    });
+    };
 
-    // Listen for auth changes
+    initAuth();
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         setUser(session?.user ?? null);
@@ -48,130 +59,347 @@ const Library = () => {
 
   useEffect(() => {
     if (user) {
-      fetchDesigns();
+      fetchAssets();
     }
-  }, [user, fetchDesigns]);
+  }, [user]);
 
-  const fetchDesigns = async () => {
+  const fetchAssets = async () => {
     if (!user) return;
 
     try {
       const { data, error } = await supabase
-        .from('designs')
+        .from('assets')
         .select('*')
         .eq('user_id', user.id)
+        .eq('status', 'active')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
       // Remove duplicates and transform data
-      const uniqueDesigns = data.filter((design, index, self) => 
-        index === self.findIndex(d => d.asset_url === design.asset_url && d.prompt === design.prompt)
+      const uniqueAssets = data.filter((asset, index, self) => 
+        index === self.findIndex(a => a.url === asset.url && a.name === asset.name)
       );
       
-      const transformedDesigns: Design[] = uniqueDesigns.map(design => ({
-        id: design.id,
-        prompt: design.prompt,
-        asset_url: design.asset_url,
-        placements: design.placements || [],
-        mockups: Array.isArray(design.mockups) ? design.mockups as Array<{placement: string, url: string}> : [],
-        created_at: design.created_at
+      const transformedAssets: Asset[] = uniqueAssets.map(asset => ({
+        id: asset.id,
+        name: asset.name,
+        url: asset.url,
+        created_at: asset.created_at,
+        metadata: asset.metadata || {},
+        tags: asset.tags || [],
+        category: asset.category || 'ai_generated'
       }));
 
-      setDesigns(transformedDesigns);
+      setAssets(transformedAssets);
     } catch (error) {
-      console.error('Error fetching designs:', error);
+      console.error('Error fetching assets:', error);
+      toast.error('Failed to load design assets');
     }
+  };
+
+  // Filter assets based on search term
+  const filteredAssets = assets.filter(asset => 
+    asset.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    asset.metadata.original_prompt?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  // Toggle asset selection
+  const toggleAssetSelection = (assetId: string) => {
+    setSelectedAssets(prev => 
+      prev.includes(assetId) 
+        ? prev.filter(id => id !== assetId)
+        : [...prev, assetId]
+    );
+  };
+
+  // Navigate to canvas with selected assets
+  const handleUseInCanvas = () => {
+    if (selectedAssets.length === 0) {
+      toast.error('Please select at least one asset');
+      return;
+    }
+
+    const selectedAssetData = assets.filter(asset => selectedAssets.includes(asset.id));
+    console.log('🎨 Navigating to canvas with assets:', selectedAssetData);
+    
+    navigate('/canvas', {
+      state: {
+        selectedAssets: selectedAssetData.map(asset => ({
+          id: asset.id,
+          asset_url: asset.url,
+          prompt: asset.metadata.original_prompt || asset.name
+        }))
+      }
+    });
+  };
+
+  // Generate more assets
+  const handleGenerateMore = () => {
+    navigate('/design');
+  };
+
+  // Delete selected assets
+  const handleDeleteSelected = async () => {
+    if (selectedAssets.length === 0) {
+      toast.error('Please select assets to delete');
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('assets')
+        .update({ status: 'deleted' })
+        .in('id', selectedAssets);
+
+      if (error) throw error;
+
+      toast.success(`${selectedAssets.length} assets deleted`);
+      setSelectedAssets([]);
+      fetchAssets();
+    } catch (error) {
+      console.error('Delete error:', error);
+      toast.error('Failed to delete assets');
+    }
+  };
+
+  // Download individual asset
+  const handleDownloadAsset = (asset_url: string, name: string) => {
+    const link = document.createElement('a');
+    link.href = asset_url;
+    link.download = `promptheos-${name.replace(/[^a-zA-Z0-9]/g, '-').substring(0, 30)}.png`;
+    link.click();
+    toast.success('Asset downloaded!');
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen marble-gradient divine-pattern flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-t-4 border-b-4 border-yellow-500"></div>
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
+        <div className="w-16 h-16 border-4 border-promptheos-gold border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen marble-texture divine-pattern">
+    <div className="min-h-screen bg-white">
       <Header user={user} />
       
-      <div className="container mx-auto px-4 py-12">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <h1 className="text-4xl md:text-5xl font-bold text-promptheos-charcoal mb-4">
-              Your Design Marketplace 🛍️
-            </h1>
-            <p className="text-xl text-promptheos-muted-blue mb-6">
-              Buy again, share with friends, or earn money by selling your designs
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto">
-              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                <h3 className="font-semibold text-green-800 mb-2">🔄 Buy Again</h3>
-                <p className="text-green-700 text-sm">Reorder your favorite designs on new products</p>
-              </div>
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <h3 className="font-semibold text-blue-800 mb-2">📤 Share & Gift</h3>
-                <p className="text-blue-700 text-sm">Send designs to friends as personalized gifts</p>
-              </div>
-              <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
-                <h3 className="font-semibold text-purple-800 mb-2">💰 Sell Designs</h3>
-                <p className="text-purple-700 text-sm">List your designs in our marketplace for passive income</p>
-              </div>
+      {/* Header */}
+      <header className="bg-white sticky top-16 z-10 border-b border-gray-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-semibold text-gray-900">Design Asset Gallery</h1>
+              <p className="text-gray-500 text-sm mt-1">
+                Select assets to layer on product templates in the canvas editor
+              </p>
+            </div>
+            
+            <div className="flex items-center gap-3">
+              {selectedAssets.length > 0 && (
+                <div className="bg-promptheos-gold/20 text-promptheos-charcoal px-3 py-1.5 rounded-full text-sm font-medium">
+                  {selectedAssets.length} asset{selectedAssets.length !== 1 ? 's' : ''} selected
+                </div>
+              )}
+              
+              <Button
+                onClick={handleGenerateMore}
+                size="sm"
+                className="gold-gradient text-promptheos-charcoal font-semibold"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Generate More
+              </Button>
             </div>
           </div>
 
-          {designs.length > 0 ? (
-            <DesignGrid 
-              designs={designs}
-              onDesignSelect={(design) => {
-                // Enhanced buy again flow
-                navigate('/catalog', {
-                  state: {
-                    designId: design.id,
-                    assetUrl: design.asset_url,
-                    prompt: design.prompt,
-                    source: 'buy-again'
-                  }
-                });
-              }}
-              onShareDesign={(design) => {
-                // TODO: Implement sharing functionality
-                navigator.clipboard.writeText(
-                  `Check out this amazing design I created: ${design.prompt}`
-                );
-              }}
-              onSellDesign={(design) => {
-                // TODO: Implement marketplace listing
-                navigate('/creator', {
-                  state: {
-                    listDesign: design
-                  }
-                });
-              }}
-            />
-          ) : (
-            <EmptyLibrary onCreateFirst={() => navigate('/design')} />
-          )}
-          
-          <DraftManager 
-            onLoadDraft={(draft) => {
-              // Navigate to design page with draft data
-              navigate('/design', { 
-                state: { 
-                  loadDraft: true,
-                  draftId: draft.id,
-                  prompt: draft.prompt,
-                  assetUrl: draft.asset_url,
-                  designAnalysis: draft.ai_metadata?.prompt_analysis,
-                  enhancedPrompt: draft.ai_metadata?.enhanced_prompt
-                }
-              })
-            }}
-            onCreateNew={() => navigate('/design')}
-          />
+          {/* Search Bar */}
+          <div className="flex flex-col sm:flex-row gap-3 mt-4">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <input
+                type="text"
+                placeholder="Search your design assets..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-full focus:ring-2 focus:ring-promptheos-gold focus:border-transparent bg-gray-50 focus:bg-white transition-colors text-sm"
+              />
+            </div>
+          </div>
         </div>
-      </div>
+      </header>
+
+      {/* Selection Actions */}
+      {selectedAssets.length > 0 && (
+        <div className="bg-promptheos-gold/5 border-b border-promptheos-gold/20 sticky top-40 z-10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-promptheos-charcoal">
+                {selectedAssets.length} asset{selectedAssets.length !== 1 ? 's' : ''} selected
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  onClick={handleUseInCanvas}
+                  size="sm"
+                  className="gold-gradient text-promptheos-charcoal font-semibold"
+                >
+                  <Palette className="w-4 h-4 mr-2" />
+                  Use in Canvas
+                </Button>
+                <Button
+                  onClick={handleDeleteSelected}
+                  variant="outline"
+                  size="sm"
+                  className="border-red-300 text-red-600 hover:bg-red-50"
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete Selected
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Results Count */}
+        <div className="mb-4">
+          <p className="text-gray-500 text-sm">
+            {filteredAssets.length} asset{filteredAssets.length !== 1 ? 's' : ''} in your gallery
+          </p>
+        </div>
+
+        {/* Assets Grid */}
+        {filteredAssets.length === 0 ? (
+          <Card className="text-center py-16">
+            <div className="space-y-4">
+              {assets.length === 0 ? (
+                <>
+                  <div className="w-16 h-16 bg-promptheos-gold/20 rounded-full flex items-center justify-center mx-auto">
+                    <Plus className="w-8 h-8 text-promptheos-gold" />
+                  </div>
+                  <h3 className="text-xl font-semibold text-promptheos-charcoal">
+                    No Assets Yet
+                  </h3>
+                  <p className="text-promptheos-muted-blue max-w-md mx-auto">
+                    Generate your first design asset to start building your library. These assets can be layered on product templates in the canvas.
+                  </p>
+                  <Button
+                    onClick={handleGenerateMore}
+                    size="lg"
+                    className="gold-gradient text-promptheos-charcoal font-semibold"
+                  >
+                    <Plus className="w-5 h-5 mr-2" />
+                    Generate Your First Asset
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <div className="mx-auto h-16 w-16 text-gray-300">
+                    <Search className="h-full w-full" />
+                  </div>
+                  <h3 className="text-lg font-medium text-gray-700">No assets found</h3>
+                  <p className="text-gray-400 text-sm">Try adjusting your search terms.</p>
+                </>
+              )}
+            </div>
+          </Card>
+        ) : (
+          /* Beautiful Pinterest-style Masonry Grid */
+          <div className="columns-2 sm:columns-3 lg:columns-4 xl:columns-5 gap-4">
+            {filteredAssets.map((asset) => (
+              <div
+                key={asset.id}
+                className="break-inside-avoid mb-4"
+              >
+                <div 
+                  className={`bg-white rounded-2xl overflow-hidden cursor-pointer group transition-all duration-300 hover:shadow-lg hover:-translate-y-1 ${
+                    selectedAssets.includes(asset.id) ? 'ring-2 ring-promptheos-gold shadow-lg' : 'shadow-sm'
+                  }`}
+                  onClick={() => toggleAssetSelection(asset.id)}
+                >
+                  <div className="relative overflow-hidden">
+                    <div className="aspect-square bg-gray-100 overflow-hidden">
+                      <img 
+                        src={asset.url} 
+                        alt={asset.name}
+                        className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 bg-white"
+                      />
+                      
+                      {/* Selection Indicator */}
+                      {selectedAssets.includes(asset.id) && (
+                        <div className="absolute top-3 right-3 bg-promptheos-gold text-promptheos-charcoal rounded-full p-1.5">
+                          <Heart className="h-3 w-3 fill-current" />
+                        </div>
+                      )}
+                      
+                      {/* Hover Overlay */}
+                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-end">
+                        <div className="w-full p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                          <div className="flex items-center justify-between">
+                            <div className="flex gap-2">
+                              <button 
+                                className="bg-white bg-opacity-90 backdrop-blur-sm p-2 rounded-full hover:bg-opacity-100 transition-colors"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  window.open(asset.url, '_blank');
+                                }}
+                              >
+                                <Eye className="h-4 w-4 text-gray-700" />
+                              </button>
+                              <button 
+                                className="bg-white bg-opacity-90 backdrop-blur-sm p-2 rounded-full hover:bg-opacity-100 transition-colors"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDownloadAsset(asset.url, asset.name);
+                                }}
+                              >
+                                <Download className="h-4 w-4 text-gray-700" />
+                              </button>
+                            </div>
+                            <button className="bg-promptheos-gold text-promptheos-charcoal p-2 rounded-full hover:bg-promptheos-gold/80 transition-colors">
+                              <Heart className={`h-4 w-4 ${selectedAssets.includes(asset.id) ? 'fill-current' : ''}`} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="p-3">
+                    <div className="mb-2">
+                      <h3 className="font-medium text-gray-900 text-sm leading-tight line-clamp-2 group-hover:text-promptheos-gold transition-colors">
+                        {asset.name}
+                      </h3>
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-gray-500 mb-2">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-promptheos-gold/10 text-promptheos-charcoal">
+                        {asset.category}
+                      </span>
+                      <span className="text-gray-400">
+                        {new Date(asset.created_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Instructions */}
+        {filteredAssets.length > 0 && (
+          <Card className="mt-8 bg-blue-50 border-blue-200">
+            <div className="p-4 text-center">
+              <p className="text-sm text-blue-800">
+                💡 <strong>How to use:</strong> Select one or more assets, then click "Use in Canvas" to layer them on product templates. 
+                Click the eye icon to preview or download icon to save assets locally.
+              </p>
+            </div>
+          </Card>
+        )}
+      </main>
     </div>
   );
 };

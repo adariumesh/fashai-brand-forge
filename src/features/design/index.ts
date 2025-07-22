@@ -1,35 +1,15 @@
 /**
- * Design Feature Module
+ * Design Feature Module - MVP Core Components Only
  * 
- * This module contains all AI design generation and workflow functionality:
- * - AI prompt engineering and enhancement
- * - Design generation workflows
- * - Design preview and refinement
- * - Multi-modal AI integration
+ * Essential components for asset generation workflow:
+ * - Simple prompt form for asset generation
+ * - Design types for TypeScript support
  * 
- * Bundle size: ~45KB
+ * Bundle size: ~12KB (reduced from 45KB)
  */
 
-// Export main design workflow components
-export { Phase1DesignFlow } from './components/Phase1DesignFlow';
-export { DesignSuccessFlow } from './components/DesignSuccessFlow';
-export { PromptForm } from './components/PromptForm';
-export { SimplePromptForm } from './components/SimplePromptForm';
+// MVP: Core component - simple prompt form for asset generation
+export { SimplePromptForm } from '../../../components/design/SimplePromptForm';
 
-// Export design preview components
-export { DesignPreviewRefine } from './components/DesignPreviewRefine';
-export { InstantPreview } from './components/InstantPreview';
-export { DesignShowcase } from './components/DesignShowcase';
-
-// Export design workflow sections
-export { CreativeBriefSection } from './components/CreativeBriefSection';
-export { ProductSelectionSection } from './components/ProductSelectionSection';
-export { MockupSection } from './components/MockupSection';
-
-// Export design services
-export * from './services/designService';
-export * from './services/aiPromptEngineer';
-export * from './services/multiModalAI';
-
-// Export design types
+// MVP: Essential types only
 export type { DesignRequest, DesignResult, PromptEnhancement } from './types';

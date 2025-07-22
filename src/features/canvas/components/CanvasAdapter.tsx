@@ -1,18 +1,23 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { UnifiedCanvasEditorProps, DesignLayer, Product } from '../types';
 import { DesignCanvas } from './DesignCanvas';
-import { LayerControls } from './LayerControls';
+import { CanvasSidebar } from '@/components/canvas/CanvasSidebar';
 import { defaultProduct } from '../data/products';
+import { useNavigate } from 'react-router-dom';
 
-interface CanvasAdapterProps extends UnifiedCanvasEditorProps {}
+interface CanvasAdapterProps extends UnifiedCanvasEditorProps {
+  user?: User | null;
+}
 
 export const CanvasAdapter: React.FC<CanvasAdapterProps> = ({
   initialDesignUrl,
   onDesignChange,
   onExport,
   designId,
-  productId = 't-shirt-basic'
+  productId = 't-shirt-basic',
+  user = null
 }) => {
+  const navigate = useNavigate();
   // Canvas state
   const [selectedProduct] = useState<Product>(defaultProduct);
   const [selectedSide, setSelectedSide] = useState<'front' | 'back'>('front');
@@ -167,37 +172,54 @@ export const CanvasAdapter: React.FC<CanvasAdapterProps> = ({
     });
   };
 
+  const duplicateLayer = (layerId: string) => {
+    const layerToDuplicate = layers.find(layer => layer.id === layerId);
+    if (layerToDuplicate) {
+      const duplicatedLayer: DesignLayer = {
+        ...layerToDuplicate,
+        id: `${layerToDuplicate.type}-${Date.now()}`,
+        x: layerToDuplicate.x + 10,
+        y: layerToDuplicate.y + 10,
+        zIndex: layers.length
+      };
+      setLayers([...layers, duplicatedLayer]);
+      setSelectedLayerId(duplicatedLayer.id);
+    }
+  };
+
+  // Sidebar handlers
+  const handleGenerateNew = () => {
+    navigate('/design');
+  };
+
+  const handleProductChange = (newProductId: string) => {
+    // In real implementation, would load product data from Printify
+    console.log('🏷️ Product changed to:', newProductId);
+  };
+
+  const handleVariantChange = (variant: { size: string; color: string }) => {
+    setSelectedColor(variant.color);
+    console.log('👕 Variant changed:', variant);
+  };
+
+  // Transform layers for sidebar display
+  const sidebarLayers = layers.map(layer => ({
+    id: layer.id,
+    type: layer.type,
+    name: layer.type === 'text' ? (layer.text || 'Text Layer') : 'Image Layer',
+    visible: layer.visible
+  }));
+
   return (
     <div className="h-full flex flex-col bg-gray-100">
-      {/* Top Controls */}
-      <div className="bg-white border-b border-gray-200 p-4">
+      {/* Streamlined Top Bar */}
+      <div className="bg-white border-b border-gray-200 px-4 py-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">Design Editor</h2>
-          <div className="flex items-center gap-4">
-            {/* Color Selection */}
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-600">Color:</span>
-              <div className="flex gap-1">
-                {selectedProduct.colors.slice(0, 6).map((color) => (
-                  <button
-                    key={color.id}
-                    onClick={() => setSelectedColor(color.hex)}
-                    className={`w-6 h-6 rounded-full border-2 transition-all ${
-                      selectedColor === color.hex 
-                        ? 'border-gray-800 scale-110' 
-                        : 'border-gray-300 hover:border-gray-500'
-                    }`}
-                    style={{ backgroundColor: color.hex }}
-                    title={color.name}
-                  />
-                ))}
-              </div>
-            </div>
-            
-            {/* Export Button */}
+          <h2 className="text-lg font-semibold text-gray-900">Professional Canvas Editor</h2>
+          <div className="flex items-center gap-2">
             <button
               onClick={handleExport}
-              className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+              className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium"
             >
               Export Design
             </button>
@@ -205,31 +227,48 @@ export const CanvasAdapter: React.FC<CanvasAdapterProps> = ({
         </div>
       </div>
       
-      {/* Main Canvas Area */}
+      {/* Main Canvas Area with Sidebar */}
       <div className="flex-1 flex overflow-hidden">
-        <DesignCanvas
-          ref={canvasRef}
-          product={selectedProduct}
-          selectedSide={selectedSide}
-          selectedColor={selectedColor}
-          availableSides={selectedProduct.availableSides}
-          onSideChange={setSelectedSide}
-          zoom={zoom}
-          onZoomChange={setZoom}
-          layers={layers}
-          selectedLayerId={selectedLayerId}
-          onUpdateLayer={updateLayer}
-          onSelectLayer={setSelectedLayerId}
-        />
+        {/* Canvas */}
+        <div className="flex-1">
+          <DesignCanvas
+            ref={canvasRef}
+            product={selectedProduct}
+            selectedSide={selectedSide}
+            selectedColor={selectedColor}
+            availableSides={selectedProduct.availableSides}
+            onSideChange={setSelectedSide}
+            zoom={zoom}
+            onZoomChange={setZoom}
+            layers={layers}
+            selectedLayerId={selectedLayerId}
+            onUpdateLayer={updateLayer}
+            onSelectLayer={setSelectedLayerId}
+          />
+        </div>
         
-        <LayerControls
-          layers={layers}
+        {/* Professional Sidebar */}
+        <CanvasSidebar
+          user={user}
+          onAddAsset={addImageLayer}
+          onGenerateNew={handleGenerateNew}
+          onAddText={addTextLayer}
+          onProductChange={handleProductChange}
+          onVariantChange={handleVariantChange}
+          layers={sidebarLayers}
           selectedLayerId={selectedLayerId}
-          onAddTextLayer={addTextLayer}
-          onAddImageLayer={addImageLayer}
-          onDeleteLayer={deleteLayer}
-          onToggleLayerVisibility={toggleLayerVisibility}
-          onSelectLayer={setSelectedLayerId}
+          onLayerSelect={setSelectedLayerId}
+          onLayerToggle={toggleLayerVisibility}
+          onLayerDelete={deleteLayer}
+          onLayerDuplicate={duplicateLayer}
+          currentProduct={{
+            id: selectedProduct.id,
+            name: selectedProduct.name,
+            colors: selectedProduct.colors.map(c => ({ name: c.name, hex: c.hex })),
+            sizes: ['S', 'M', 'L', 'XL', '2XL']
+          }}
+          selectedColor={selectedColor}
+          selectedSize="M"
         />
       </div>
     </div>
