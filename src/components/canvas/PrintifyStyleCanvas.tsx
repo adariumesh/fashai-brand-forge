@@ -13,20 +13,22 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { PrintifyProduct, PrintifyVariant } from '@/types/printify';
+import { useCanvas } from '@/contexts/CanvasContext';
 
 interface PrintifyStyleCanvasProps {
-  design: {
-    imageUrl: string;
-    prompt: string;
-    enhancedPrompt?: string;
-  };
   selectedProduct?: PrintifyProduct;
-  onSave?: (designData: any) => void;
-  onExport?: (exportedUrl: string) => Promise<void>;
-  onBack?: () => void;
 }
 
-export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave, onExport, onBack }: PrintifyStyleCanvasProps) => {
+export const PrintifyStyleCanvas = ({ selectedProduct }: PrintifyStyleCanvasProps) => {
+  // CRITICAL FIX: Get all data from context instead of props
+  const { currentDesign, triggerDesignChange, triggerExport, triggerBack, isLoading, setIsLoading, setError } = useCanvas();
+  
+  // Provide fallback if no design is available
+  const design = currentDesign || {
+    imageUrl: '',
+    prompt: 'No design available',
+    enhancedPrompt: 'No design available'
+  };
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [designPosition, setDesignPosition] = useState({ x: 0, y: 0 });
   const [designSize, setDesignSize] = useState(200);
@@ -36,7 +38,6 @@ export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave, onExport,
   
   // Enhanced state management
   const [designScale, setDesignScale] = useState(1);
-  const [isLoading, setIsLoading] = useState(false);
 
   // Get product variants
   const productVariants = selectedProduct?.variants || [];
@@ -112,8 +113,9 @@ export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave, onExport,
       setIsLoading(true);
       const exportedUrl = canvas.toDataURL();
       
-      if (onExport) {
-        await onExport(exportedUrl);
+      if (triggerExport) {
+        triggerExport(exportedUrl);
+        toast.success('Design exported successfully!');
       } else {
         toast.success('Design exported successfully!');
       }
@@ -155,8 +157,8 @@ export const PrintifyStyleCanvas = ({ design, selectedProduct, onSave, onExport,
       };
 
       // Save via callback or direct save
-      if (onSave) {
-        onSave(designData);
+      if (triggerDesignChange) {
+        triggerDesignChange(JSON.stringify(designData));
       } else {
         // Direct save to Supabase
         const { error } = await supabase

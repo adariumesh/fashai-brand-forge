@@ -514,21 +514,23 @@ export class OpenAIService {
    * Record usage for a user
    */
   private async recordUsage(userId: string, cost: number, success: boolean = true): Promise<void> {
-    const today = new Date().toISOString().split('T')[0];
-
     try {
+      // CRITICAL FIX: Insert individual usage record, not aggregate
       const { error } = await supabase
         .from('ai_usage_stats')
-        .upsert({
+        .insert({
           user_id: userId,
-          date: today,
-          requests_count: 1,
-          cost_cents: cost,
+          action_type: 'image_generation',
+          service_used: 'dall_e_3',
+          cost_usd: cost / 100, // Convert cents to dollars for cost_usd field
           success: success,
-          last_request_at: new Date().toISOString()
-        }, {
-          onConflict: 'user_id,date',
-          ignoreDuplicates: false
+          response_time_ms: null, // Will be populated if needed
+          tokens_used: null, // DALL-E doesn't use tokens
+          prompt: null, // Could be added if needed
+          metadata: {
+            cost_cents: cost,
+            generation_type: 'image'
+          }
         });
 
       if (error) throw error;
@@ -545,56 +547,44 @@ export class OpenAIService {
     const today = new Date().toISOString().split('T')[0];
 
     try {
-      let { data, error } = await supabase
+      // CRITICAL FIX: Aggregate individual usage records for today
+      const { data: todayRecords, error: todayError } = await supabase
         .from('ai_usage_stats')
-        .select('*')
+        .select('cost_usd, success, created_at')
         .eq('user_id', userId)
-        .eq('date', today)
-        .single();
+        .gte('created_at', today + 'T00:00:00.000Z')
+        .lt('created_at', today + 'T23:59:59.999Z');
 
-      if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
-        throw error;
-      }
+      if (todayError) throw todayError;
 
-      if (!data) {
-        // Create new stats record
-        const newStats = {
-          user_id: userId,
-          date: today,
-          requests_count: 0,
-          cost_cents: 0,
-          total_requests: 0,
-          total_cost_cents: 0,
-          last_request_at: new Date().toISOString()
-        };
+      // Get all-time totals
+      const { data: allTimeRecords, error: allTimeError } = await supabase
+        .from('ai_usage_stats')
+        .select('cost_usd, success')
+        .eq('user_id', userId);
 
-        const { data: created, error: createError } = await supabase
-          .from('ai_usage_stats')
-          .insert(newStats)
-          .select()
-          .single();
+      if (allTimeError) throw allTimeError;
 
-        if (createError) throw createError;
-        
-        return {
-          userId: created.user_id,
-          requestsToday: created.requests_count,
-          costToday: created.cost_cents,
-          totalRequests: created.total_requests,
-          totalCost: created.total_cost_cents,
-          lastRequestAt: created.last_request_at,
-          dailyLimit: this.config.maxRequestsPerUser,
-          budgetLimit: this.config.maxDailyCost
-        };
-      }
+      // Calculate today's stats
+      const requestsToday = todayRecords?.length || 0;
+      const costToday = Math.round((todayRecords?.reduce((sum, record) => sum + (record.cost_usd || 0), 0) || 0) * 100); // Convert to cents
+
+      // Calculate all-time stats
+      const totalRequests = allTimeRecords?.length || 0;
+      const totalCost = Math.round((allTimeRecords?.reduce((sum, record) => sum + (record.cost_usd || 0), 0) || 0) * 100); // Convert to cents
+
+      // Get last request timestamp
+      const lastRequestAt = todayRecords && todayRecords.length > 0 
+        ? todayRecords[todayRecords.length - 1].created_at 
+        : new Date().toISOString();
 
       return {
-        userId: data.user_id,
-        requestsToday: data.requests_count,
-        costToday: data.cost_cents,
-        totalRequests: data.total_requests,
-        totalCost: data.total_cost_cents,
-        lastRequestAt: data.last_request_at,
+        userId,
+        requestsToday,
+        costToday,
+        totalRequests,
+        totalCost,
+        lastRequestAt,
         dailyLimit: this.config.maxRequestsPerUser,
         budgetLimit: this.config.maxDailyCost
       };
@@ -622,22 +612,19 @@ export class OpenAIService {
     const today = new Date().toISOString().split('T')[0];
 
     try {
-      let { data, error } = await supabase
+      // CRITICAL FIX: Aggregate individual records for today across all users
+      const { data, error } = await supabase
         .from('ai_usage_stats')
-        .select('requests_count, cost_cents')
-        .eq('date', today);
+        .select('cost_usd')
+        .gte('created_at', today + 'T00:00:00.000Z')
+        .lt('created_at', today + 'T23:59:59.999Z');
 
       if (error) throw error;
 
-      const total = data.reduce(
-        (acc, row) => ({
-          requests: acc.requests + (row.requests_count || 0),
-          cost: acc.cost + (row.cost_cents || 0)
-        }),
-        { requests: 0, cost: 0 }
-      );
+      const requests = data?.length || 0;
+      const cost = Math.round((data?.reduce((sum, record) => sum + (record.cost_usd || 0), 0) || 0) * 100); // Convert to cents
 
-      return total;
+      return { requests, cost };
     } catch (error) {
       logger.error('Failed to get daily usage stats', { error });
       return { requests: 0, cost: 0 };

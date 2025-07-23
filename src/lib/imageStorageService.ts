@@ -15,7 +15,7 @@ export class ImageStorageService {
   private readonly ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
   /**
-   * Download image from temporary URL and store permanently in Supabase Storage
+   * Store image permanently using server-side Edge Function (CORS-free)
    */
   async storeImagePermanently(
     temporaryUrl: string, 
@@ -23,59 +23,47 @@ export class ImageStorageService {
     prompt: string
   ): Promise<ImageStorageResult> {
     try {
-      console.log('📥 Starting permanent image storage:', {
+      console.log('📥 Starting server-side permanent image storage:', {
         temporaryUrl: temporaryUrl.substring(0, 50) + '...',
         userId,
         prompt: prompt.substring(0, 50) + '...'
       });
 
-      // Step 1: Download image from temporary URL
-      const imageData = await this.downloadImage(temporaryUrl);
-      if (!imageData.success) {
+      // CRITICAL FIX: Use server-side Edge Function to avoid CORS issues
+      const { data, error } = await supabase.functions.invoke('store-image', {
+        body: {
+          temporaryUrl,
+          userId,
+          prompt
+        }
+      });
+
+      if (error) {
+        console.error('❌ Edge Function error:', error);
         return {
           success: false,
-          errorMessage: `Failed to download image: ${imageData.error}`
+          errorMessage: `Server-side storage failed: ${error.message}`
         };
       }
 
-      // Step 2: Generate unique filename
-      const fileName = this.generateFileName(userId, prompt);
-      const storagePath = `${userId}/${fileName}`;
-
-      // Step 3: Upload to Supabase Storage
-      const uploadResult = await this.uploadToStorage(
-        imageData.blob!, 
-        storagePath, 
-        imageData.contentType!
-      );
-
-      if (!uploadResult.success) {
+      if (!data?.success) {
+        console.error('❌ Edge Function unsuccessful:', data);
         return {
           success: false,
-          errorMessage: `Failed to upload image: ${uploadResult.error}`
+          errorMessage: data?.error || 'Server-side storage failed'
         };
       }
 
-      // Step 4: Get permanent public URL
-      const permanentUrl = await this.getPublicUrl(storagePath);
-      if (!permanentUrl) {
-        return {
-          success: false,
-          errorMessage: 'Failed to generate permanent URL'
-        };
-      }
-
-      console.log('✅ Image stored permanently:', {
-        storagePath,
-        permanentUrl: permanentUrl.substring(0, 50) + '...',
-        fileSize: imageData.blob!.size,
-        contentType: imageData.contentType
+      console.log('✅ Image stored permanently via Edge Function:', {
+        storagePath: data.storagePath,
+        permanentUrl: data.permanentUrl?.substring(0, 50) + '...',
+        fileSize: data.metadata?.fileSize
       });
 
       return {
         success: true,
-        permanentUrl,
-        storagePath
+        permanentUrl: data.permanentUrl,
+        storagePath: data.storagePath
       };
 
     } catch (error) {
