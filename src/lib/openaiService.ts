@@ -305,7 +305,7 @@ export class OpenAIService {
 
       // Record usage only for real API calls, not mock responses
       if (!isMockResponse) {
-        await this.recordUsage(userId, cost);
+        await this.recordUsage(userId, cost, true); // Success = true for successful generations
       }
 
       // Get updated stats
@@ -513,7 +513,7 @@ export class OpenAIService {
   /**
    * Record usage for a user
    */
-  private async recordUsage(userId: string, cost: number): Promise<void> {
+  private async recordUsage(userId: string, cost: number, success: boolean = true): Promise<void> {
     const today = new Date().toISOString().split('T')[0];
 
     try {
@@ -524,6 +524,7 @@ export class OpenAIService {
           date: today,
           requests_count: 1,
           cost_cents: cost,
+          success: success,
           last_request_at: new Date().toISOString()
         }, {
           onConflict: 'user_id,date',

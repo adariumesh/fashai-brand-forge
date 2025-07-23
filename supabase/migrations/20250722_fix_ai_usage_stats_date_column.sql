@@ -57,6 +57,36 @@ BEGIN
         ALTER TABLE ai_usage_stats 
         ADD COLUMN last_request_at TIMESTAMPTZ DEFAULT NOW();
     END IF;
+
+    -- Check if total_requests column exists
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'ai_usage_stats' 
+        AND column_name = 'total_requests'
+    ) THEN
+        ALTER TABLE ai_usage_stats 
+        ADD COLUMN total_requests INTEGER DEFAULT 0;
+    END IF;
+
+    -- Check if total_cost_cents column exists
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'ai_usage_stats' 
+        AND column_name = 'total_cost_cents'
+    ) THEN
+        ALTER TABLE ai_usage_stats 
+        ADD COLUMN total_cost_cents INTEGER DEFAULT 0;
+    END IF;
+
+    -- Check if success column exists (for success rate tracking)
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'ai_usage_stats' 
+        AND column_name = 'success'
+    ) THEN
+        ALTER TABLE ai_usage_stats 
+        ADD COLUMN success BOOLEAN DEFAULT true;
+    END IF;
 END $$;
 
 -- Ensure we have the functions that work with the date column
@@ -73,10 +103,10 @@ RETURNS TABLE (
 BEGIN
   RETURN QUERY
   SELECT 
-    COUNT(*)::INTEGER as requests_today,
-    0::INTEGER as cost_today, -- Cost tracking to be implemented
-    COUNT(*)::INTEGER as total_requests,
-    0::INTEGER as total_cost
+    COALESCE(requests_count, 0)::INTEGER as requests_today,
+    COALESCE(cost_cents, 0)::INTEGER as cost_today,
+    COALESCE(total_requests, 0)::INTEGER as total_requests,
+    COALESCE(total_cost_cents, 0)::INTEGER as total_cost
   FROM ai_usage_stats
   WHERE user_id = p_user_id 
     AND date = p_date;
