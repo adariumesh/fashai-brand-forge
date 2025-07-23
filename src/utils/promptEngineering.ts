@@ -1,4 +1,4 @@
-import { AIRequest } from './aiServiceRouter';
+// PHASE 1: AI service router removed - using simplified request interface
 
 export interface PromptConfig {
   userPrompt: string;
@@ -368,9 +368,9 @@ CRITICAL: This is a print-on-demand t-shirt design that MUST be completely isola
   }
 
   /**
-   * Build AIRequest parameters from prompt analysis
+   * Build simplified AI request parameters for Phase 1
    */
-  static buildAIRequest(promptConfig: PromptConfig): Partial<AIRequest> {
+  static buildAIRequest(promptConfig: PromptConfig): Partial<Record<string, any>> {
     const analysis = AdvancedPromptEngine.analyzeComplexity(promptConfig);
     const quality = promptConfig.printQuality === 'premium' ? 9 : 
                    promptConfig.printQuality === 'standard' ? 8 : 7;

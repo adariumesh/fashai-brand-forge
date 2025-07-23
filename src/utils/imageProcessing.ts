@@ -1,5 +1,5 @@
-import { ImageKitService, AIImageProcessingOptions, ImageOptimizationOptions } from './imagekitService';
-import { ErrorRecovery, SupabaseErrorHandler } from './errorRecovery';
+// PHASE 1: Simplified image processing without external services
+import { ErrorRecovery } from './errorRecovery';
 import { logger } from '@/utils/logger';
 
 export interface ProcessedImageResult {
@@ -29,16 +29,11 @@ export interface ImageProcessingOptions {
 }
 
 export class OptimizedImageProcessor {
-  private imageKit: ImageKitService;
   private processingCache = new Map<string, ProcessedImageResult>();
   private readonly CACHE_TTL = 30 * 60 * 1000; // 30 minutes
 
-  constructor() {
-    this.imageKit = new ImageKitService();
-  }
-
   /**
-   * Main image processing function with intelligent optimization
+   * Main image processing function with simplified processing
    */
   async processImage(
     imageUrl: string,
@@ -55,7 +50,7 @@ export class OptimizedImageProcessor {
     }
 
     try {
-      return await this.processImageWithFallback(imageUrl, options, startTime);
+      return await this.processSimple(imageUrl, options, startTime);
     } catch (error) {
       console.error('❌ Image processing failed:', error);
       
@@ -78,167 +73,14 @@ export class OptimizedImageProcessor {
   }
 
   /**
-   * Process image with intelligent fallback strategy
-   */
-  private async processImageWithFallback(
-    imageUrl: string,
-    options: ImageProcessingOptions,
-    startTime: number
-  ): Promise<ProcessedImageResult> {
-    const optimizations: string[] = [];
-    
-    try {
-      // First, try advanced AI processing
-      if (this.shouldUseAIProcessing(options)) {
-        return await this.processWithAI(imageUrl, options, startTime, optimizations);
-      }
-      
-      // Fallback to basic optimization
-      return await this.processBasic(imageUrl, options, startTime, optimizations);
-      
-    } catch (error) {
-      console.warn('Advanced processing failed, using simple fallback');
-      
-      if (options.fallbackToSimple !== false) {
-        return await this.processSimple(imageUrl, options, startTime, optimizations);
-      }
-      
-      throw error;
-    }
-  }
-
-  /**
-   * Advanced AI-powered image processing
-   */
-  private async processWithAI(
-    imageUrl: string,
-    options: ImageProcessingOptions,
-    startTime: number,
-    optimizations: string[]
-  ): Promise<ProcessedImageResult> {
-    // Upload to ImageKit for processing
-    const uploadResult = await this.uploadToImageKit(imageUrl);
-    const imagePath = uploadResult.filePath;
-    
-    // Build AI processing options
-    const aiOptions: AIImageProcessingOptions = {
-      removeBackground: options.removeBackground,
-      autoEnhance: options.enhanceQuality,
-      smartCrop: !!options.targetDimensions,
-      autoContrast: options.enhanceQuality,
-      unsharpMask: options.enhanceQuality
-    };
-
-    // Apply AI processing
-    const aiResult = await this.imageKit.applyAIProcessing(imagePath, aiOptions);
-    optimizations.push('ai-enhanced');
-    
-    if (options.removeBackground) optimizations.push('background-removed');
-    if (options.enhanceQuality) optimizations.push('quality-enhanced');
-
-    // Generate additional optimized versions
-    const optimizedUrl = options.optimizeForWeb 
-      ? this.generateWebOptimized(imagePath, options)
-      : aiResult.optimizedUrl || aiResult.url;
-
-    const thumbnailUrl = options.generateThumbnail !== false
-      ? aiResult.thumbnailUrl || this.imageKit.generateThumbnail(imagePath)
-      : '';
-
-    const result: ProcessedImageResult = {
-      originalUrl: imageUrl,
-      processedUrl: aiResult.url,
-      thumbnailUrl,
-      optimizedUrl,
-      metadata: {
-        width: uploadResult.width,
-        height: uploadResult.height,
-        format: this.extractFormat(aiResult.url),
-        size: uploadResult.size,
-        processingTime: Date.now() - startTime,
-        optimizations
-      }
-    };
-
-    // Cache the result
-    this.cacheResult(this.generateCacheKey(imageUrl, options), result);
-    
-    return result;
-  }
-
-  /**
-   * Basic image optimization without AI
-   */
-  private async processBasic(
-    imageUrl: string,
-    options: ImageProcessingOptions,
-    startTime: number,
-    optimizations: string[]
-  ): Promise<ProcessedImageResult> {
-    const uploadResult = await this.uploadToImageKit(imageUrl);
-    const imagePath = uploadResult.filePath;
-    
-    // Build basic optimization options
-    const basicOptions: ImageOptimizationOptions = {
-      quality: options.quality || 85,
-      format: options.targetFormat || 'auto',
-      width: options.targetDimensions?.width,
-      height: options.targetDimensions?.height,
-      crop: options.targetDimensions ? 'maintain_ratio' : undefined
-    };
-
-    const processedUrl = this.imageKit.generateOptimizedUrl(imagePath, basicOptions);
-    optimizations.push('basic-optimized');
-
-    // Handle background removal with fallback
-    let finalProcessedUrl = processedUrl;
-    if (options.removeBackground) {
-      try {
-        finalProcessedUrl = await this.imageKit.removeBackground(imagePath);
-        optimizations.push('background-removed');
-      } catch (error) {
-        console.warn('Background removal failed, continuing without it');
-      }
-    }
-
-    const thumbnailUrl = options.generateThumbnail !== false
-      ? this.imageKit.generateThumbnail(imagePath)
-      : '';
-
-    const optimizedUrl = options.optimizeForWeb
-      ? this.generateWebOptimized(imagePath, options)
-      : finalProcessedUrl;
-
-    const result: ProcessedImageResult = {
-      originalUrl: imageUrl,
-      processedUrl: finalProcessedUrl,
-      thumbnailUrl,
-      optimizedUrl,
-      metadata: {
-        width: uploadResult.width,
-        height: uploadResult.height,
-        format: this.extractFormat(finalProcessedUrl),
-        size: uploadResult.size,
-        processingTime: Date.now() - startTime,
-        optimizations
-      }
-    };
-
-    this.cacheResult(this.generateCacheKey(imageUrl, options), result);
-    
-    return result;
-  }
-
-  /**
-   * Simple processing without external services
+   * Simple canvas-based processing for MVP
    */
   private async processSimple(
     imageUrl: string,
     options: ImageProcessingOptions,
-    startTime: number,
-    optimizations: string[]
+    startTime: number
   ): Promise<ProcessedImageResult> {
-    optimizations.push('simple-fallback');
+    const optimizations: string[] = ['canvas-processed'];
     
     // Create canvas-based simple processing
     const { processedUrl, metadata } = await this.processWithCanvas(imageUrl, options);
@@ -251,13 +93,14 @@ export class OptimizedImageProcessor {
       metadata: {
         width: typeof metadata.width === 'number' ? metadata.width : 512,
         height: typeof metadata.height === 'number' ? metadata.height : 512,
-        format: typeof metadata.format === 'string' ? metadata.format : 'unknown',
+        format: typeof metadata.format === 'string' ? metadata.format : 'png',
         size: typeof metadata.size === 'number' ? metadata.size : 0,
         processingTime: Date.now() - startTime,
         optimizations
       }
     };
 
+    this.cacheResult(cacheKey, result);
     return result;
   }
 
@@ -331,60 +174,6 @@ export class OptimizedImageProcessor {
   }
 
   /**
-   * Upload image to ImageKit with error handling
-   */
-  private async uploadToImageKit(imageUrl: string) {
-    return await ErrorRecovery.withRetry(
-      async () => {
-        // Convert URL to blob for upload
-        const response = await fetch(imageUrl);
-        if (!response.ok) {
-          throw new Error(`Failed to fetch image: ${response.statusText}`);
-        }
-        
-        const blob = await response.blob();
-        const fileName = `design_${Date.now()}.${this.getExtensionFromBlob(blob)}`;
-        
-        return await this.imageKit.uploadImage(blob as File, fileName, {
-          folder: '/ai-generated',
-          tags: ['ai-design', 'processed'],
-          useUniqueFileName: true
-        });
-      },
-      { maxAttempts: 2, baseDelay: 1000 },
-      {
-        onError: (error, attempt) => {
-          console.warn(`ImageKit upload failed (attempt ${attempt}):`, error.message);
-        }
-      }
-    );
-  }
-
-  /**
-   * Generate web-optimized version
-   */
-  private generateWebOptimized(imagePath: string, options: ImageProcessingOptions): string {
-    return this.imageKit.generateOptimizedUrl(imagePath, {
-      format: 'auto',
-      quality: 85,
-      width: options.targetDimensions?.width || 800,
-      height: options.targetDimensions?.height,
-      crop: 'maintain_ratio'
-    });
-  }
-
-  /**
-   * Determine if AI processing should be used
-   */
-  private shouldUseAIProcessing(options: ImageProcessingOptions): boolean {
-    return !!(
-      options.removeBackground ||
-      options.enhanceQuality ||
-      (options.targetDimensions && (options.targetDimensions.width > 1000 || options.targetDimensions.height > 1000))
-    );
-  }
-
-  /**
    * Generate cache key for processed images
    */
   private generateCacheKey(imageUrl: string, options: ImageProcessingOptions): string {
@@ -399,7 +188,6 @@ export class OptimizedImageProcessor {
   private getCachedResult(cacheKey: string): ProcessedImageResult | null {
     const cached = this.processingCache.get(cacheKey);
     if (cached) {
-      // Simple TTL check - in production you'd want more sophisticated cache invalidation
       return cached;
     }
     return null;
@@ -427,26 +215,6 @@ export class OptimizedImageProcessor {
   }
 
   /**
-   * Extract format from URL
-   */
-  private extractFormat(url: string): string {
-    const extension = url.split('.').pop()?.toLowerCase();
-    return extension || 'png';
-  }
-
-  /**
-   * Get file extension from blob
-   */
-  private getExtensionFromBlob(blob: Blob): string {
-    const mimeType = blob.type;
-    if (mimeType.includes('jpeg') || mimeType.includes('jpg')) return 'jpg';
-    if (mimeType.includes('png')) return 'png';
-    if (mimeType.includes('webp')) return 'webp';
-    if (mimeType.includes('gif')) return 'gif';
-    return 'png'; // Default fallback
-  }
-
-  /**
    * Clear processing cache
    */
   clearCache(): void {
@@ -470,11 +238,10 @@ export const imageProcessor = new OptimizedImageProcessor();
 // Utility functions for common use cases
 export const ImageProcessingUtils = {
   /**
-   * Quick background removal
+   * Quick background removal (simplified for MVP)
    */
   async removeBackground(imageUrl: string): Promise<string> {
     const result = await imageProcessor.processImage(imageUrl, {
-      removeBackground: true,
       optimizeForWeb: true,
       fallbackToSimple: true
     });

@@ -16,9 +16,7 @@ export { FamousDesignsGallery } from './components/FamousDesignsGallery';
 export { InspirationGallery } from './components/InspirationGallery';
 export { EducationalContent } from './components/EducationalContent';
 
-// Export catalog services
-export * from './services/templateService';
-export * from './services/famousDesignsService';
+// PHASE 1: Template and famous designs services removed for MVP focus
 
 // Export catalog types
 export type { Product, ProductTemplate, CatalogFilters } from './types';

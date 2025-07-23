@@ -22,8 +22,7 @@ export * from './utils/phase1Analytics';
 export * from './utils/performanceMonitor';
 export * from './utils/supabaseMonitor';
 
-// Export A/B testing
-export * from './utils/abTesting';
+// PHASE 1: A/B testing removed for MVP focus
 
 // Export validation utilities
 export * from './utils/phase1Validator';

@@ -3,8 +3,8 @@ import { LoadingSpinner } from '../ui/LoadingSpinner';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 
 // Lazy load the canvas components for bundle optimization
-const UnifiedCanvasEditor = React.lazy(() => 
-  import('@/features/canvas/components/UnifiedCanvasEditor')
+const PrintifyStyleCanvas = React.lazy(() => 
+  import('./PrintifyStyleCanvas')
 );
 
 interface LazyCanvasLoaderProps {
@@ -51,7 +51,14 @@ export const LazyCanvasLoader: React.FC<LazyCanvasLoaderProps> = (props) => {
         }
       >
         <Suspense fallback={<CanvasLoadingSkeleton />}>
-          <UnifiedCanvasEditor {...props} />
+          <PrintifyStyleCanvas 
+            design={{
+              imageUrl: props.initialDesignUrl || '',
+              prompt: 'User design'
+            }}
+            onDesignChange={props.onDesignChange}
+            onExport={props.onExport}
+          />
         </Suspense>
       </ErrorBoundary>
     </div>

@@ -3,8 +3,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MockupGenerator } from '@/components/mockup/MockupGenerator';
 import { QuickShare } from '@/components/social/QuickShare';
 import { ShareButton } from '@/components/social/ShareButton';
-import { MultiModalResponse } from '@/lib/multiModalAI';
 import { logger } from '@/utils/logger';
+
+// Simplified design result interface for Phase 1
+interface DesignResult {
+  asset_url?: string;
+  design_id?: string;
+  prompt?: string;
+}
 
 interface Product {
   id: string;
@@ -23,7 +29,7 @@ interface Product {
 }
 
 interface MockupSectionProps {
-  designResult: MultiModalResponse;
+  designResult: DesignResult;
   selectedProduct: Product;
   mockupUrl: string;
   onMockupGenerated: (url: string) => void;

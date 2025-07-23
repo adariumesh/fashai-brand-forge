@@ -114,9 +114,18 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
       return;
     }
 
+    // Prevent double submissions in React StrictMode
+    if (isGenerating) {
+      console.log('🚫 Generation already in progress, ignoring duplicate call');
+      return;
+    }
+
+    const requestId = `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    
     console.log('🎨 Starting streamlined DALL-E generation:', { 
       originalPrompt: prompt.trim(),
       selectedStyle,
+      requestId,
       timestamp: new Date().toISOString(),
       userId: user?.id || 'anonymous'
     });

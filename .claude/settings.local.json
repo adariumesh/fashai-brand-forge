@@ -87,7 +87,8 @@
       "Bash(/bin/bash -c \"pwd\")",
       "Bash(./node_modules/.bin/vitest run --coverage)",
       "Bash(chmod:*)",
-      "Bash(vite build)"
+      "Bash(vite build)",
+      "Bash(git rm:*)"
     ],
     "deny": []
   }

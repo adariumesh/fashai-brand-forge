@@ -155,14 +155,6 @@ const useRoutePreloading = () => {
   useEffect(() => {
     // Preload critical routes after initial page load
     const preloadRoutes = () => {
-      // Preload design page on catalog hover
-      const catalogLinks = document.querySelectorAll('[href="/catalog"]');
-      catalogLinks.forEach(link => {
-        link.addEventListener('mouseenter', () => {
-          import('./pages/Catalog');
-        }, { once: true });
-      });
-
       // Preload checkout on any product interaction
       const productButtons = document.querySelectorAll('[data-product-action]');
       productButtons.forEach(button => {

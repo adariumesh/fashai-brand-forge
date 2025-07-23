@@ -9,6 +9,26 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
+// Utility function to sanitize prompt and remove control characters
+function sanitizePrompt(prompt: string): string {
+  if (!prompt || typeof prompt !== 'string') return '';
+  
+  // Remove control characters (0x00-0x1f and 0x7f-0x9f) except allowed whitespace
+  const sanitized = prompt
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, '') // Remove control chars, keep \n, \t, \r
+    .replace(/\s+/g, ' ') // Normalize whitespace
+    .trim();
+    
+  console.log('🧹 Prompt sanitization:', {
+    original_length: prompt.length,
+    sanitized_length: sanitized.length,
+    had_control_chars: prompt !== sanitized,
+    preview: sanitized.substring(0, 100) + (sanitized.length > 100 ? '...' : '')
+  });
+  
+  return sanitized;
+}
+
 serve(async (req) => {
   // Handle CORS
   if (req.method === 'OPTIONS') {
@@ -18,12 +38,53 @@ serve(async (req) => {
   const startTime = Date.now()
 
   try {
-    // Parse request and extract prompt
-    const requestBody = await req.json()
-    const { prompt, timestamp, requestId, debug = false } = requestBody
+    // Enhanced JSON parsing with detailed error handling
+    let requestBody;
+    
+    try {
+      // Get raw body text for debugging
+      const rawBody = await req.text();
+      console.log('📥 Raw request body received:', {
+        length: rawBody.length,
+        preview: rawBody.substring(0, 200) + (rawBody.length > 200 ? '...' : ''),
+        hasControlChars: /[\x00-\x1f\x7f-\x9f]/.test(rawBody),
+        encoding: 'UTF-8'
+      });
+      
+      // Parse JSON with better error context
+      requestBody = JSON.parse(rawBody);
+      console.log('✅ JSON parsed successfully');
+      
+    } catch (jsonError) {
+      console.error('❌ JSON parsing failed:', {
+        error: jsonError.message,
+        errorType: jsonError.constructor.name,
+        position: jsonError.message.match(/position (\d+)/)?.[1] || 'unknown'
+      });
+      
+      // Return detailed JSON error
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: 'Invalid JSON in request body',
+          details: jsonError.message,
+          timestamp: new Date().toISOString(),
+          help: 'Check for control characters, smart quotes, or invalid JSON syntax'
+        }),
+        { 
+          status: 400, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+    
+    const { prompt: rawPrompt, timestamp, requestId, debug = false } = requestBody
+    
+    // Sanitize the prompt to remove any control characters
+    const prompt = sanitizePrompt(rawPrompt);
     
     console.log('📥 Enhanced request received:', { 
-      prompt, 
+      prompt: prompt.substring(0, 100) + (prompt.length > 100 ? '...' : ''), 
       timestamp, 
       requestId, 
       debug,
@@ -78,16 +139,14 @@ serve(async (req) => {
       )
     }
 
-    // Phase 1: Enhanced prompt with better design requirements
-    const phase1Prompt = `Create a professional t-shirt design: ${prompt}. 
-Requirements: isolated on transparent background, no background elements, clean cutout style, 
-high-contrast design suitable for print-on-demand, professional quality, vector-style clarity,
-commercial-ready artwork, centered composition.`
+    // Use the user's enhanced prompt directly (already contains proper design element instructions)
+    // The frontend has already added negative prompts to prevent mockups and ensure pure design elements
+    const cleanPrompt = prompt.trim();
     
-    console.log('📝 Enhanced Prompt for AI:', {
-      originalLength: prompt.length,
-      enhancedLength: phase1Prompt.length,
-      enhancement: 'Added professional t-shirt design requirements'
+    console.log('📝 Using Clean User Prompt (Frontend Enhanced):', {
+      promptLength: cleanPrompt.length,
+      containsNegativePrompts: cleanPrompt.includes('no t-shirt') || cleanPrompt.includes('design element only'),
+      enhancement: 'No additional contamination - using user prompt directly'
     });
 
     console.log('🚀 Calling OpenAI DALL-E 3 API...');
@@ -101,12 +160,12 @@ commercial-ready artwork, centered composition.`
       },
       body: JSON.stringify({
         model: 'dall-e-3',
-        prompt: phase1Prompt,
+        prompt: cleanPrompt,
         n: 1,
         size: '1024x1024',
         quality: 'hd',
         response_format: 'url',
-        style: 'vivid' // Enhanced for better t-shirt designs
+        style: 'vivid' // Vivid style for better design clarity
       })
     })
 
@@ -188,7 +247,7 @@ commercial-ready artwork, centered composition.`
       JSON.stringify({
         success: true,
         asset_url: imageUrl,
-        enhanced_prompt: revisedPrompt || phase1Prompt,
+        enhanced_prompt: revisedPrompt || cleanPrompt,
         cost: 0.08, // DALL-E 3 HD cost in dollars
         generationTime,
         isMockResponse: false,
@@ -203,7 +262,7 @@ commercial-ready artwork, centered composition.`
         },
         debugInfo: debug ? {
           originalPrompt: prompt,
-          enhancedPrompt: phase1Prompt,
+          enhancedPrompt: cleanPrompt,
           apiKeyConfigured: true,
           processingSteps: [
             'Request received',

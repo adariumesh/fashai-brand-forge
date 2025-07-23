@@ -2,9 +2,7 @@ import { useState, useEffect } from 'react'
 import { User } from '@supabase/supabase-js'
 import { supabase } from '@/integrations/supabase/client'
 import { Header } from '@/components/layout/Header'
-import { WorkflowTester } from '@/components/testing/WorkflowTester'
-import { BackgroundRemovalDiagnostic } from '@/components/testing/BackgroundRemovalDiagnostic'
-import { PrintifyAPIDiagnostic } from '@/components/testing/PrintifyAPIDiagnostic'
+// PHASE 1: Testing components removed - replaced with simple placeholders
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -283,17 +281,56 @@ const DevTesting = () => {
 
             {/* Workflow Tests Tab */}
             <TabsContent value="workflow" className="space-y-6">
-              <WorkflowTester />
+              <Card className="bg-white/80 backdrop-blur-sm border border-slate-200">
+                <CardHeader>
+                  <CardTitle>Workflow Testing</CardTitle>
+                  <CardDescription>Testing components removed in Phase 1 cleanup</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Alert>
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription>
+                      Advanced testing components have been removed to focus on MVP. Basic workflow testing available through manual flow testing.
+                    </AlertDescription>
+                  </Alert>
+                </CardContent>
+              </Card>
             </TabsContent>
 
             {/* Background Removal Diagnostic Tab */}
             <TabsContent value="background-removal" className="space-y-6">
-              <BackgroundRemovalDiagnostic />
+              <Card className="bg-white/80 backdrop-blur-sm border border-slate-200">
+                <CardHeader>
+                  <CardTitle>Background Removal</CardTitle>
+                  <CardDescription>Testing available through Design page</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Alert>
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription>
+                      Background removal testing available through the main Design workflow. Use the Design page to test AI image generation and processing.
+                    </AlertDescription>
+                  </Alert>
+                </CardContent>
+              </Card>
             </TabsContent>
 
             {/* Printify API Diagnostic Tab */}
             <TabsContent value="printify-api" className="space-y-6">
-              <PrintifyAPIDiagnostic />
+              <Card className="bg-white/80 backdrop-blur-sm border border-slate-200">
+                <CardHeader>
+                  <CardTitle>Printify API</CardTitle>
+                  <CardDescription>API testing available through checkout flow</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Alert>
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription>
+                      Printify API testing available through the complete checkout workflow. Test product creation and ordering through the main user flow.
+                    </AlertDescription>
+                  </Alert>
+                </CardContent>
+              </Card>
             </TabsContent>
 
             {/* Services Tab */}

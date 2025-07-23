@@ -1,15 +1,21 @@
 import { Suspense, lazy } from 'react';
 import { Button } from '@/components/ui/button';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
-import { MultiModalResponse } from '@/lib/multiModalAI';
+// PHASE 1: MultiModal AI removed for MVP focus - using simplified design result interface
 
-// Use the unified canvas editor with proper lazy loading
-const UnifiedCanvasEditor = lazy(() => 
-  import('@/features/canvas/components/UnifiedCanvasEditor')
+// Use the Printify style canvas editor with proper lazy loading
+const PrintifyStyleCanvas = lazy(() => 
+  import('@/components/canvas/PrintifyStyleCanvas')
 );
 
+// Simplified design result interface for Phase 1
+interface DesignResult {
+  asset_url?: string;
+  design_id?: string;
+}
+
 interface CanvasEditorSectionProps {
-  designResult?: MultiModalResponse | null;
+  designResult?: DesignResult | null;
   onDesignChange: (designData: string) => void;
   onExport: (exportUrl: string) => void;
   onBack: () => void;
@@ -50,12 +56,13 @@ export const CanvasEditorSection = ({
             </div>
           }
         >
-          <UnifiedCanvasEditor
-            initialDesignUrl={designResult?.asset_url}
+          <PrintifyStyleCanvas
+            design={{
+              imageUrl: designResult?.asset_url || '',
+              prompt: 'User design'
+            }}
             onDesignChange={onDesignChange}
             onExport={onExport}
-            designId={designResult?.design_id}
-            productId="1"
           />
         </Suspense>
       </ErrorBoundary>
