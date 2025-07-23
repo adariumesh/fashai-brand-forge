@@ -7,6 +7,7 @@ import { Header } from '@/components/layout/Header';
 import { LazyCanvasLoader } from '@/components/canvas/LazyCanvasLoader';
 import { CanvasProvider } from '@/contexts/CanvasContext';
 import { CanvasEventHandler } from '@/components/canvas/CanvasEventHandler';
+import { AutoLoadAssets } from '@/components/canvas/AutoLoadAssets';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Card } from '@/components/ui/card';
@@ -97,6 +98,7 @@ const CanvasEditor = () => {
           onExport={handleExport}
           onBack={handleBack}
         />
+        <AutoLoadAssets selectedAssets={selectedAssets} />
         <LazyCanvasLoader />
       </CanvasProvider>
     </div>

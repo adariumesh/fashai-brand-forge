@@ -6,7 +6,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Search, Filter, Heart, Download, Eye, Palette, Plus, Trash2 } from 'lucide-react';
+import { Search, Filter, Heart, Download, Eye, Palette, Plus, Trash2, RefreshCw } from 'lucide-react';
+import { cleanupBrokenAssets, getCleanupSummary } from '@/utils/migrateBrokenAssets';
 import { toast } from 'sonner';
 
 export interface Asset {
@@ -31,6 +32,7 @@ const Library = () => {
   const [selectedAssets, setSelectedAssets] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isCleaningUp, setIsCleaningUp] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -104,8 +106,17 @@ const Library = () => {
     asset.metadata.original_prompt?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Toggle asset selection
+  // Toggle asset selection (prevent selecting broken assets)
   const toggleAssetSelection = (assetId: string) => {
+    // Check if this asset has failed to load
+    const assetElement = document.querySelector(`[data-asset-id="${assetId}"]`);
+    const hasError = assetElement?.querySelector('.error-placeholder');
+    
+    if (hasError) {
+      toast.error('Cannot select expired asset. Please generate a new one.');
+      return;
+    }
+    
     setSelectedAssets(prev => 
       prev.includes(assetId) 
         ? prev.filter(id => id !== assetId)
@@ -172,6 +183,32 @@ const Library = () => {
     toast.success('Asset downloaded!');
   };
 
+  // Clean up broken/expired assets
+  const handleCleanupBrokenAssets = async () => {
+    if (!user) {
+      toast.error('Please login first');
+      return;
+    }
+
+    setIsCleaningUp(true);
+    try {
+      const report = await cleanupBrokenAssets(user.id);
+      const summary = getCleanupSummary(report);
+      
+      toast.success(summary);
+      
+      // Refresh the library to hide expired assets
+      if (report.brokenAssets > 0) {
+        await fetchAssets();
+      }
+    } catch (error) {
+      console.error('Cleanup failed:', error);
+      toast.error('Failed to cleanup broken assets');
+    } finally {
+      setIsCleaningUp(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
@@ -202,14 +239,31 @@ const Library = () => {
                 </div>
               )}
               
-              <Button
-                onClick={handleGenerateMore}
-                size="sm"
-                className="gold-gradient text-promptheos-charcoal font-semibold"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Generate More
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  onClick={handleCleanupBrokenAssets}
+                  variant="outline"
+                  size="sm"
+                  disabled={isCleaningUp}
+                  className="border-orange-300 text-orange-600 hover:bg-orange-50"
+                >
+                  {isCleaningUp ? (
+                    <div className="w-4 h-4 border-2 border-orange-600 border-t-transparent rounded-full animate-spin mr-2" />
+                  ) : (
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                  )}
+                  {isCleaningUp ? 'Cleaning...' : 'Fix Broken'}
+                </Button>
+                
+                <Button
+                  onClick={handleGenerateMore}
+                  size="sm"
+                  className="gold-gradient text-promptheos-charcoal font-semibold"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Generate More
+                </Button>
+              </div>
             </div>
           </div>
 
@@ -317,14 +371,46 @@ const Library = () => {
                   className={`bg-white rounded-2xl overflow-hidden cursor-pointer group transition-all duration-300 hover:shadow-lg hover:-translate-y-1 ${
                     selectedAssets.includes(asset.id) ? 'ring-2 ring-promptheos-gold shadow-lg' : 'shadow-sm'
                   }`}
+                  data-asset-id={asset.id}
                   onClick={() => toggleAssetSelection(asset.id)}
                 >
                   <div className="relative overflow-hidden">
-                    <div className="aspect-square bg-gray-100 overflow-hidden">
+                    <div className="aspect-square bg-gray-100 overflow-hidden relative">
                       <img 
                         src={asset.url} 
                         alt={asset.name}
                         className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 bg-white"
+                        onLoad={(e) => {
+                          // Image loaded successfully - hide any error indicators
+                          const container = e.currentTarget.parentElement;
+                          const errorBadge = container?.querySelector('.error-badge');
+                          if (errorBadge) errorBadge.remove();
+                        }}
+                        onError={(e) => {
+                          console.warn('❌ Image failed to load:', asset.url);
+                          const target = e.target as HTMLImageElement;
+                          const container = target.parentElement;
+                          
+                          // Replace with error placeholder
+                          target.style.display = 'none';
+                          
+                          if (container && !container.querySelector('.error-placeholder')) {
+                            const placeholder = document.createElement('div');
+                            placeholder.className = 'error-placeholder absolute inset-0 flex flex-col items-center justify-center text-gray-400 p-4';
+                            placeholder.innerHTML = `
+                              <div class="text-3xl mb-2">🖼️</div>
+                              <div class="text-xs text-center font-medium">Image Unavailable</div>
+                              <div class="text-xs text-center text-gray-400 mt-1">URL may have expired</div>
+                            `;
+                            container.appendChild(placeholder);
+                            
+                            // Add error badge
+                            const badge = document.createElement('div');
+                            badge.className = 'error-badge absolute top-2 left-2 bg-red-500 text-white text-xs px-2 py-1 rounded-full';
+                            badge.textContent = 'Expired';
+                            container.appendChild(badge);
+                          }
+                        }}
                       />
                       
                       {/* Selection Indicator */}

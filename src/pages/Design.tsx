@@ -4,6 +4,7 @@ import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
 import { SimplePromptForm } from '@/components/design/SimplePromptForm';
+import { imageStorageService } from '@/lib/imageStorageService';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { SafeImage } from '@/components/ui/SafeImage';
@@ -60,6 +61,21 @@ const Design = () => {
 
     setIsSaving(true);
     try {
+      // Step 1: Convert temporary OpenAI URL to permanent Supabase URL
+      console.log('📥 Converting temporary URL to permanent storage...');
+      const storageResult = await imageStorageService.storeImagePermanently(
+        generatedAsset.imageUrl,
+        user.id,
+        generatedAsset.prompt
+      );
+
+      if (!storageResult.success || !storageResult.permanentUrl) {
+        throw new Error(storageResult.errorMessage || 'Failed to store image permanently');
+      }
+
+      console.log('✅ Image stored permanently:', storageResult.permanentUrl);
+
+      // Step 2: Save asset with permanent URL to database
       const { error } = await supabase
         .from('assets')
         .insert({
@@ -67,23 +83,25 @@ const Design = () => {
           name: generatedAsset.prompt.substring(0, 50) + (generatedAsset.prompt.length > 50 ? '...' : ''),
           type: 'image',
           category: 'ai_generated',
-          url: generatedAsset.imageUrl,
+          url: storageResult.permanentUrl, // Use permanent URL instead of temporary
           tags: ['ai', 'generated', 'design'],
           metadata: {
             original_prompt: generatedAsset.prompt,
             generated_by: 'dall_e_3',
             created_from: 'design_page',
-            transparent_background: false // Note: DALL-E doesn't guarantee transparency
+            transparent_background: false, // Note: DALL-E doesn't guarantee transparency
+            storage_path: storageResult.storagePath,
+            original_temp_url: generatedAsset.imageUrl // Keep for debugging
           }
         });
 
       if (error) throw error;
       
-      toast.success('Design asset saved to gallery!');
-      console.log('💾 Pure design asset saved to assets table');
+      toast.success('Design asset saved to gallery with permanent URL!');
+      console.log('💾 Asset saved with permanent URL:', storageResult.permanentUrl);
     } catch (error) {
       console.error('Save error:', error);
-      toast.error('Failed to save asset');
+      toast.error(`Failed to save asset: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setIsSaving(false);
     }

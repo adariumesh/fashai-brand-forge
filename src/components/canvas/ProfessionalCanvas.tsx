@@ -7,6 +7,7 @@ import {
   Undo2,
   Redo2,
   Eye,
+  EyeOff,
   Edit3,
   Save,
   Upload,
@@ -20,10 +21,13 @@ import {
   X,
   Info,
   Layers,
-  Download
+  Download,
+  Copy,
+  Trash2
 } from 'lucide-react';
 import { CanvasSidebar } from './CanvasSidebar';
-import { useCanvas } from '@/contexts/CanvasContext';
+import { useCanvas, CanvasLayer } from '@/contexts/CanvasContext';
+import { LibraryThumbnailOverlay } from './LibraryThumbnailOverlay';
 import { toast } from 'sonner';
 
 interface ProfessionalCanvasProps {
@@ -31,15 +35,39 @@ interface ProfessionalCanvasProps {
 }
 
 export const ProfessionalCanvas = ({ selectedProduct }: ProfessionalCanvasProps) => {
-  const { currentDesign, triggerBack, isLoading } = useCanvas();
+  const { 
+    currentDesign, 
+    triggerBack, 
+    isLoading, 
+    canvasState, 
+    addTextLayer, 
+    addImageLayer,
+    selectLayer,
+    toggleLayerVisibility,
+    duplicateLayer,
+    removeLayer,
+    setZoom,
+    setPan,
+    setCurrentProduct,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    user
+  } = useCanvas();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
   // UI State
   const [isPreviewMode, setIsPreviewMode] = useState(false);
-  const [zoomLevel, setZoomLevel] = useState(14);
-  const [currentSide, setCurrentSide] = useState<'front' | 'back'>('front');
+  const [zoomLevel, setZoomLevel] = useState(Math.round(canvasState.zoom * 100));
   const [showProductInfo, setShowProductInfo] = useState(false);
   const [showVariantsPanel, setShowVariantsPanel] = useState(false);
+  const [editingTextId, setEditingTextId] = useState<string | null>(null);
+  const [editingText, setEditingText] = useState('');
+  const [showLibraryOverlay, setShowLibraryOverlay] = useState(false);
+  
+  // Get current side from canvas state
+  const currentSide = canvasState.currentProduct.side;
 
   // Mock product data similar to reference image
   const mockProduct = {
@@ -56,24 +84,62 @@ export const ProfessionalCanvas = ({ selectedProduct }: ProfessionalCanvasProps)
 
   // Left sidebar tools
   const leftTools = [
-    { icon: Upload, label: 'Upload', coming: true },
-    { icon: Type, label: 'Add text', coming: true },
+    { icon: Upload, label: 'Upload', working: true },
+    { icon: Type, label: 'Add text', working: true },
     { icon: Image, label: 'Graphics', coming: true },
-    { icon: BookOpen, label: 'My library', coming: true },
+    { icon: BookOpen, label: 'My library', working: true },
     { icon: Layout, label: 'My templates', coming: true },
     { icon: Palette, label: 'Elements', coming: true }
   ];
 
   const handleToolClick = (toolName: string) => {
-    toast.info(`${toolName} coming in next update`);
+    switch (toolName) {
+      case 'Add text':
+        // Add text at center of print area
+        const printCenterX = canvasState.currentProduct.printAreaBounds.x + canvasState.currentProduct.printAreaBounds.width / 2;
+        const printCenterY = canvasState.currentProduct.printAreaBounds.y + canvasState.currentProduct.printAreaBounds.height / 2;
+        addTextLayer('Your Text Here', printCenterX - 50, printCenterY - 15);
+        toast.success('Text added to canvas');
+        break;
+      case 'Upload':
+        // Trigger file upload
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = (e) => {
+          const file = (e.target as HTMLInputElement).files?.[0];
+          if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              const imageUrl = e.target?.result as string;
+              addImageLayer(imageUrl, printCenterX - 40, printCenterY - 40, `Uploaded: ${file.name}`);
+              toast.success('Image uploaded to canvas');
+            };
+            reader.readAsDataURL(file);
+          }
+        };
+        input.click();
+        break;
+      case 'My library':
+        // Show library overlay instead of redirecting
+        setShowLibraryOverlay(true);
+        break;
+      default:
+        toast.info(`${toolName} coming in next update`);
+        break;
+    }
   };
 
   const handleZoomIn = () => {
-    setZoomLevel(prev => Math.min(prev + 5, 100));
+    const newZoom = Math.min(canvasState.zoom + 0.1, 3);
+    setZoom(newZoom);
+    setZoomLevel(Math.round(newZoom * 100));
   };
 
   const handleZoomOut = () => {
-    setZoomLevel(prev => Math.max(prev - 5, 10));
+    const newZoom = Math.max(canvasState.zoom - 0.1, 0.1);
+    setZoom(newZoom);
+    setZoomLevel(Math.round(newZoom * 100));
   };
 
   const handleSaveToGallery = () => {
@@ -82,6 +148,29 @@ export const ProfessionalCanvas = ({ selectedProduct }: ProfessionalCanvasProps)
 
   const handleGenerateMockup = () => {
     toast.info('Generating mockup...');
+  };
+
+  const handleTextDoubleClick = (layer: CanvasLayer) => {
+    if (layer.type === 'text') {
+      setEditingTextId(layer.id);
+      setEditingText(layer.text || '');
+    }
+  };
+
+  const handleTextEditComplete = () => {
+    if (editingTextId && editingText.trim()) {
+      updateLayer(editingTextId, { 
+        text: editingText.trim(),
+        name: `Text: ${editingText.trim().substring(0, 20)}${editingText.trim().length > 20 ? '...' : ''}`
+      });
+    }
+    setEditingTextId(null);
+    setEditingText('');
+  };
+
+  const handleTextEditCancel = () => {
+    setEditingTextId(null);
+    setEditingText('');
   };
 
   const handleProductInfo = () => {
@@ -117,10 +206,22 @@ export const ProfessionalCanvas = ({ selectedProduct }: ProfessionalCanvasProps)
           </Button>
           
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="sm" disabled>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              disabled={!canUndo}
+              onClick={undo}
+              title="Undo"
+            >
               <Undo2 className="w-4 h-4" />
             </Button>
-            <Button variant="ghost" size="sm" disabled>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              disabled={!canRedo}
+              onClick={redo}
+              title="Redo"
+            >
               <Redo2 className="w-4 h-4" />
             </Button>
           </div>
@@ -221,10 +322,16 @@ export const ProfessionalCanvas = ({ selectedProduct }: ProfessionalCanvasProps)
               key={index}
               variant="ghost"
               size="sm"
-              className="w-12 h-12 p-0 flex flex-col items-center justify-center hover:bg-gray-100"
+              className={`w-12 h-12 p-0 flex flex-col items-center justify-center hover:bg-gray-100 relative ${
+                tool.working ? 'text-blue-600' : 'text-gray-400'
+              }`}
               onClick={() => handleToolClick(tool.label)}
+              title={tool.working ? tool.label : `${tool.label} (Coming soon)`}
             >
               <tool.icon className="w-5 h-5" />
+              {tool.working && (
+                <div className="absolute -top-1 -right-1 w-2 h-2 bg-green-500 rounded-full" />
+              )}
             </Button>
           ))}
         </div>
@@ -233,46 +340,481 @@ export const ProfessionalCanvas = ({ selectedProduct }: ProfessionalCanvasProps)
         <div className={`flex-1 flex flex-col bg-gray-100 ${showVariantsPanel ? 'mr-80' : ''}`}>
           <div className="flex-1 flex items-center justify-center p-8">
             <div className="relative">
-              {/* Enhanced T-shirt Mockup */}
-              <div className="bg-white rounded-lg shadow-lg p-8" style={{ width: '500px', height: '600px' }}>
+              {/* Interactive Canvas */}
+              <div 
+                className="bg-white rounded-lg shadow-lg p-8 relative overflow-hidden" 
+                style={{ 
+                  width: canvasState.canvasWidth, 
+                  height: canvasState.canvasHeight,
+                  transform: `scale(${canvasState.zoom})`,
+                  transformOrigin: 'center center'
+                }}
+              >
+                {/* Professional Product Background */}
                 <svg
                   width="100%"
                   height="100%"
-                  viewBox="0 0 500 600"
-                  className="border rounded"
+                  viewBox={`0 0 ${canvasState.canvasWidth} ${canvasState.canvasHeight}`}
+                  className="absolute inset-0"
+                  style={{ pointerEvents: 'none' }}
                 >
-                  {/* T-shirt outline - Enhanced */}
+                  <defs>
+                    {/* Professional gradients and shadows */}
+                    <linearGradient id="tshirtGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#ffffff" />
+                      <stop offset="50%" stopColor="#f9fafb" />
+                      <stop offset="100%" stopColor="#f3f4f6" />
+                    </linearGradient>
+                    
+                    <filter id="fabricShadow" x="-20%" y="-20%" width="140%" height="140%">
+                      <feDropShadow dx="2" dy="4" stdDeviation="3" floodColor="#000000" floodOpacity="0.1"/>
+                    </filter>
+                    
+                    {/* Fabric texture pattern */}
+                    <pattern id="fabricTexture" patternUnits="userSpaceOnUse" width="4" height="4">
+                      <rect width="4" height="4" fill="#ffffff"/>
+                      <circle cx="2" cy="2" r="0.3" fill="#f8fafc"/>
+                    </pattern>
+                  </defs>
+
+                  {/* Professional T-shirt outline with better proportions */}
                   <path
-                    d="M100 150 C100 125, 150 100, 200 100 L300 100 C350 100, 400 125, 400 150 L400 175 C425 175, 450 200, 450 225 L450 275 C450 300, 425 325, 400 325 L400 525 C400 562, 362 600, 325 600 L175 600 C138 600, 100 562, 100 525 L100 325 C75 325, 50 300, 50 275 L50 225 C50 200, 75 175, 100 175 Z"
-                    fill="white"
-                    stroke="#e5e7eb"
-                    strokeWidth="2"
+                    d="M 150 120 
+                       C 150 110, 160 100, 175 100 
+                       L 200 100 
+                       C 210 95, 220 90, 235 90
+                       L 265 90
+                       C 280 90, 290 95, 300 100
+                       L 325 100
+                       C 340 100, 350 110, 350 120
+                       L 350 140
+                       C 360 140, 370 145, 375 155
+                       L 380 170
+                       C 385 180, 385 190, 380 200
+                       L 375 215
+                       C 370 225, 360 230, 350 230
+                       L 350 480
+                       C 350 500, 340 520, 325 530
+                       C 315 535, 300 540, 280 540
+                       L 220 540
+                       C 200 540, 185 535, 175 530
+                       C 160 520, 150 500, 150 480
+                       L 150 230
+                       C 140 230, 130 225, 125 215
+                       L 120 200
+                       C 115 190, 115 180, 120 170
+                       L 125 155
+                       C 130 145, 140 140, 150 140
+                       Z"
+                    fill="url(#tshirtGradient)"
+                    stroke={currentSide === 'front' ? "#e5e7eb" : "#cbd5e1"}
+                    strokeWidth="1"
+                    filter="url(#fabricShadow)"
                   />
                   
-                  {/* Print area guidelines */}
+                  {/* Fabric texture overlay */}
+                  <path
+                    d="M 150 120 
+                       C 150 110, 160 100, 175 100 
+                       L 200 100 
+                       C 210 95, 220 90, 235 90
+                       L 265 90
+                       C 280 90, 290 95, 300 100
+                       L 325 100
+                       C 340 100, 350 110, 350 120
+                       L 350 140
+                       C 360 140, 370 145, 375 155
+                       L 380 170
+                       C 385 180, 385 190, 380 200
+                       L 375 215
+                       C 370 225, 360 230, 350 230
+                       L 350 480
+                       C 350 500, 340 520, 325 530
+                       C 315 535, 300 540, 280 540
+                       L 220 540
+                       C 200 540, 185 535, 175 530
+                       C 160 520, 150 500, 150 480
+                       L 150 230
+                       C 140 230, 130 225, 125 215
+                       L 120 200
+                       C 115 190, 115 180, 120 170
+                       L 125 155
+                       C 130 145, 140 140, 150 140
+                       Z"
+                    fill="url(#fabricTexture)"
+                    opacity="0.3"
+                  />
+                  
+                  {/* Collar detail */}
+                  <ellipse
+                    cx="250"
+                    cy="105"
+                    rx="15"
+                    ry="8"
+                    fill="none"
+                    stroke="#d1d5db"
+                    strokeWidth="1"
+                  />
+                  
+                  {/* Side seam details */}
+                  <line x1="150" y1="140" x2="150" y2="480" stroke="#e5e7eb" strokeWidth="0.5" opacity="0.5" />
+                  <line x1="350" y1="140" x2="350" y2="480" stroke="#e5e7eb" strokeWidth="0.5" opacity="0.5" />
+                  
+                  {/* Side indicator with better positioning */}
+                  <text
+                    x="40"
+                    y="40"
+                    fontSize="11"
+                    fill={currentSide === 'front' ? "#3b82f6" : "#8b5cf6"}
+                    fontFamily="Inter, Arial, sans-serif"
+                    fontWeight="600"
+                    letterSpacing="0.5px"
+                  >
+                    {currentSide.toUpperCase()} SIDE
+                  </text>
+                  
+                  {/* Professional print area with rounded corners */}
                   <rect
-                    x="200"
-                    y="200"
-                    width="100"
-                    height="125"
+                    x={canvasState.currentProduct.printAreaBounds.x}
+                    y={canvasState.currentProduct.printAreaBounds.y}
+                    width={canvasState.currentProduct.printAreaBounds.width}
+                    height={canvasState.currentProduct.printAreaBounds.height}
                     fill="none"
                     stroke="#6b7280"
                     strokeWidth="1"
-                    strokeDasharray="5,5"
+                    strokeDasharray="8,4"
+                    rx="4"
+                    ry="4"
+                    opacity="0.6"
                   />
                   
-                  {/* Design placeholder */}
-                  {currentDesign?.imageUrl && (
-                    <image
-                      href={currentDesign.imageUrl}
-                      x="200"
-                      y="200"
-                      width="100"
-                      height="125"
-                      preserveAspectRatio="xMidYMid meet"
-                    />
-                  )}
+                  {/* Print area corner markers */}
+                  <g stroke="#6b7280" strokeWidth="1.5" fill="none" opacity="0.4">
+                    {/* Top-left corner */}
+                    <path d={`M ${canvasState.currentProduct.printAreaBounds.x - 2} ${canvasState.currentProduct.printAreaBounds.y + 10} 
+                             L ${canvasState.currentProduct.printAreaBounds.x - 2} ${canvasState.currentProduct.printAreaBounds.y - 2} 
+                             L ${canvasState.currentProduct.printAreaBounds.x + 10} ${canvasState.currentProduct.printAreaBounds.y - 2}`} />
+                    
+                    {/* Top-right corner */}
+                    <path d={`M ${canvasState.currentProduct.printAreaBounds.x + canvasState.currentProduct.printAreaBounds.width - 10} ${canvasState.currentProduct.printAreaBounds.y - 2} 
+                             L ${canvasState.currentProduct.printAreaBounds.x + canvasState.currentProduct.printAreaBounds.width + 2} ${canvasState.currentProduct.printAreaBounds.y - 2} 
+                             L ${canvasState.currentProduct.printAreaBounds.x + canvasState.currentProduct.printAreaBounds.width + 2} ${canvasState.currentProduct.printAreaBounds.y + 10}`} />
+                    
+                    {/* Bottom-left corner */}
+                    <path d={`M ${canvasState.currentProduct.printAreaBounds.x - 2} ${canvasState.currentProduct.printAreaBounds.y + canvasState.currentProduct.printAreaBounds.height - 10} 
+                             L ${canvasState.currentProduct.printAreaBounds.x - 2} ${canvasState.currentProduct.printAreaBounds.y + canvasState.currentProduct.printAreaBounds.height + 2} 
+                             L ${canvasState.currentProduct.printAreaBounds.x + 10} ${canvasState.currentProduct.printAreaBounds.y + canvasState.currentProduct.printAreaBounds.height + 2}`} />
+                    
+                    {/* Bottom-right corner */}
+                    <path d={`M ${canvasState.currentProduct.printAreaBounds.x + canvasState.currentProduct.printAreaBounds.width - 10} ${canvasState.currentProduct.printAreaBounds.y + canvasState.currentProduct.printAreaBounds.height + 2} 
+                             L ${canvasState.currentProduct.printAreaBounds.x + canvasState.currentProduct.printAreaBounds.width + 2} ${canvasState.currentProduct.printAreaBounds.y + canvasState.currentProduct.printAreaBounds.height + 2} 
+                             L ${canvasState.currentProduct.printAreaBounds.x + canvasState.currentProduct.printAreaBounds.width + 2} ${canvasState.currentProduct.printAreaBounds.y + canvasState.currentProduct.printAreaBounds.height - 10}`} />
+                  </g>
                 </svg>
+
+                {/* Render Canvas Layers */}
+                {canvasState.layers
+                  .sort((a, b) => a.zIndex - b.zIndex)
+                  .filter(layer => layer.visible)
+                  .map((layer) => (
+                    <div
+                      key={layer.id}
+                      className={`absolute cursor-move group ${
+                        canvasState.selectedLayerId === layer.id 
+                          ? 'ring-2 ring-blue-500' 
+                          : 'hover:ring-1 hover:ring-blue-300'
+                      }`}
+                      style={{
+                        left: layer.x,
+                        top: layer.y,
+                        width: layer.width,
+                        height: layer.height,
+                        transform: `rotate(${layer.rotation}deg) scale(${layer.scale})`,
+                        zIndex: layer.zIndex + 10
+                      }}
+                      onClick={() => selectLayer(layer.id)}
+                      onMouseDown={(e) => {
+                        // Only allow drag if not clicking on resize handles
+                        if ((e.target as HTMLElement).closest('.resize-handle')) return;
+                        
+                        e.preventDefault();
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const startX = e.clientX - rect.left;
+                        const startY = e.clientY - rect.top;
+                        
+                        const handleMouseMove = (e: MouseEvent) => {
+                          const canvasRect = e.currentTarget?.parentElement?.getBoundingClientRect();
+                          if (!canvasRect) return;
+                          
+                          const newX = e.clientX - canvasRect.left - startX;
+                          const newY = e.clientY - canvasRect.top - startY;
+                          
+                          // Keep within canvas bounds
+                          const boundedX = Math.max(0, Math.min(newX, canvasState.canvasWidth - layer.width));
+                          const boundedY = Math.max(0, Math.min(newY, canvasState.canvasHeight - layer.height));
+                          
+                          updateLayer(layer.id, { x: boundedX, y: boundedY });
+                        };
+                        
+                        const handleMouseUp = () => {
+                          document.removeEventListener('mousemove', handleMouseMove);
+                          document.removeEventListener('mouseup', handleMouseUp);
+                        };
+                        
+                        document.addEventListener('mousemove', handleMouseMove);
+                        document.addEventListener('mouseup', handleMouseUp);
+                      }}
+                    >
+                      {layer.type === 'text' && (
+                        <div
+                          style={{
+                            fontSize: layer.fontSize,
+                            fontFamily: layer.fontFamily,
+                            color: layer.color,
+                            width: '100%',
+                            height: '100%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            cursor: 'text'
+                          }}
+                          onDoubleClick={() => handleTextDoubleClick(layer)}
+                          title="Double-click to edit text"
+                        >
+                          {editingTextId === layer.id ? (
+                            <input
+                              type="text"
+                              value={editingText}
+                              onChange={(e) => setEditingText(e.target.value)}
+                              onBlur={handleTextEditComplete}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  handleTextEditComplete();
+                                } else if (e.key === 'Escape') {
+                                  handleTextEditCancel();
+                                }
+                              }}
+                              autoFocus
+                              className="bg-transparent border-none outline-none text-center w-full h-full"
+                              style={{
+                                fontSize: layer.fontSize,
+                                fontFamily: layer.fontFamily,
+                                color: layer.color,
+                                background: 'rgba(255, 255, 255, 0.9)',
+                                borderRadius: '2px',
+                                padding: '2px 4px'
+                              }}
+                              onClick={(e) => e.stopPropagation()}
+                            />
+                          ) : (
+                            layer.text
+                          )}
+                        </div>
+                      )}
+                      {layer.type === 'image' && (
+                        <div className="w-full h-full flex items-center justify-center bg-gray-50 border-2 border-dashed border-gray-300 rounded">
+                          {layer.imageUrl ? (
+                            <img
+                              src={layer.imageUrl}
+                              alt={layer.name}
+                              className="max-w-full max-h-full object-contain"
+                              draggable={false}
+                              onLoad={() => console.log('✅ Image loaded:', layer.name)}
+                              onError={(e) => {
+                                console.error('❌ Image failed to load:', layer.name, layer.imageUrl);
+                                // Show broken image placeholder
+                                const target = e.target as HTMLImageElement;
+                                target.style.display = 'none';
+                                const parent = target.parentElement;
+                                if (parent) {
+                                  parent.innerHTML = `
+                                    <div class="text-center text-gray-500 p-4">
+                                      <div class="text-2xl mb-2">🖼️</div>
+                                      <div class="text-sm">Image unavailable</div>
+                                      <div class="text-xs text-gray-400 mt-1">URL expired or invalid</div>
+                                    </div>
+                                  `;
+                                }
+                              }}
+                            />
+                          ) : (
+                            <div className="text-center text-gray-500 p-4">
+                              <div className="text-2xl mb-2">🖼️</div>
+                              <div className="text-sm">No image URL</div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      
+                      {/* Resize handles for selected layer */}
+                      {canvasState.selectedLayerId === layer.id && (
+                        <>
+                          {/* Corner resize handles */}
+                          <div 
+                            className="resize-handle absolute -top-1 -left-1 w-3 h-3 bg-blue-500 border-2 border-white rounded-full cursor-nw-resize hover:bg-blue-600 transition-colors"
+                            onMouseDown={(e) => {
+                              e.stopPropagation();
+                              e.preventDefault();
+                              
+                              const startX = e.clientX;
+                              const startY = e.clientY;
+                              const startWidth = layer.width;
+                              const startHeight = layer.height;
+                              const startLeft = layer.x;
+                              const startTop = layer.y;
+                              
+                              const handleResize = (e: MouseEvent) => {
+                                const deltaX = e.clientX - startX;
+                                const deltaY = e.clientY - startY;
+                                const newWidth = Math.max(20, startWidth - deltaX);
+                                const newHeight = Math.max(20, startHeight - deltaY);
+                                const newX = startLeft + deltaX;
+                                const newY = startTop + deltaY;
+                                
+                                updateLayer(layer.id, { 
+                                  width: newWidth, 
+                                  height: newHeight,
+                                  x: newX,
+                                  y: newY
+                                });
+                              };
+                              
+                              const handleMouseUp = () => {
+                                document.removeEventListener('mousemove', handleResize);
+                                document.removeEventListener('mouseup', handleMouseUp);
+                              };
+                              
+                              document.addEventListener('mousemove', handleResize);
+                              document.addEventListener('mouseup', handleMouseUp);
+                            }}
+                          />
+                          <div 
+                            className="resize-handle absolute -top-1 -right-1 w-3 h-3 bg-blue-500 border-2 border-white rounded-full cursor-ne-resize hover:bg-blue-600 transition-colors"
+                            onMouseDown={(e) => {
+                              e.stopPropagation();
+                              e.preventDefault();
+                              
+                              const startX = e.clientX;
+                              const startY = e.clientY;
+                              const startWidth = layer.width;
+                              const startHeight = layer.height;
+                              const startTop = layer.y;
+                              
+                              const handleResize = (e: MouseEvent) => {
+                                const deltaX = e.clientX - startX;
+                                const deltaY = e.clientY - startY;
+                                const newWidth = Math.max(20, startWidth + deltaX);
+                                const newHeight = Math.max(20, startHeight - deltaY);
+                                const newY = startTop + deltaY;
+                                
+                                updateLayer(layer.id, { 
+                                  width: newWidth, 
+                                  height: newHeight,
+                                  y: newY
+                                });
+                              };
+                              
+                              const handleMouseUp = () => {
+                                document.removeEventListener('mousemove', handleResize);
+                                document.removeEventListener('mouseup', handleMouseUp);
+                              };
+                              
+                              document.addEventListener('mousemove', handleResize);
+                              document.addEventListener('mouseup', handleMouseUp);
+                            }}
+                          />
+                          <div 
+                            className="resize-handle absolute -bottom-1 -left-1 w-3 h-3 bg-blue-500 border-2 border-white rounded-full cursor-sw-resize hover:bg-blue-600 transition-colors"
+                            onMouseDown={(e) => {
+                              e.stopPropagation();
+                              e.preventDefault();
+                              
+                              const startX = e.clientX;
+                              const startY = e.clientY;
+                              const startWidth = layer.width;
+                              const startHeight = layer.height;
+                              const startLeft = layer.x;
+                              
+                              const handleResize = (e: MouseEvent) => {
+                                const deltaX = e.clientX - startX;
+                                const deltaY = e.clientY - startY;
+                                const newWidth = Math.max(20, startWidth - deltaX);
+                                const newHeight = Math.max(20, startHeight + deltaY);
+                                const newX = startLeft + deltaX;
+                                
+                                updateLayer(layer.id, { 
+                                  width: newWidth, 
+                                  height: newHeight,
+                                  x: newX
+                                });
+                              };
+                              
+                              const handleMouseUp = () => {
+                                document.removeEventListener('mousemove', handleResize);
+                                document.removeEventListener('mouseup', handleMouseUp);
+                              };
+                              
+                              document.addEventListener('mousemove', handleResize);
+                              document.addEventListener('mouseup', handleMouseUp);
+                            }}
+                          />
+                          <div 
+                            className="resize-handle absolute -bottom-1 -right-1 w-3 h-3 bg-blue-500 border-2 border-white rounded-full cursor-se-resize hover:bg-blue-600 transition-colors"
+                            onMouseDown={(e) => {
+                              e.stopPropagation();
+                              e.preventDefault();
+                              
+                              const startX = e.clientX;
+                              const startY = e.clientY;
+                              const startWidth = layer.width;
+                              const startHeight = layer.height;
+                              
+                              const handleResize = (e: MouseEvent) => {
+                                const deltaX = e.clientX - startX;
+                                const deltaY = e.clientY - startY;
+                                const newWidth = Math.max(20, startWidth + deltaX);
+                                const newHeight = Math.max(20, startHeight + deltaY);
+                                
+                                updateLayer(layer.id, { 
+                                  width: newWidth, 
+                                  height: newHeight
+                                });
+                              };
+                              
+                              const handleMouseUp = () => {
+                                document.removeEventListener('mousemove', handleResize);
+                                document.removeEventListener('mouseup', handleMouseUp);
+                              };
+                              
+                              document.addEventListener('mousemove', handleResize);
+                              document.addEventListener('mouseup', handleMouseUp);
+                            }}
+                          />
+                        </>
+                      )}
+                    </div>
+                  ))}
+
+                {/* Legacy design display for backward compatibility */}
+                {currentDesign?.imageUrl && canvasState.layers.length === 0 && (
+                  <div
+                    className="absolute"
+                    style={{
+                      left: canvasState.currentProduct.printAreaBounds.x,
+                      top: canvasState.currentProduct.printAreaBounds.y,
+                      width: canvasState.currentProduct.printAreaBounds.width,
+                      height: canvasState.currentProduct.printAreaBounds.height
+                    }}
+                  >
+                    <img
+                      src={currentDesign.imageUrl}
+                      alt="Design"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -305,7 +847,7 @@ export const ProfessionalCanvas = ({ selectedProduct }: ProfessionalCanvasProps)
               <Button
                 variant={currentSide === 'front' ? "default" : "ghost"}
                 size="sm"
-                onClick={() => setCurrentSide('front')}
+                onClick={() => setCurrentProduct(canvasState.currentProduct.id, 'front')}
                 className="text-sm"
               >
                 Front side
@@ -313,7 +855,7 @@ export const ProfessionalCanvas = ({ selectedProduct }: ProfessionalCanvasProps)
               <Button
                 variant={currentSide === 'back' ? "default" : "ghost"}
                 size="sm"
-                onClick={() => setCurrentSide('back')}
+                onClick={() => setCurrentProduct(canvasState.currentProduct.id, 'back')}
                 className="text-sm"
               >
                 Back side
@@ -397,28 +939,93 @@ export const ProfessionalCanvas = ({ selectedProduct }: ProfessionalCanvasProps)
               
               {/* Layers Section */}
               <div>
-                <h4 className="text-sm font-medium mb-3">Layers</h4>
-                <div className="space-y-2">
-                  {currentDesign?.imageUrl ? (
-                    <div className="flex items-center gap-2 p-2 bg-gray-50 rounded border">
-                      <Image className="w-4 h-4 text-gray-400" />
-                      <span className="text-sm flex-1">Design Asset</span>
-                      <Button variant="ghost" size="sm" className="w-6 h-6 p-0">
-                        <Eye className="w-3 h-3" />
-                      </Button>
-                    </div>
-                  ) : (
+                <h4 className="text-sm font-medium mb-3">Layers ({canvasState.layers.length})</h4>
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {canvasState.layers.length === 0 ? (
                     <div className="text-center text-gray-500 py-4">
                       <Layers className="w-8 h-8 mx-auto mb-2 text-gray-400" />
                       <p className="text-sm">No layers yet</p>
-                      <p className="text-xs text-gray-400">Add designs to see layers</p>
+                      <p className="text-xs text-gray-400">Use tools to add text or images</p>
                     </div>
+                  ) : (
+                    canvasState.layers
+                      .sort((a, b) => b.zIndex - a.zIndex) // Show top layers first
+                      .map((layer) => (
+                        <div
+                          key={layer.id}
+                          className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-all ${
+                            canvasState.selectedLayerId === layer.id 
+                              ? 'bg-blue-50 border-blue-200 ring-1 ring-blue-500' 
+                              : 'bg-gray-50 hover:bg-gray-100 border-gray-200'
+                          }`}
+                          onClick={() => selectLayer(layer.id)}
+                        >
+                          {layer.type === 'text' ? (
+                            <Type className="w-4 h-4 text-gray-400" />
+                          ) : (
+                            <Image className="w-4 h-4 text-gray-400" />
+                          )}
+                          <span className="text-sm flex-1 truncate">{layer.name}</span>
+                          
+                          <div className="flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="w-6 h-6 p-0"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleLayerVisibility(layer.id);
+                              }}
+                              title={layer.visible ? 'Hide layer' : 'Show layer'}
+                            >
+                              {layer.visible ? (
+                                <Eye className="w-3 h-3" />
+                              ) : (
+                                <EyeOff className="w-3 h-3 text-gray-400" />
+                              )}
+                            </Button>
+                            
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="w-6 h-6 p-0"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                duplicateLayer(layer.id);
+                              }}
+                              title="Duplicate layer"
+                            >
+                              <Copy className="w-3 h-3" />
+                            </Button>
+                            
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="w-6 h-6 p-0 text-red-500 hover:text-red-700"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeLayer(layer.id);
+                              }}
+                              title="Delete layer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))
                   )}
                 </div>
               </div>
             </div>
           </div>
         )}
+
+        {/* Library Thumbnail Overlay */}
+        <LibraryThumbnailOverlay
+          isOpen={showLibraryOverlay}
+          onClose={() => setShowLibraryOverlay(false)}
+          userId={user?.id || null}
+        />
       </div>
     </div>
   );
