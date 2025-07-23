@@ -6,6 +6,7 @@ import { Header } from '@/components/layout/Header';
 import { SimplePromptForm } from '@/components/design/SimplePromptForm';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { SafeImage } from '@/components/ui/SafeImage';
 import { ArrowRight, Save, Plus, Palette } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
@@ -150,10 +151,14 @@ const Design = () => {
 
                 {/* Asset Preview */}
                 <div className="aspect-square max-w-md mx-auto bg-white rounded-lg border-2 border-gray-200 overflow-hidden">
-                  <img 
+                  <SafeImage
                     src={generatedAsset.imageUrl} 
                     alt={generatedAsset.prompt}
                     className="w-full h-full object-contain"
+                    showErrorMessage={true}
+                    onUrlExpired={(message) => {
+                      toast.warning(message);
+                    }}
                   />
                 </div>
 

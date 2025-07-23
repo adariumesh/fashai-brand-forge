@@ -2,6 +2,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 import { phase1Analytics } from '@/utils/phase1Analytics';
+import { imageStorageService } from './imageStorageService';
 
 export interface OpenAIConfig {
   model: 'dall-e-3' | 'dall-e-2';
@@ -272,6 +273,33 @@ export class OpenAIService {
         requestId
       });
 
+      // CRITICAL FIX: Store image permanently to prevent 403 URL expiration
+      let finalImageUrl = imageUrl;
+      if (!isMockResponse && imageUrl) {
+        console.log('💾 Storing image permanently to prevent URL expiration...');
+        
+        const storageResult = await imageStorageService.storeImagePermanently(
+          imageUrl,
+          userId,
+          request.prompt
+        );
+
+        if (storageResult.success && storageResult.permanentUrl) {
+          finalImageUrl = storageResult.permanentUrl;
+          console.log('✅ Image stored permanently:', {
+            originalUrl: imageUrl.substring(0, 50) + '...',
+            permanentUrl: finalImageUrl.substring(0, 50) + '...',
+            storagePath: storageResult.storagePath
+          });
+        } else {
+          console.warn('⚠️ Failed to store image permanently, using temporary URL:', {
+            error: storageResult.errorMessage,
+            originalUrl: imageUrl.substring(0, 50) + '...'
+          });
+          // Continue with temporary URL as fallback
+        }
+      }
+
       // Calculate cost based on model and quality
       const cost = this.calculateCost(request.model || this.config.model, request.quality || 'standard');
 
@@ -286,7 +314,8 @@ export class OpenAIService {
 
       // Phase 1 Analytics: Track successful generation
       phase1Analytics.recordStep('generation', true, undefined, {
-        imageUrl,
+        imageUrl: finalImageUrl,
+        originalUrl: imageUrl,
         revisedPrompt,
         cost,
         generationTime,
@@ -301,12 +330,13 @@ export class OpenAIService {
         cost,
         remainingRequests: Math.max(0, this.config.maxRequestsPerUser - updatedStats.requestsToday),
         isMockResponse,
+        finalImageUrl: finalImageUrl.substring(0, 50) + '...',
         requestId
       });
 
       return {
         success: true,
-        imageUrl,
+        imageUrl: finalImageUrl, // Return the permanent URL instead of temporary
         revisedPrompt,
         cost: isMockResponse ? 0 : cost,
         remainingRequests: Math.max(0, this.config.maxRequestsPerUser - updatedStats.requestsToday),

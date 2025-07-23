@@ -1,7 +1,7 @@
--- Fix ai_usage_stats table missing date column
--- The table exists with created_at but code expects a date column
+-- Fix ai_usage_stats table missing columns
+-- The table exists but code expects specific column names
 
--- Add the missing date column if it doesn't exist
+-- Add all missing columns if they don't exist
 DO $$ 
 BEGIN
     -- Check if date column exists
@@ -26,6 +26,36 @@ BEGIN
         -- Add index for performance
         CREATE INDEX IF NOT EXISTS idx_ai_usage_stats_date ON ai_usage_stats(date);
         CREATE INDEX IF NOT EXISTS idx_ai_usage_stats_user_date ON ai_usage_stats(user_id, date);
+    END IF;
+
+    -- Check if requests_count column exists
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'ai_usage_stats' 
+        AND column_name = 'requests_count'
+    ) THEN
+        ALTER TABLE ai_usage_stats 
+        ADD COLUMN requests_count INTEGER DEFAULT 1;
+    END IF;
+
+    -- Check if cost_cents column exists
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'ai_usage_stats' 
+        AND column_name = 'cost_cents'
+    ) THEN
+        ALTER TABLE ai_usage_stats 
+        ADD COLUMN cost_cents INTEGER DEFAULT 0;
+    END IF;
+
+    -- Check if last_request_at column exists
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'ai_usage_stats' 
+        AND column_name = 'last_request_at'
+    ) THEN
+        ALTER TABLE ai_usage_stats 
+        ADD COLUMN last_request_at TIMESTAMPTZ DEFAULT NOW();
     END IF;
 END $$;
 
