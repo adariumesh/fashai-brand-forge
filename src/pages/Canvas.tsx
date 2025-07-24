@@ -1,16 +1,10 @@
-// MVP Canvas Editor - Professional canvas for layering assets on product templates
+// Canvas Page - Main enhanced canvas
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { ArrowLeft, Download } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Header } from '@/components/layout/Header';
-import { LazyCanvasLoader } from '@/components/canvas/LazyCanvasLoader';
+import { CanvasEditor } from '@/components/canvas/CanvasEditor';
 import { CanvasProvider } from '@/contexts/CanvasContext';
-import { CanvasEventHandler } from '@/components/canvas/CanvasEventHandler';
-import { AutoLoadAssets } from '@/components/canvas/AutoLoadAssets';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
-import { Card } from '@/components/ui/card';
 import { toast } from 'sonner';
 
 interface SelectedAsset {
@@ -19,7 +13,7 @@ interface SelectedAsset {
   asset_url: string;
 }
 
-const CanvasEditor = () => {
+const CanvasPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
@@ -52,23 +46,18 @@ const CanvasEditor = () => {
 
   const handleDesignChange = (designData: string) => {
     // Handle design changes for auto-save
-    console.log('🎨 Canvas design updated:', { timestamp: Date.now() });
+    console.log('🎨 Better Professional Canvas design updated:', { timestamp: Date.now() });
   };
 
   const handleExport = async (exportUrl: string) => {
-    console.log('📤 Design exported:', exportUrl);
-    toast.success('Mockup created successfully!');
+    console.log('📤 Better Professional Canvas design exported:', exportUrl);
+    toast.success('Enhanced professional mockup created successfully!');
     
     // Here you could save the mockup to the database or trigger download
     const link = document.createElement('a');
-    link.download = `promptheos-mockup-${Date.now()}.png`;
+    link.download = `promptheos-enhanced-mockup-${Date.now()}.png`;
     link.href = exportUrl;
     link.click();
-  };
-
-  const handleCreateMockup = () => {
-    toast.info('Exporting your design mockup...');
-    // This would typically trigger the canvas export functionality
   };
 
   if (loading) {
@@ -81,10 +70,7 @@ const CanvasEditor = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Simplified: Remove main header and asset selection bars for maximum canvas space */}
-      {/* Assets can be selected/highlighted in the gallery instead */}
-      
-      {/* Professional Canvas with Context Provider - Always Show */}
+      {/* Main Canvas Editor with Enhanced Features */}
       <CanvasProvider
         initialDesign={selectedAssets[0] ? {
           imageUrl: selectedAssets[0].asset_url,
@@ -93,16 +79,10 @@ const CanvasEditor = () => {
         } : undefined}
         user={user}
       >
-        <CanvasEventHandler 
-          onDesignChange={handleDesignChange}
-          onExport={handleExport}
-          onBack={handleBack}
-        />
-        <AutoLoadAssets selectedAssets={selectedAssets} />
-        <LazyCanvasLoader />
+        <CanvasEditor selectedAssets={selectedAssets} />
       </CanvasProvider>
     </div>
   );
 };
 
-export default CanvasEditor;
+export default CanvasPage;

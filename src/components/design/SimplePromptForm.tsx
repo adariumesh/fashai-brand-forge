@@ -7,6 +7,7 @@ import { Sparkles, Zap, Shuffle, AlertCircle, Clock, Wifi } from 'lucide-react';
 // MVP: Removed complex preview components - using simple workflow
 import { openaiService } from '@/lib/openaiService';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 interface StyleOption {
@@ -86,7 +87,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
   // Load usage status on mount
   useEffect(() => {
     const loadUsageStatus = async () => {
-      if (user?.id && openaiService.isConfigured()) {
+      if (user?.id && openaiService.isConfiguredSync()) {
         try {
           const status = await openaiService.getUserUsageStatus(user.id);
           setUsageStatus(status);
@@ -98,6 +99,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
 
     loadUsageStatus();
   }, [user?.id]);
+
 
   const handleSurpriseMe = () => {
     const randomPrompt = SAMPLE_PROMPTS[Math.floor(Math.random() * SAMPLE_PROMPTS.length)];
@@ -144,9 +146,10 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
         }
       }
       
-      // Keep the prompt clean for pure asset generation - no template/mockup language
-      // Add negative prompts to prevent product mockups
-      enhancedPrompt += ', design element only, isolated graphic design, no t-shirt, no clothing, no products, no mockups, no templates, transparent or white background';
+      // Research-optimized prompt enhancement for DALL-E 3
+      // Using positive tags proven effective: flat vector design generates cleanest graphics, 
+      // simple isolated graphic prevents complex scenes, transparent background works better than negatives
+      enhancedPrompt += ', flat vector design, simple isolated graphic, transparent background';
 
       console.log('✨ Enhanced prompt:', { 
         original: prompt.trim(),
@@ -181,18 +184,20 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
       }
 
       if (result.success && result.imageUrl) {
-        // Enhanced success message with configuration awareness
+        // Check for mock/placeholder images and block workflow
         const isMockImage = result.imageUrl.includes('picsum.photos') || result.cost === 0;
         
         if (isMockImage) {
-          toast.warning(`🎭 Placeholder image created! Configure OpenAI API key for real AI generation. ${result.remainingRequests} generations remaining today.`);
-          console.warn('⚠️ Mock/placeholder image returned - API key may not be configured');
-        } else {
-          toast.success(`✨ Beautiful design created! ${result.remainingRequests} generations remaining today.`);
-          console.log('✅ Real AI image generated successfully');
+          toast.error(`❌ Mock image detected! Cannot proceed with placeholder content. Please configure OpenAI API key for real AI generation.`);
+          console.error('🚫 Mock/placeholder image blocked - workflow cannot continue');
+          // Do not proceed with workflow when mock image detected
+          return;
         }
         
-        // Create design object for success flow
+        toast.success(`✨ Beautiful design created! ${result.remainingRequests} generations remaining today.`);
+        console.log('✅ Real AI image generated successfully');
+        
+        // Create design object for success flow (only for real images)
         const designData: DesignData = {
           prompt: prompt.trim(),
           enhancedPrompt: enhancedPrompt,
@@ -291,21 +296,21 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
             </p>
           </div>
 
-          {/* Progress Indicator */}
+          {/* Simplified Progress Indicator */}
           {isGenerating && generationProgress && (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-              <div className="flex items-center gap-2 text-amber-800">
+            <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-lg p-4">
+              <div className="flex items-center gap-2 text-amber-800 mb-2">
                 <Clock className="w-4 h-4 animate-spin" />
                 <span className="text-sm font-medium">AI Generation in Progress</span>
               </div>
-              <p className="text-xs text-amber-700 mt-1">
+              <p className="text-xs text-amber-700">
                 {generationProgress}
               </p>
             </div>
           )}
 
           {/* Configuration Status Indicator */}
-          {!openaiService.isConfigured() && (
+          {!openaiService.isConfiguredSync() && (
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
               <div className="flex items-center gap-2 text-amber-800">
                 <AlertCircle className="w-4 h-4" />
@@ -468,6 +473,7 @@ export const SimplePromptForm = ({ onSubmit, initialPrompt = '', showSuccessFlow
             <ul className="text-sm text-promptheos-muted-blue space-y-1">
               <li>• ⚡ Direct DALL-E generation</li>
               <li>• 🔍 60-second timeout protection</li>
+              <li>• 🎨 Automatic background removal</li>
               <li>• 📊 Real-time progress tracking</li>
               <li>• 🎯 Simple, clean workflow</li>
             </ul>

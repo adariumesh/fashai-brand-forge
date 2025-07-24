@@ -52,7 +52,7 @@ const Design = () => {
     toast.success('Design asset created! Now save it to your gallery.');
   };
 
-  // Save asset to gallery/library
+  // Save asset to gallery/library with background removal
   const handleSaveToGallery = async () => {
     if (!generatedAsset || !user) {
       toast.error('Please login and generate an asset first');
@@ -61,10 +61,37 @@ const Design = () => {
 
     setIsSaving(true);
     try {
-      // Step 1: Convert temporary OpenAI URL to permanent Supabase URL
-      console.log('📥 Converting temporary URL to permanent storage...');
+      let finalImageUrl = generatedAsset.imageUrl;
+      
+      // Step 1: Remove background for transparent assets
+      console.log('🎨 Attempting background removal for transparent asset...');
+      try {
+        const { data: bgRemovalResult, error: bgError } = await supabase.functions.invoke('remove-background', {
+          body: { imageUrl: generatedAsset.imageUrl }
+        });
+
+        if (!bgError && bgRemovalResult?.success && bgRemovalResult?.processedImage) {
+          console.log('✅ Background removed successfully using:', bgRemovalResult.method);
+          finalImageUrl = bgRemovalResult.processedImage; // This will be base64
+          
+          if (bgRemovalResult.method === 'remove_bg_api') {
+            toast.success('🎯 Professional background removal completed!');
+          } else if (bgRemovalResult.method === 'simple_passthrough') {
+            toast.info('⚠️ Using original image - Remove.bg API not configured');
+          }
+        } else {
+          console.warn('⚠️ Background removal service failed:', bgError?.message || 'Unknown error');
+          toast.info('Using original image - background removal service unavailable');
+        }
+      } catch (bgRemovalError) {
+        console.warn('⚠️ Background removal error:', bgRemovalError);
+        toast.info('Using original image - background removal service failed');
+      }
+
+      // Step 2: Convert to permanent storage (supports both URL and base64)
+      console.log('📥 Converting to permanent storage...');
       const storageResult = await imageStorageService.storeImagePermanently(
-        generatedAsset.imageUrl,
+        finalImageUrl,
         user.id,
         generatedAsset.prompt
       );
@@ -89,9 +116,11 @@ const Design = () => {
             original_prompt: generatedAsset.prompt,
             generated_by: 'dall_e_3',
             created_from: 'design_page',
-            transparent_background: false, // Note: DALL-E doesn't guarantee transparency
+            transparent_background: finalImageUrl !== generatedAsset.imageUrl, // True if background was removed
+            background_removed: finalImageUrl !== generatedAsset.imageUrl,
             storage_path: storageResult.storagePath,
-            original_temp_url: generatedAsset.imageUrl // Keep for debugging
+            original_temp_url: generatedAsset.imageUrl, // Keep for debugging
+            processed_with_bg_removal: finalImageUrl !== generatedAsset.imageUrl
           }
         });
 

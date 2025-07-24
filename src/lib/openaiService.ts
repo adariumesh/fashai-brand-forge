@@ -68,13 +68,32 @@ export class OpenAIService {
   }
 
   /**
-   * Check if OpenAI service is configured
+   * Check if OpenAI service is configured by testing the edge function
    */
-  isConfigured(): boolean {
-    // For client-side, we assume it's configured if Supabase secrets are set
-    // The actual check happens in the edge function
-    console.log('🔑 OpenAI Service Configuration Check - Client Side');
-    return true; // Let edge function handle the real check
+  async isConfigured(): Promise<boolean> {
+    try {
+      // Test configuration by making a quick call to the edge function
+      const response = await fetch('/api/test-openai-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ test: true })
+      });
+      
+      return response.ok;
+    } catch (error) {
+      console.log('🔑 OpenAI configuration check failed:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Synchronous version for backward compatibility - assumes configured if API key exists in Supabase
+   */
+  isConfiguredSync(): boolean {
+    // Since OpenAI API key is configured in Supabase Edge Functions,
+    // we assume it's available (the edge function will handle the actual validation)
+    console.log('🔑 OpenAI Service - Assuming configured (validated by edge function)');
+    return true;
   }
 
   /**

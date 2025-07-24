@@ -36,10 +36,18 @@ const Design = lazy(() =>
 //   })
 // );
 
-// Canvas editor - separate from Design for specific canvas use cases
-const CanvasEditor = lazy(() => 
-  import('./pages/CanvasEditor').catch(err => {
-    console.error('Failed to load CanvasEditor page:', err);
+// Canvas editor - Main enhanced canvas with modern features
+const Canvas = lazy(() => 
+  import('./pages/Canvas').catch(err => {
+    console.error('Failed to load Canvas page:', err);
+    throw err;
+  })
+);
+
+// Legacy Canvas editor - Simple backup canvas
+const LegacyCanvas = lazy(() => 
+  import('./pages/LegacyCanvas').catch(err => {
+    console.error('Failed to load LegacyCanvas page:', err);
     throw err;
   })
 );
@@ -202,7 +210,15 @@ function App() {
                 <Route path="/canvas" element={
                   <ErrorBoundary fallback={<RouteErrorFallback route="Canvas Editor" />}>
                     <Suspense fallback={<CanvasLoadingFallback />}>
-                      <CanvasEditor />
+                      <Canvas />
+                    </Suspense>
+                  </ErrorBoundary>
+                } />
+
+                <Route path="/legacy-canvas" element={
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Legacy Canvas" />}>
+                    <Suspense fallback={<CanvasLoadingFallback />}>
+                      <LegacyCanvas />
                     </Suspense>
                   </ErrorBoundary>
                 } />

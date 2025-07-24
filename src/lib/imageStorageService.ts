@@ -16,23 +16,31 @@ export class ImageStorageService {
 
   /**
    * Store image permanently using server-side Edge Function (CORS-free)
+   * Supports both URL and base64 input with automatic fallback
    */
   async storeImagePermanently(
-    temporaryUrl: string, 
+    imageInput: string, 
     userId: string, 
     prompt: string
   ): Promise<ImageStorageResult> {
     try {
       console.log('📥 Starting server-side permanent image storage:', {
-        temporaryUrl: temporaryUrl.substring(0, 50) + '...',
+        inputType: imageInput.startsWith('data:') ? 'base64' : 'url',
         userId,
         prompt: prompt.substring(0, 50) + '...'
       });
 
-      // CRITICAL FIX: Use server-side Edge Function to avoid CORS issues
+      // Determine if input is base64 or URL
+      const isBase64 = imageInput.startsWith('data:');
+      
+      // First try: Use provided input (URL or base64)
       const { data, error } = await supabase.functions.invoke('store-image', {
-        body: {
-          temporaryUrl,
+        body: isBase64 ? {
+          base64Data: imageInput,
+          userId,
+          prompt
+        } : {
+          temporaryUrl: imageInput,
           userId,
           prompt
         }
@@ -40,6 +48,21 @@ export class ImageStorageService {
 
       if (error) {
         console.error('❌ Edge Function error:', error);
+        
+        // If URL download failed and we have a URL, try converting to base64 first
+        if (!isBase64 && imageInput.startsWith('http')) {
+          console.log('🔄 URL storage failed, attempting base64 fallback...');
+          
+          try {
+            const base64Data = await this.convertUrlToBase64(imageInput);
+            if (base64Data) {
+              return await this.storeImagePermanently(base64Data, userId, prompt);
+            }
+          } catch (base64Error) {
+            console.error('❌ Base64 fallback also failed:', base64Error);
+          }
+        }
+        
         return {
           success: false,
           errorMessage: `Server-side storage failed: ${error.message}`
@@ -48,6 +71,21 @@ export class ImageStorageService {
 
       if (!data?.success) {
         console.error('❌ Edge Function unsuccessful:', data);
+        
+        // If URL download failed and we have a URL, try converting to base64 first
+        if (!isBase64 && imageInput.startsWith('http') && data?.error?.includes('download')) {
+          console.log('🔄 URL storage failed, attempting base64 fallback...');
+          
+          try {
+            const base64Data = await this.convertUrlToBase64(imageInput);
+            if (base64Data) {
+              return await this.storeImagePermanently(base64Data, userId, prompt);
+            }
+          } catch (base64Error) {
+            console.error('❌ Base64 fallback also failed:', base64Error);
+          }
+        }
+        
         return {
           success: false,
           errorMessage: data?.error || 'Server-side storage failed'
@@ -74,6 +112,39 @@ export class ImageStorageService {
         success: false,
         errorMessage
       };
+    }
+  }
+
+  /**
+   * Convert URL to base64 as fallback when server-side download fails
+   */
+  private async convertUrlToBase64(url: string): Promise<string | null> {
+    try {
+      console.log('🔄 Converting URL to base64 as fallback...');
+      
+      // Use a CORS proxy or handle CORS issues
+      const response = await fetch(url, {
+        method: 'GET',
+        mode: 'cors',
+        signal: AbortSignal.timeout(30000)
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const blob = await response.blob();
+      
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = () => reject(new Error('Failed to convert blob to base64'));
+        reader.readAsDataURL(blob);
+      });
+
+    } catch (error) {
+      console.error('❌ URL to base64 conversion failed:', error);
+      return null;
     }
   }
 

@@ -73,7 +73,7 @@ const Library = () => {
         .from('assets')
         .select('*')
         .eq('user_id', user.id)
-        .eq('status', 'active')
+        .eq('status', 'active')  // Only show active assets (hides deleted/expired)
         .order('created_at', { ascending: false });
 
       if (error) throw error;

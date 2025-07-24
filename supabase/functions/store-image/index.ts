@@ -4,10 +4,12 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
 }
 
 interface StoreImageRequest {
-  temporaryUrl: string;
+  temporaryUrl?: string;
+  base64Data?: string;
   userId: string;
   prompt: string;
 }
@@ -23,42 +25,112 @@ serve(async (req) => {
       throw new Error('Method not allowed')
     }
 
-    const { temporaryUrl, userId, prompt }: StoreImageRequest = await req.json()
+    const { temporaryUrl, base64Data, userId, prompt }: StoreImageRequest = await req.json()
 
-    if (!temporaryUrl || !userId || !prompt) {
-      throw new Error('Missing required fields: temporaryUrl, userId, prompt')
+    if ((!temporaryUrl && !base64Data) || !userId || !prompt) {
+      throw new Error('Missing required fields: (temporaryUrl OR base64Data), userId, prompt')
     }
 
     console.log('🖼️ Server-side image storage request:', {
-      temporaryUrl: temporaryUrl.substring(0, 50) + '...',
+      temporaryUrl: temporaryUrl ? temporaryUrl.substring(0, 50) + '...' : 'N/A',
+      hasBase64Data: !!base64Data,
       userId,
       prompt: prompt.substring(0, 50) + '...'
     })
 
     // Initialize Supabase client with service role key for storage access
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    
+    console.log('🔑 Environment check:', {
+      hasSupabaseUrl: !!supabaseUrl,
+      hasServiceKey: !!supabaseServiceKey,
+      urlPreview: supabaseUrl ? supabaseUrl.substring(0, 30) + '...' : 'Missing',
+      keyPreview: supabaseServiceKey ? supabaseServiceKey.substring(0, 7) + '...' : 'Missing'
+    })
+    
+    if (!supabaseUrl || !supabaseServiceKey) {
+      throw new Error('Missing required environment variables: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in Edge Function secrets')
+    }
     
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    // Step 1: Download image from OpenAI (server-side, no CORS issues)
-    console.log('⬇️ Downloading image from OpenAI...')
-    const downloadResponse = await fetch(temporaryUrl, {
-      method: 'GET',
-      signal: AbortSignal.timeout(30000) // 30 second timeout
-    })
+    // Step 1: Get image data (either from URL or base64)
+    let imageBlob: Blob;
+    let contentType = 'image/png';
+    
+    if (base64Data) {
+      console.log('📄 Processing base64 image data...')
+      
+      // Handle base64 with or without data URL prefix
+      const base64Clean = base64Data.includes('base64,') 
+        ? base64Data.split('base64,')[1] 
+        : base64Data;
+      
+      // Decode base64 to bytes
+      const binaryString = atob(base64Clean);
+      const bytes = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      
+      // Detect content type from base64 prefix if available
+      if (base64Data.includes('data:image/')) {
+        contentType = base64Data.split(';')[0].split(':')[1];
+      }
+      
+      imageBlob = new Blob([bytes], { type: contentType });
+      console.log('✅ Base64 processed:', { size: imageBlob.size, type: contentType });
+      
+    } else if (temporaryUrl) {
+      console.log('⬇️ Downloading image from URL...')
+      
+      let downloadResponse: Response | null = null;
+      let lastError: Error | null = null;
+      
+      // Retry up to 3 times with exponential backoff
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          console.log(`🔄 Download attempt ${attempt}/3...`)
+          
+          downloadResponse = await fetch(temporaryUrl, {
+            method: 'GET',
+            headers: {
+              'User-Agent': 'Promptheos-ImageStorage/1.0',
+              'Accept': 'image/*,*/*',
+            },
+            signal: AbortSignal.timeout(45000) // 45 second timeout
+          })
 
-    if (!downloadResponse.ok) {
-      throw new Error(`Failed to download image: HTTP ${downloadResponse.status}`)
+          if (downloadResponse.ok) {
+            console.log('✅ Download successful')
+            break
+          } else {
+            throw new Error(`HTTP ${downloadResponse.status}: ${downloadResponse.statusText}`)
+          }
+        } catch (error) {
+          lastError = error instanceof Error ? error : new Error('Unknown download error')
+          console.error(`❌ Download attempt ${attempt} failed:`, lastError.message)
+          
+          if (attempt < 3) {
+            const delayMs = Math.pow(2, attempt) * 1000 // 2s, 4s, 8s
+            console.log(`⏳ Waiting ${delayMs}ms before retry...`)
+            await new Promise(resolve => setTimeout(resolve, delayMs))
+          }
+        }
+      }
+
+      if (!downloadResponse?.ok) {
+        throw new Error(`Failed to download image after 3 attempts: ${lastError?.message}`)
+      }
+
+      contentType = downloadResponse.headers.get('content-type') || 'image/png'
+      imageBlob = await downloadResponse.blob()
+      console.log('✅ Image downloaded:', { size: imageBlob.size, type: contentType });
+      
+    } else {
+      throw new Error('No image data provided (neither temporaryUrl nor base64Data)')
     }
-
-    const contentType = downloadResponse.headers.get('content-type') || 'image/png'
-    const imageBlob = await downloadResponse.blob()
-
-    console.log('✅ Image downloaded:', {
-      size: imageBlob.size,
-      type: contentType
-    })
 
     // Step 2: Generate unique filename
     const safePrompt = prompt
@@ -74,6 +146,20 @@ serve(async (req) => {
 
     // Step 3: Upload to Supabase Storage
     console.log('⬆️ Uploading to Supabase Storage:', storagePath)
+    
+    // First, check if bucket exists and we have access
+    const { data: buckets, error: bucketListError } = await supabase.storage.listBuckets()
+    
+    if (bucketListError) {
+      console.error('❌ Cannot access storage buckets:', bucketListError)
+      throw new Error(`Storage access failed: ${bucketListError.message}. Check service role permissions.`)
+    }
+    
+    const bucketExists = buckets?.some(bucket => bucket.name === 'generated-images')
+    if (!bucketExists) {
+      console.error('❌ Bucket "generated-images" not found. Available buckets:', buckets?.map(b => b.name))
+      throw new Error('Storage bucket "generated-images" does not exist. Create it in Supabase Storage.')
+    }
     
     const { error: uploadError } = await supabase.storage
       .from('generated-images')

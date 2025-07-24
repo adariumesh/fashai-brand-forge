@@ -114,26 +114,25 @@ serve(async (req) => {
     });
     
     if (!OPENAI_API_KEY) {
-      console.log('⚠️ No OpenAI API key found - returning enhanced mock response');
+      console.log('❌ No OpenAI API key found - cannot generate images');
       
-      // Enhanced mock response with clear indicators
+      // Return proper error instead of mock response
       return new Response(
         JSON.stringify({
-          success: true,
-          asset_url: `https://picsum.photos/1024/1024?random=${Math.floor(Math.random() * 1000)}&blur=1`,
-          enhanced_prompt: `${prompt} (Enhanced with professional design elements)`,
-          cost: 0,
-          generationTime: Date.now() - startTime,
-          message: '🎭 Phase 1 Mock Generation - Configure OPENAI_API_KEY in Supabase Edge Function secrets for real AI generation',
-          isMockResponse: true,
+          success: false,
+          error: 'OpenAI API key not configured',
+          message: 'AI image generation requires OpenAI API key configuration in Supabase Edge Function secrets',
           debugInfo: {
             requestId,
             timestamp,
-            processingTime: Date.now() - startTime
+            processingTime: Date.now() - startTime,
+            availableEnvVars: Object.keys(Deno.env.toObject()).filter(key => 
+              key.includes('API') || key.includes('KEY')
+            )
           }
         }),
         { 
-          status: 200, 
+          status: 503, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
         }
       )

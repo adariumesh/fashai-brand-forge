@@ -88,7 +88,11 @@
       "Bash(./node_modules/.bin/vitest run --coverage)",
       "Bash(chmod:*)",
       "Bash(vite build)",
-      "Bash(git rm:*)"
+      "Bash(git rm:*)",
+      "WebFetch(domain:community.openai.com)",
+      "WebFetch(domain:supabase.com)",
+      "Bash(npm uninstall:*)",
+      "Bash(git ls-tree:*)"
     ],
     "deny": []
   }
