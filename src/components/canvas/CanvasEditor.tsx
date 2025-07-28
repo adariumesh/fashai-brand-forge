@@ -39,7 +39,7 @@ import { TypographyOverlay } from './TypographyOverlay';
 import { GraphicsOverlay } from './GraphicsOverlay';
 import { LayersOverlay } from './LayersOverlay';
 import { ProductCatalogOverlay } from './ProductCatalogOverlay';
-import { KonvaCanvas } from './KonvaCanvas';
+import KonvaCanvas from './KonvaCanvas';
 // Temporarily disabled apparel-specific imports for phone cases focus
 // import { ApparelDesignGuide } from './ApparelDesignGuide';
 // import { getTemplateByCategory, templateToCanvasCoordinates } from './ApparelTemplates';
