@@ -102,7 +102,7 @@ const Design = () => {
 
       console.log('✅ Image stored permanently:', storageResult.permanentUrl);
 
-      // Step 2: Save asset with permanent URL to database
+      // Step 2: Save asset with permanent URL AND base64 to database
       const { error } = await supabase
         .from('assets')
         .insert({
@@ -120,7 +120,9 @@ const Design = () => {
             background_removed: finalImageUrl !== generatedAsset.imageUrl,
             storage_path: storageResult.storagePath,
             original_temp_url: generatedAsset.imageUrl, // Keep for debugging
-            processed_with_bg_removal: finalImageUrl !== generatedAsset.imageUrl
+            processed_with_bg_removal: finalImageUrl !== generatedAsset.imageUrl,
+            // Store base64 for direct Printify upload (avoid re-fetching)
+            base64_data: finalImageUrl.startsWith('data:') ? finalImageUrl : null
           }
         });
 

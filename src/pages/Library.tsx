@@ -6,7 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Search, Filter, Heart, Download, Eye, Palette, Plus, Trash2, RefreshCw } from 'lucide-react';
+import { Search, Filter, Heart, Download, Eye, Palette, Plus, Trash2, RefreshCw, Upload } from 'lucide-react';
 import { cleanupBrokenAssets, getCleanupSummary } from '@/utils/migrateBrokenAssets';
 import { toast } from 'sonner';
 
@@ -33,6 +33,7 @@ const Library = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isCleaningUp, setIsCleaningUp] = useState(false);
+  const [isUploadingToPrintify, setIsUploadingToPrintify] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -183,6 +184,134 @@ const Library = () => {
     toast.success('Asset downloaded!');
   };
 
+  // Upload selected assets to Printify
+  const handleUploadToPrintify = async () => {
+    if (selectedAssets.length === 0) {
+      toast.error('Please select assets to upload to Printify');
+      return;
+    }
+
+    setIsUploadingToPrintify(true);
+    let uploadedCount = 0;
+    let failedCount = 0;
+
+    try {
+      toast.loading(`Uploading ${selectedAssets.length} assets to Printify...`);
+
+      for (const assetId of selectedAssets) {
+        const asset = assets.find(a => a.id === assetId);
+        if (!asset) continue;
+
+        try {
+          let base64: string;
+          
+          // Check if we have base64 data stored in metadata (faster)
+          if (asset.metadata.base64_data) {
+            console.log(`⚡ Using stored base64 for: ${asset.name}`);
+            base64 = asset.metadata.base64_data;
+          } else {
+            console.log(`📥 Fetching image from URL for: ${asset.name}`);
+            // Fallback: Fetch image from Supabase Storage URL
+            const response = await fetch(asset.url);
+            if (!response.ok) {
+              throw new Error(`Failed to fetch image: ${response.status}`);
+            }
+            
+            const blob = await response.blob();
+            
+            // Convert blob to base64 for Printify upload  
+            base64 = await new Promise<string>((resolve) => {
+              const reader = new FileReader();
+              reader.onloadend = () => resolve(reader.result as string);
+              reader.readAsDataURL(blob);
+            });
+
+            console.log(`📊 Image size: ${Math.round(blob.size / 1024)}KB`);
+          }
+
+          console.log(`📤 Uploading to Printify: ${asset.name}`);
+
+          // Upload to Printify via Edge Function
+          console.log(`🔗 Calling Edge Function: /functions/v1/printify-image-upload`);
+          console.log(`📝 Payload size: ${JSON.stringify({base64Image: base64, fileName: `${asset.name.replace(/[^a-zA-Z0-9]/g, '-')}.png`}).length} characters`);
+          
+          const uploadResponse = await fetch('https://nfqvhexieeqbrounrswl.supabase.co/functions/v1/printify-image-upload', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+            },
+            body: JSON.stringify({
+              base64Image: base64,
+              fileName: `${asset.name.replace(/[^a-zA-Z0-9]/g, '-')}.png`
+            })
+          });
+
+          console.log(`📡 Response status: ${uploadResponse.status}`);
+          console.log(`📡 Response headers:`, Object.fromEntries(uploadResponse.headers.entries()));
+
+          if (!uploadResponse.ok) {
+            const errorText = await uploadResponse.text();
+            console.error(`❌ Upload failed: ${uploadResponse.status}`, errorText);
+            throw new Error(`Upload failed: ${uploadResponse.status} - ${errorText}`);
+          }
+
+          const uploadResult = await uploadResponse.json();
+          
+          // Update asset with Printify image ID
+          const { error: updateError } = await supabase
+            .from('assets')
+            .update({ 
+              metadata: { 
+                ...asset.metadata, 
+                printify_image_id: uploadResult.id,
+                uploaded_to_printify: new Date().toISOString()
+              }
+            })
+            .eq('id', assetId);
+
+          if (updateError) {
+            console.error('Failed to update asset metadata:', updateError);
+          }
+
+          uploadedCount++;
+          console.log(`✅ Uploaded ${asset.name} to Printify: ${uploadResult.id}`);
+          
+        } catch (error) {
+          console.error(`❌ Failed to upload ${asset.name}:`, error);
+          console.error(`❌ Error details:`, {
+            message: error.message,
+            stack: error.stack,
+            assetName: asset.name,
+            assetUrl: asset.url,
+            hasBase64: !!asset.metadata.base64_data
+          });
+          failedCount++;
+        }
+      }
+
+      toast.dismiss();
+      
+      if (uploadedCount > 0 && failedCount === 0) {
+        toast.success(`Successfully uploaded ${uploadedCount} assets to Printify! Check your Printify dashboard.`);
+      } else if (uploadedCount > 0 && failedCount > 0) {
+        toast.warning(`Uploaded ${uploadedCount} assets, ${failedCount} failed. Check console for details.`);
+      } else {
+        toast.error('All uploads failed. Check your network connection and try again.');
+      }
+
+      // Refresh assets to show updated metadata
+      await fetchAssets();
+      setSelectedAssets([]);
+
+    } catch (error) {
+      console.error('Upload to Printify failed:', error);
+      toast.error('Failed to upload to Printify. Check console for details.');
+    } finally {
+      setIsUploadingToPrintify(false);
+    }
+  };
+
   // Clean up broken/expired assets
   const handleCleanupBrokenAssets = async () => {
     if (!user) {
@@ -293,12 +422,28 @@ const Library = () => {
               </span>
               <div className="flex gap-2">
                 <Button
+                  onClick={handleUploadToPrintify}
+                  size="sm"
+                  disabled={isUploadingToPrintify}
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+                >
+                  {isUploadingToPrintify ? (
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                  ) : (
+                    <Upload className="w-4 h-4 mr-2" />
+                  )}
+                  {isUploadingToPrintify ? 'Uploading...' : 'Upload to Printify'}
+                </Button>
+                <Button
                   onClick={handleUseInCanvas}
                   size="sm"
                   className="gold-gradient text-promptheos-charcoal font-semibold"
+                  style={{ opacity: 0.5 }}
+                  title="Canvas feature disabled - using Printify integration instead"
+                  disabled
                 >
                   <Palette className="w-4 h-4 mr-2" />
-                  Use in Canvas
+                  Canvas (Disabled)
                 </Button>
                 <Button
                   onClick={handleDeleteSelected}
@@ -413,6 +558,20 @@ const Library = () => {
                         }}
                       />
                       
+                      {/* Status Indicators */}
+                      <div className="absolute top-3 left-3 flex flex-col gap-1">
+                        {asset.metadata.printify_image_id && (
+                          <div className="bg-blue-600 text-white rounded-full p-1.5" title="Uploaded to Printify">
+                            <Upload className="h-3 w-3" />
+                          </div>
+                        )}
+                        {asset.metadata.base64_data && (
+                          <div className="bg-green-600 text-white rounded-full p-1.5" title="Fast Upload Ready (Base64 Stored)">
+                            <span className="text-xs font-bold">⚡</span>
+                          </div>
+                        )}
+                      </div>
+                      
                       {/* Selection Indicator */}
                       {selectedAssets.includes(asset.id) && (
                         <div className="absolute top-3 right-3 bg-promptheos-gold text-promptheos-charcoal rounded-full p-1.5">
@@ -460,9 +619,21 @@ const Library = () => {
                       </h3>
                     </div>
                     <div className="flex items-center justify-between text-xs text-gray-500 mb-2">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-promptheos-gold/10 text-promptheos-charcoal">
-                        {asset.category}
-                      </span>
+                      <div className="flex items-center gap-1">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-promptheos-gold/10 text-promptheos-charcoal">
+                          {asset.category}
+                        </span>
+                        {asset.metadata.printify_image_id && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-blue-100 text-blue-700">
+                            ✓ Printify
+                          </span>
+                        )}
+                        {asset.metadata.base64_data && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-700">
+                            ⚡ Fast
+                          </span>
+                        )}
+                      </div>
                       <span className="text-gray-400">
                         {new Date(asset.created_at).toLocaleDateString()}
                       </span>

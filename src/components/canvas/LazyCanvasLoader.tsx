@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { LoadingSpinner } from '../ui/LoadingSpinner';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { useCanvas } from '@/contexts/CanvasContext';
-import { LegacyCanvasComponent } from './LegacyCanvasComponent';
+import { CanvasEditor } from './CanvasEditor';
 
 // CRITICAL FIX: Remove React.lazy to eliminate serialization issues
 // Use regular dynamic import with state management instead
@@ -57,10 +57,10 @@ export const LazyCanvasLoader: React.FC<LazyCanvasLoaderProps> = () => {
 
   // Simplified: No loading states needed with direct rendering
 
-  // Render the canvas component directly (simplified for debugging)
+  // Render the canvas component directly (using current CanvasEditor)
   return (
     <ErrorBoundary>
-      <LegacyCanvasComponent />
+      <CanvasEditor />
     </ErrorBoundary>
   );
 };
