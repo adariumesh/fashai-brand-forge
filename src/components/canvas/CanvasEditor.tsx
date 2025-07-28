@@ -27,7 +27,7 @@ import {
   Trash2,
   Copy
 } from 'lucide-react';
-import { BasicCanvas } from './BasicCanvas';
+import KonvaCanvas from './KonvaCanvas';
 import { TypographyPanel } from './TypographyPanel';
 import { GraphicsLibrary } from './GraphicsLibrary';
 import { CanvasLayer } from '@/contexts/CanvasContext';
@@ -635,11 +635,11 @@ export const CanvasEditor = ({ selectedProduct, selectedAssets = [] }: CanvasEdi
           </div>
         </div>
 
-        {/* Center Canvas Area - Enhanced with BasicCanvas */}
+        {/* Center Canvas Area - Enhanced with KonvaCanvas */}
         <div className={`flex-1 flex flex-col bg-gray-100 ${showVariantsPanel ? 'mr-80' : ''}`}>
           <div className="flex-1 flex items-center justify-center p-8">
             <div className="relative">
-              <BasicCanvas
+              <KonvaCanvas
                 ref={canvasRef}
                 width={500}
                 height={600}
