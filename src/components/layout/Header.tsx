@@ -3,7 +3,7 @@ import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Palette, User as UserIcon, LogOut, Library, Menu, X, MessageCircle, BarChart3, Crown, Grid } from 'lucide-react';
+import { Palette, User as UserIcon, LogOut, Library, Menu, X, MessageCircle, BarChart3, Crown, Grid, Bot } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface HeaderProps {
@@ -52,6 +52,17 @@ export const Header = ({ user }: HeaderProps) => {
             >
               <Palette className="h-4 w-4 mr-2" />
               Create
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate('/design-ocil')}
+              className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 relative"
+            >
+              <Bot className="h-4 w-4 mr-2" />
+              OCIL AI
+              <span className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full"></span>
             </Button>
 
             <Button
@@ -152,6 +163,16 @@ export const Header = ({ user }: HeaderProps) => {
                 >
                   <Palette className="h-5 w-5 mr-3" />
                   Create Design
+                </Button>
+
+                <Button
+                  onClick={() => handleNavigation('/design-ocil')}
+                  size="lg"
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold justify-start relative"
+                >
+                  <Bot className="h-5 w-5 mr-3" />
+                  OCIL AI Assistant
+                  <span className="absolute top-2 right-2 w-2 h-2 bg-yellow-400 rounded-full"></span>
                 </Button>
 
                 <Button

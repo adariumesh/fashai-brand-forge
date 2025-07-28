@@ -1,0 +1,349 @@
+{
+  "name": "OCIL Conversation Analysis",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "ocil-conversation",
+        "options": {}
+      },
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "OCIL Conversation Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "ocil-conversation-webhook"
+    },
+    {
+      "parameters": {
+        "functionCode": "// Validate OCIL conversation request\nconst body = $input.item.json.body || $input.item.json;\n\n// Required fields validation\nif (!body.conversationHistory || !Array.isArray(body.conversationHistory)) {\n  throw new Error('Invalid conversationHistory: must be array');\n}\n\nif (!body.sessionId) {\n  throw new Error('sessionId required for OCIL tracking');\n}\n\nif (!body.userTier) {\n  body.userTier = 'free';\n}\n\n// Validate conversation history format\nfor (const msg of body.conversationHistory) {\n  if (!msg.role || !msg.content) {\n    throw new Error('Invalid message format: role and content required');\n  }\n  if (!['user', 'assistant'].includes(msg.role)) {\n    throw new Error('Invalid role: must be user or assistant');\n  }\n}\n\n// Initialize current context if missing\nif (!body.currentContext) {\n  body.currentContext = {};\n}\n\nconsole.log('✅ OCIL Input validation passed:', {\n  sessionId: body.sessionId,\n  messages: body.conversationHistory.length,\n  userId: body.userId,\n  contextFields: Object.keys(body.currentContext).length\n});\n\nreturn { json: body };"
+      },
+      "id": "b2c3d4e5-f6g7-8901-bcde-f23456789012",
+      "name": "Input Validation",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.3,
+          "maxTokens": 500
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are OCIL's conversation analysis expert. Your job is to understand what users REALLY want to create for production use.\n\nAnalyze conversations to extract:\n1. True design intent (single object vs multiple, concept vs production)\n2. Production requirements (print size, placement, quality needs)\n3. Implicit needs they haven't stated (professional use, merchandise ready)\n\nFocus on:\n- Single vs multiple objects (critical for asset quality)\n- Production vs concept design\n- Professional quality requirements\n- Print method and size considerations\n- Missing context that affects generation\n\nRespond with specific insights about what the user actually needs for their design project."
+            },
+            {
+              "role": "user",
+              "content": "=Conversation History:\n{{$json.conversationHistory.map(msg => `${msg.role}: ${msg.content}`).join('\\n')}}\n\nCurrent Context:\n{{JSON.stringify($json.currentContext)}}\n\nAnalyze this conversation and determine:\n1. What does the user REALLY want to create?\n2. Is this for production use or just concept?\n3. What quality/format requirements are implied?\n4. What missing information would improve the final result?"
+            }
+          ]
+        }
+      },
+      "id": "c3d4e5f6-g7h8-9012-cdef-345678901234",
+      "name": "Conversation Analysis Agent",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        680,
+        300
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "openAiApi",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "// Extract structured intent from GPT analysis\nconst analysis = $('Conversation Analysis Agent').item.json.choices[0].message.content;\nconst originalData = $('Input Validation').item.json;\n\n// Parse conversation for specific context clues\nconst latestUserMessage = originalData.conversationHistory\n  .filter(msg => msg.role === 'user')\n  .pop()?.content?.toLowerCase() || '';\n\n// Extract design intent\nconst extractedContext = {\n  designType: extractDesignType(latestUserMessage, analysis),\n  stylePreference: extractStylePreference(latestUserMessage, analysis),\n  useCase: extractUseCase(latestUserMessage, analysis),\n  printSize: extractPrintSize(latestUserMessage, analysis),\n  designComplexity: extractComplexity(latestUserMessage, analysis),\n  placement: extractPlacement(latestUserMessage, analysis),\n  printMethod: extractPrintMethod(latestUserMessage, analysis),\n  productionReady: analysis.toLowerCase().includes('production') || \n                  analysis.toLowerCase().includes('professional') ||\n                  latestUserMessage.includes('merchandise') ||\n                  latestUserMessage.includes('print'),\n  singleObject: analysis.toLowerCase().includes('single') || \n                analysis.toLowerCase().includes('one') ||\n                !analysis.toLowerCase().includes('multiple') &&\n                !analysis.toLowerCase().includes('variations'),\n  qualityLevel: extractQualityLevel(analysis)\n};\n\n// Merge with existing context\nconst updatedContext = { ...originalData.currentContext, ...extractedContext };\n\n// Remove undefined values\nObject.keys(updatedContext).forEach(key => {\n  if (updatedContext[key] === undefined) {\n    delete updatedContext[key];\n  }\n});\n\nfunction extractDesignType(message, analysis) {\n  if (message.includes('logo') || analysis.toLowerCase().includes('logo')) return 'logo';\n  if (message.includes('t-shirt') || message.includes('shirt') || message.includes('graphic') || analysis.toLowerCase().includes('graphic')) return 'graphic';\n  if (message.includes('illustration') || analysis.toLowerCase().includes('illustration')) return 'illustration';\n  if (message.includes('pattern') || analysis.toLowerCase().includes('pattern')) return 'pattern';\n  if (message.includes('text') || message.includes('typography') || analysis.toLowerCase().includes('typography')) return 'text';\n  return 'general';\n}\n\nfunction extractStylePreference(message, analysis) {\n  if (message.includes('minimal') || message.includes('simple') || analysis.toLowerCase().includes('minimal')) return 'minimalist';\n  if (message.includes('detailed') || message.includes('complex') || message.includes('intricate') || analysis.toLowerCase().includes('detailed')) return 'detailed';\n  if (message.includes('artistic') || analysis.toLowerCase().includes('artistic')) return 'artistic';\n  if (message.includes('corporate') || message.includes('business') || analysis.toLowerCase().includes('professional')) return 'corporate';\n  if (message.includes('modern') || analysis.toLowerCase().includes('modern')) return 'modern';\n  if (message.includes('vintage') || message.includes('retro') || analysis.toLowerCase().includes('vintage')) return 'vintage';\n  return undefined;\n}\n\nfunction extractUseCase(message, analysis) {\n  if (message.includes('print') || message.includes('physical') || analysis.toLowerCase().includes('print')) return 'print';\n  if (message.includes('digital') || message.includes('website') || analysis.toLowerCase().includes('digital')) return 'digital';\n  return 'both';\n}\n\nfunction extractPrintSize(message, analysis) {\n  if (message.includes('oversized') || message.includes('huge') || analysis.toLowerCase().includes('oversized')) return 'oversized';\n  if (message.includes('large') || message.includes('big') || analysis.toLowerCase().includes('large')) return 'large';\n  if (message.includes('medium') || analysis.toLowerCase().includes('medium')) return 'medium';\n  if (message.includes('small') || analysis.toLowerCase().includes('small')) return 'small';\n  return undefined;\n}\n\nfunction extractComplexity(message, analysis) {\n  if (message.includes('intricate') || message.includes('detailed') || analysis.toLowerCase().includes('intricate')) return 'intricate';\n  if (message.includes('highly detailed') || analysis.toLowerCase().includes('highly detailed')) return 'highly-detailed';\n  if (message.includes('moderate') || analysis.toLowerCase().includes('moderate')) return 'moderate';\n  if (message.includes('simple') || analysis.toLowerCase().includes('simple')) return 'simple';\n  return undefined;\n}\n\nfunction extractPlacement(message, analysis) {\n  if (message.includes('back') && (message.includes('large') || message.includes('big'))) return 'back-large';\n  if (message.includes('front') && message.includes('center')) return 'front-center';\n  if (message.includes('front') && message.includes('back')) return 'front-back';\n  if (message.includes('all over') || analysis.toLowerCase().includes('all over')) return 'all-over';\n  return undefined;\n}\n\nfunction extractPrintMethod(message, analysis) {\n  if (message.includes('screen print') || analysis.toLowerCase().includes('screen print')) return 'screen-print';\n  if (message.includes('dtg') || analysis.toLowerCase().includes('direct to garment')) return 'dtg';\n  if (message.includes('sublimation') || analysis.toLowerCase().includes('sublimation')) return 'sublimation';\n  return undefined;\n}\n\nfunction extractQualityLevel(analysis) {\n  if (analysis.toLowerCase().includes('professional') || analysis.toLowerCase().includes('high quality')) return 'professional';\n  if (analysis.toLowerCase().includes('detailed') || analysis.toLowerCase().includes('intricate')) return 'detailed';\n  return 'standard';\n}\n\nconsole.log('📊 Intent extracted:', {\n  originalContext: Object.keys(originalData.currentContext).length,\n  extractedContext: Object.keys(extractedContext).length,\n  updatedContext: Object.keys(updatedContext).length,\n  designType: extractedContext.designType,\n  singleObject: extractedContext.singleObject,\n  productionReady: extractedContext.productionReady\n});\n\nreturn {\n  json: {\n    ...originalData,\n    analysis: analysis,\n    extractedContext: extractedContext,\n    updatedContext: updatedContext\n  }\n};"
+      },
+      "id": "d4e5f6g7-h8i9-0123-defg-456789012345",
+      "name": "Intent Extraction",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.completenessAnalysis.readyToGenerate}}",
+              "operation": "equal",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "e5f6g7h8-i9j0-1234-efgh-567890123456",
+      "name": "Generation Router",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1340,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.7,
+          "maxTokens": 150
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are OCIL's conversation specialist. Generate focused follow-up questions to gather missing design context for production-ready assets.\n\nGuidelines:\n1. Ask ONE specific question at a time\n2. Focus on production needs (size, placement, method)\n3. Be conversational and enthusiastic\n4. Help users think about practical design requirements\n5. Keep responses concise (2-3 sentences max)\n\nPriority topics to clarify:\n- Single vs multiple objects\n- Production vs concept use\n- Print size and placement\n- Design complexity level\n- Professional quality requirements"
+            },
+            {
+              "role": "user",
+              "content": "=Current context: {{JSON.stringify($json.updatedContext)}}\n\nGenerate the next focused question to gather missing context for creating a professional design asset."
+            }
+          ]
+        }
+      },
+      "id": "f6g7h8i9-j0k1-2345-fghi-678901234567",
+      "name": "Follow-up Question Agent",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        400
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "openAiApi",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "// Format follow-up conversation response\nconst data = $input.item.json;\nconst followUpQuestion = $('Follow-up Question Agent').item.json.choices[0].message.content;\n\nconsole.log('💬 Continuing conversation:', {\n  confidence: data.completenessAnalysis.confidence.toFixed(2)\n});\n\nreturn {\n  json: {\n    success: true,\n    readyToGenerate: false,\n    response: followUpQuestion,\n    contextUpdate: data.extractedContext,\n    confidence: data.completenessAnalysis.confidence,\n    reasoning: 'GPT-4o Mini powered conversation analysis - gathering more context'\n  }\n};"
+      },
+      "id": "g7h8i9j0-k1l2-3456-ghij-789012345678",
+      "name": "Continue Conversation",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        1780,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Analyze context completeness for OCIL generation readiness\nconst data = $input.item.json;\nconst context = data.updatedContext;\n\n// Required fields for basic generation\nconst requiredFields = ['designType', 'stylePreference', 'useCase'];\n\n// Optional but important fields for production quality\nconst importantFields = ['printSize', 'designComplexity', 'placement', 'printMethod'];\n\n// Production quality indicators\nconst qualityFields = ['productionReady', 'singleObject', 'qualityLevel'];\n\n// Calculate completeness scores\nconst requiredComplete = requiredFields.filter(field => context[field]).length;\nconst importantComplete = importantFields.filter(field => context[field]).length;\nconst qualityComplete = qualityFields.filter(field => context[field]).length;\n\n// Weighted completeness score\nconst requiredScore = (requiredComplete / requiredFields.length) * 0.6;\nconst importantScore = (importantComplete / importantFields.length) * 0.3;\nconst qualityScore = (qualityComplete / qualityFields.length) * 0.1;\n\nconst overallCompleteness = requiredScore + importantScore + qualityScore;\n\n// Production readiness factors\nconst hasProductionIntent = context.productionReady || context.useCase === 'print';\nconst hasSingleObjectIntent = context.singleObject !== false;\nconst hasDesignSpecifics = context.designType && context.stylePreference;\n\n// Readiness determination\nconst readyToGenerate = overallCompleteness >= 0.75 && \n                      hasDesignSpecifics && \n                      hasProductionIntent;\n\n// Confidence calculation\nlet confidence = overallCompleteness;\nif (hasProductionIntent) confidence += 0.1;\nif (hasSingleObjectIntent) confidence += 0.1;\nif (context.printSize && context.designComplexity) confidence += 0.1;\nconfidence = Math.min(confidence, 1.0);\n\n// Missing context analysis\nconst missingRequired = requiredFields.filter(field => !context[field]);\nconst missingImportant = importantFields.filter(field => !context[field]);\n\nconst result = {\n  ...data,\n  completenessAnalysis: {\n    overallCompleteness: overallCompleteness,\n    requiredComplete: requiredComplete,\n    importantComplete: importantComplete,\n    qualityComplete: qualityComplete,\n    missingRequired: missingRequired,\n    missingImportant: missingImportant,\n    hasProductionIntent: hasProductionIntent,\n    hasSingleObjectIntent: hasSingleObjectIntent,\n    readyToGenerate: readyToGenerate,\n    confidence: confidence\n  }\n};\n\nconsole.log('🎯 Completeness Analysis:', {\n  completeness: overallCompleteness.toFixed(2),\n  confidence: confidence.toFixed(2),\n  readyToGenerate: readyToGenerate,\n  missingRequired: missingRequired,\n  productionIntent: hasProductionIntent,\n  singleObject: hasSingleObjectIntent\n});\n\nreturn { json: result };"
+      },
+      "id": "h8i9j0k1-l2m3-4567-hijk-890123456789",
+      "name": "Context Completeness Check",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "model": "gpt-4",
+        "options": {
+          "temperature": 0.1,
+          "maxTokens": 200
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are OCIL's prompt engineering expert specializing in production-ready design assets. Create precise prompts that ensure:\n\n1. SINGLE OBJECT generation (never multiple variations)\n2. PROFESSIONAL QUALITY for production use\n3. PRODUCTION-READY specifications\n4. TRANSPARENT BACKGROUND compatibility\n\nNEVER create prompts that could result in:\n- Multiple variations or concept boards\n- Collections or sets of objects\n- Background scenes or environments\n\nALWAYS ensure prompts specify:\n- Single, isolated object\n- Professional quality\n- High resolution\n- Clean, production-ready design\n\nRespond with ONLY the optimized prompt, no explanations."
+            },
+            {
+              "role": "user",
+              "content": "=Original conversation: {{$json.conversationHistory.map(msg => msg.content).join(' ')}}\n\nExtracted context: {{JSON.stringify($json.updatedContext)}}\n\nAnalysis: {{$json.analysis}}\n\nCreate a precise prompt that will generate exactly ONE professional, production-ready design asset based on this conversation. Focus on single object, professional quality, and production specifications."
+            }
+          ]
+        }
+      },
+      "id": "i9j0k1l2-m3n4-5678-ijkl-901234567890",
+      "name": "Prompt Construction Agent",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        200
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "openAiApi",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "// Format final OCIL response\nconst data = $input.item.json;\n\n// Check if this is from the ready-to-generate path\nif (data.readyToGenerate) {\n  // This is from the generation path\n  const response = {\n    ...data,\n    sessionId: $('Input Validation').item.json.sessionId,\n    timestamp: new Date().toISOString(),\n    ocilVersion: '1.0',\n    modelUsed: 'gpt-4o-mini'\n  };\n  \n  console.log('🤖 OCIL Conversation Response (Ready):', {\n    sessionId: response.sessionId,\n    readyToGenerate: response.readyToGenerate,\n    confidence: response.confidence?.toFixed(2),\n    modelRecommendation: response.generationMetadata?.modelRecommendation\n  });\n  \n  return { json: response };\n} else {\n  // This is from the continue conversation path\n  const response = {\n    ...data,\n    sessionId: $('Input Validation').item.json.sessionId,\n    timestamp: new Date().toISOString(),\n    ocilVersion: '1.0',\n    modelUsed: 'gpt-4o-mini'\n  };\n  \n  console.log('🤖 OCIL Conversation Response (Continue):', {\n    sessionId: response.sessionId,\n    readyToGenerate: response.readyToGenerate,\n    confidence: response.confidence?.toFixed(2)\n  });\n  \n  return { json: response };\n}"
+      },
+      "id": "j0k1l2m3-n4o5-6789-jklm-012345678901",
+      "name": "Response Formatter",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Intelligent AI model routing for cost optimization and quality\nconst data = $input.item.json;\nconst context = data.updatedContext;\nconst optimizedPrompt = $('Prompt Construction Agent').item.json.choices[0].message.content;\n\n// Model selection logic based on requirements\nfunction determineOptimalModel(context) {\n  // Use DALL-E 3 for highly detailed designs, oversized prints, professional/corporate requirements\n  if (context.designComplexity === 'highly-detailed' || \n      context.printSize === 'oversized' ||\n      context.stylePreference === 'corporate' ||\n      context.qualityLevel === 'professional' ||\n      data.userTier === 'premium') {\n    return 'dalle3';\n  }\n  \n  // Use SD3 for standard designs, artistic/creative styles, cost optimization\n  return 'sd3';\n}\n\n// Cost estimation\nfunction estimateCost(model) {\n  const costs = { dalle3: 0.04, sd3: 0.02 };\n  return costs[model];\n}\n\n// Quality prediction\nfunction predictQuality(model, context) {\n  const baseQuality = { dalle3: 0.9, sd3: 0.8 };\n  let quality = baseQuality[model];\n  \n  if (context.designComplexity === 'highly-detailed') {\n    quality = model === 'dalle3' ? 0.95 : 0.75;\n  }\n  \n  if (context.stylePreference === 'artistic') {\n    quality = model === 'sd3' ? 0.85 : quality;\n  }\n  \n  return quality;\n}\n\nconst selectedModel = determineOptimalModel(context);\nconst estimatedCost = estimateCost(selectedModel);\nconst qualityPrediction = predictQuality(selectedModel, context);\n\n// Enhanced prompt with production specifications\nconst enhancedPrompt = optimizedPrompt + \n  ', professional quality artwork, high-resolution design, large-format optimized, single design object isolated on white background, no variations, no multiple versions, clean professional graphic design, merchandise ready';\n\nconsole.log('🎯 Model routing decision:', {\n  selectedModel,\n  estimatedCost,\n  qualityPrediction,\n  reasoning: `Selected ${selectedModel} based on complexity: ${context.designComplexity}, size: ${context.printSize}, tier: ${data.userTier}`\n});\n\nreturn {\n  json: {\n    success: true,\n    readyToGenerate: true,\n    response: `Perfect! I have all the details I need to create your ${context.designType}. Let me generate this with optimal AI routing to save you money while delivering professional results! 🎨💰`,\n    contextUpdate: context,\n    confidence: data.completenessAnalysis.confidence,\n    reasoning: 'OCIL analysis complete - ready for production asset generation',\n    optimizedPrompt: optimizedPrompt,\n    enhancedPrompt: enhancedPrompt,\n    finalContext: context,\n    generationMetadata: {\n      modelRecommendation: selectedModel,\n      estimatedCost: estimatedCost,\n      reasoning: `Selected ${selectedModel} for optimal quality/cost balance`,\n      qualityPrediction: qualityPrediction\n    }\n  }\n};"
+      },
+      "id": "k1l2m3n4-o5p6-7890-klmn-123456789012",
+      "name": "Model Routing Logic",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        1780,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "OCIL Conversation Webhook": {
+      "main": [
+        [
+          {
+            "node": "Input Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Validation": {
+      "main": [
+        [
+          {
+            "node": "Conversation Analysis Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Analysis Agent": {
+      "main": [
+        [
+          {
+            "node": "Intent Extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intent Extraction": {
+      "main": [
+        [
+          {
+            "node": "Context Completeness Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generation Router": {
+      "main": [
+        [
+          {
+            "node": "Prompt Construction Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Follow-up Question Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follow-up Question Agent": {
+      "main": [
+        [
+          {
+            "node": "Continue Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Continue Conversation": {
+      "main": [
+        [
+          {
+            "node": "Response Formatter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Context Completeness Check": {
+      "main": [
+        [
+          {
+            "node": "Generation Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt Construction Agent": {
+      "main": [
+        [
+          {
+            "node": "Model Routing Logic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model Routing Logic": {
+      "main": [
+        [
+          {
+            "node": "Response Formatter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "ocil-conversation-v1"
+}

@@ -21,6 +21,12 @@ interface KonvaCanvasProps {
   onSelect: (id: string | null) => void;
   onElementChange: (id: string, changes: Partial<CanvasLayer>) => void;
   onElementDelete: (id: string) => void;
+  // New props for dynamic product support
+  mockupImageUrl?: string;
+  surfaceName?: string;
+  showPrintAreaBounds?: boolean;
+  productTitle?: string;
+  zoomLevel?: number;
 }
 
 // Image component with drag/resize/rotate
@@ -47,33 +53,60 @@ const DraggableImage: React.FC<{
     let newX = node.x();
     let newY = node.y();
 
-    // Constrain to print area
-    newX = Math.max(printArea.x, Math.min(newX, printArea.x + printArea.width - element.width));
-    newY = Math.max(printArea.y, Math.min(newY, printArea.y + printArea.height - element.height));
+    // Get actual element dimensions (accounting for scaling)
+    const elementWidth = node.width() * (node.scaleX() || 1);
+    const elementHeight = node.height() * (node.scaleY() || 1);
 
+    // Constrain to print area with proper boundaries
+    const minX = printArea.x;
+    const maxX = printArea.x + printArea.width - elementWidth;
+    const minY = printArea.y;
+    const maxY = printArea.y + printArea.height - elementHeight;
+
+    newX = Math.max(minX, Math.min(newX, maxX));
+    newY = Math.max(minY, Math.min(newY, maxY));
+
+    // Apply constraints immediately
     node.x(newX);
     node.y(newY);
     
     onChange({ x: newX, y: newY });
-  }, [onChange, printArea, element.width, element.height]);
+  }, [onChange, printArea]);
 
   const handleTransformEnd = useCallback((e: any) => {
     const node = e.target;
+    let newX = node.x();
+    let newY = node.y();
     const scaleX = node.scaleX();
     const scaleY = node.scaleY();
 
-    // Reset scale and update width/height
+    // Calculate new dimensions
+    const newWidth = Math.max(20, node.width() * scaleX);
+    const newHeight = Math.max(20, node.height() * scaleY);
+
+    // Constrain position after resize to stay within print area
+    const minX = printArea.x;
+    const maxX = printArea.x + printArea.width - newWidth;
+    const minY = printArea.y;
+    const maxY = printArea.y + printArea.height - newHeight;
+
+    newX = Math.max(minX, Math.min(newX, maxX));
+    newY = Math.max(minY, Math.min(newY, maxY));
+
+    // Reset scale and update position/dimensions
     node.scaleX(1);
     node.scaleY(1);
+    node.x(newX);
+    node.y(newY);
 
     onChange({
-      x: node.x(),
-      y: node.y(),
-      width: Math.max(20, node.width() * scaleX), // Minimum width
-      height: Math.max(20, node.height() * scaleY), // Minimum height
+      x: newX,
+      y: newY,
+      width: newWidth,
+      height: newHeight,
       rotation: node.rotation(),
     });
-  }, [onChange]);
+  }, [onChange, printArea]);
 
   return (
     <>
@@ -148,35 +181,62 @@ const DraggableText: React.FC<{
     let newX = node.x();
     let newY = node.y();
 
-    // Constrain to print area
-    newX = Math.max(printArea.x, Math.min(newX, printArea.x + printArea.width - element.width));
-    newY = Math.max(printArea.y, Math.min(newY, printArea.y + printArea.height - element.height));
+    // Get actual element dimensions (accounting for scaling)
+    const elementWidth = node.width() * (node.scaleX() || 1);
+    const elementHeight = node.height() * (node.scaleY() || 1);
 
+    // Constrain to print area with proper boundaries
+    const minX = printArea.x;
+    const maxX = printArea.x + printArea.width - elementWidth;
+    const minY = printArea.y;
+    const maxY = printArea.y + printArea.height - elementHeight;
+
+    newX = Math.max(minX, Math.min(newX, maxX));
+    newY = Math.max(minY, Math.min(newY, maxY));
+
+    // Apply constraints immediately
     node.x(newX);
     node.y(newY);
     
     onChange({ x: newX, y: newY });
-  }, [onChange, printArea, element.width, element.height]);
+  }, [onChange, printArea]);
 
   const handleTransformEnd = useCallback((e: any) => {
     const node = e.target;
+    let newX = node.x();
+    let newY = node.y();
     const scaleX = node.scaleX();
     const scaleY = node.scaleY();
 
     // Calculate new font size based on scale
     const newFontSize = Math.max(8, (element.fontSize || 16) * scaleY);
 
+    // Get new dimensions after scaling
+    const newWidth = node.width() * scaleX;
+    const newHeight = node.height() * scaleY;
+
+    // Constrain position after resize to stay within print area
+    const minX = printArea.x;
+    const maxX = printArea.x + printArea.width - newWidth;
+    const minY = printArea.y;
+    const maxY = printArea.y + printArea.height - newHeight;
+
+    newX = Math.max(minX, Math.min(newX, maxX));
+    newY = Math.max(minY, Math.min(newY, maxY));
+
     // Reset scale
     node.scaleX(1);
     node.scaleY(1);
+    node.x(newX);
+    node.y(newY);
 
     onChange({
-      x: node.x(),
-      y: node.y(),
+      x: newX,
+      y: newY,
       fontSize: newFontSize,
       rotation: node.rotation(),
     });
-  }, [onChange, element.fontSize]);
+  }, [onChange, element.fontSize, printArea]);
 
   return (
     <>
@@ -251,33 +311,60 @@ const DraggableShape: React.FC<{
     let newX = node.x();
     let newY = node.y();
 
-    // Constrain to print area
-    newX = Math.max(printArea.x, Math.min(newX, printArea.x + printArea.width - element.width));
-    newY = Math.max(printArea.y, Math.min(newY, printArea.y + printArea.height - element.height));
+    // Get actual element dimensions (accounting for scaling)
+    const elementWidth = node.width() * (node.scaleX() || 1);
+    const elementHeight = node.height() * (node.scaleY() || 1);
 
+    // Constrain to print area with proper boundaries
+    const minX = printArea.x;
+    const maxX = printArea.x + printArea.width - elementWidth;
+    const minY = printArea.y;
+    const maxY = printArea.y + printArea.height - elementHeight;
+
+    newX = Math.max(minX, Math.min(newX, maxX));
+    newY = Math.max(minY, Math.min(newY, maxY));
+
+    // Apply constraints immediately
     node.x(newX);
     node.y(newY);
     
     onChange({ x: newX, y: newY });
-  }, [onChange, printArea, element.width, element.height]);
+  }, [onChange, printArea]);
 
   const handleTransformEnd = useCallback((e: any) => {
     const node = e.target;
+    let newX = node.x();
+    let newY = node.y();
     const scaleX = node.scaleX();
     const scaleY = node.scaleY();
 
-    // Reset scale and update width/height
+    // Calculate new dimensions
+    const newWidth = Math.max(20, node.width() * scaleX);
+    const newHeight = Math.max(20, node.height() * scaleY);
+
+    // Constrain position after resize to stay within print area
+    const minX = printArea.x;
+    const maxX = printArea.x + printArea.width - newWidth;
+    const minY = printArea.y;
+    const maxY = printArea.y + printArea.height - newHeight;
+
+    newX = Math.max(minX, Math.min(newX, maxX));
+    newY = Math.max(minY, Math.min(newY, maxY));
+
+    // Reset scale and update position/dimensions
     node.scaleX(1);
     node.scaleY(1);
+    node.x(newX);
+    node.y(newY);
 
     onChange({
-      x: node.x(),
-      y: node.y(),
-      width: Math.max(20, node.width() * scaleX),
-      height: Math.max(20, node.height() * scaleY),
+      x: newX,
+      y: newY,
+      width: newWidth,
+      height: newHeight,
       rotation: node.rotation(),
     });
-  }, [onChange]);
+  }, [onChange, printArea]);
 
   // Convert SVG to a simple shape rendering
   const renderSVGShape = () => {
@@ -343,6 +430,28 @@ const DraggableShape: React.FC<{
   );
 };
 
+// Mockup Background component
+const MockupBackground: React.FC<{
+  imageUrl: string;
+  width: number;
+  height: number;
+  opacity?: number;
+}> = ({ imageUrl, width, height, opacity = 0.2 }) => {
+  const [image] = useImage(imageUrl);
+  
+  if (!image) return null;
+
+  return (
+    <KonvaImage
+      image={image}
+      width={width}
+      height={height}
+      opacity={opacity}
+      listening={false} // Don't interfere with interactions
+    />
+  );
+};
+
 const KonvaCanvas = React.forwardRef<any, KonvaCanvasProps>(
   (
     {
@@ -354,6 +463,11 @@ const KonvaCanvas = React.forwardRef<any, KonvaCanvasProps>(
       onSelect,
       onElementChange,
       onElementDelete,
+      mockupImageUrl,
+      surfaceName = 'front',
+      showPrintAreaBounds = true,
+      productTitle,
+      zoomLevel = 100,
     },
     ref
   ) => {
@@ -391,6 +505,13 @@ const KonvaCanvas = React.forwardRef<any, KonvaCanvasProps>(
       [onSelect]
     );
 
+    const scale = zoomLevel / 100;
+
+    // Log print area changes for debugging
+    React.useEffect(() => {
+      console.log(`🖼️ Canvas boundary: ${printArea.width}×${printArea.height} at (${printArea.x}, ${printArea.y})`);
+    }, [printArea.x, printArea.y, printArea.width, printArea.height]);
+
     return (
       <div
         className="relative bg-gray-100 rounded-lg overflow-hidden"
@@ -400,21 +521,80 @@ const KonvaCanvas = React.forwardRef<any, KonvaCanvasProps>(
           ref={stageRef}
           width={width}
           height={height}
+          scaleX={scale}
+          scaleY={scale}
           onClick={handleStageClick}
           onTap={handleStageClick}
         >
           <Layer>
-            {/* Print area boundary */}
+            {/* Mockup background image */}
+            {mockupImageUrl && (
+              <MockupBackground
+                imageUrl={mockupImageUrl}
+                width={width}
+                height={height}
+                opacity={0.30}
+              />
+            )}
+
+            {/* Canvas background */}
             <Rect
-              x={printArea.x}
-              y={printArea.y}
-              width={printArea.width}
-              height={printArea.height}
-              fill="white"
-              stroke="#ddd"
-              strokeWidth={2}
-              dash={[10, 5]}
+              x={0}
+              y={0}
+              width={width}
+              height={height}
+              fill="rgba(255, 255, 255, 0.8)"
+              listening={false}
             />
+
+            {/* Print area boundary */}
+            {showPrintAreaBounds && (
+              <>
+                <Rect
+                  x={printArea.x}
+                  y={printArea.y}
+                  width={printArea.width}
+                  height={printArea.height}
+                  fill="white"
+                  stroke="#3b82f6"
+                  strokeWidth={2}
+                  dash={[10, 5]}
+                  opacity={0.9}
+                />
+                
+                {/* Print area label */}
+                <Text
+                  x={printArea.x + 8}
+                  y={printArea.y + 8}
+                  text={`${surfaceName.toUpperCase()} PRINT AREA (${printArea.width}×${printArea.height})`}
+                  fontSize={12}
+                  fontFamily="Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+                  fill="#3b82f6"
+                  fontStyle="bold"
+                  listening={false}
+                />
+                
+                {/* Corner indicators */}
+                <Rect
+                  x={printArea.x - 2}
+                  y={printArea.y - 2}
+                  width={20}
+                  height={20}
+                  fill="#3b82f6"
+                  opacity={0.3}
+                  listening={false}
+                />
+                <Rect
+                  x={printArea.x + printArea.width - 18}
+                  y={printArea.y + printArea.height - 18}
+                  width={20}
+                  height={20}
+                  fill="#3b82f6"
+                  opacity={0.3}
+                  listening={false}
+                />
+              </>
+            )}
 
             {/* Canvas elements */}
             {elements

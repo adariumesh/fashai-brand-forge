@@ -2,7 +2,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Search, Image as ImageIcon, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useCanvas } from '@/contexts/CanvasContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -19,17 +18,18 @@ interface LibraryThumbnailOverlayProps {
   isOpen: boolean;
   onClose: () => void;
   userId: string | null;
+  onAddAsset?: (imageUrl: string, fileName: string) => void;
 }
 
 export const LibraryThumbnailOverlay: React.FC<LibraryThumbnailOverlayProps> = ({
   isOpen,
   onClose,
-  userId
+  userId,
+  onAddAsset
 }) => {
   const [assets, setAssets] = useState<Asset[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const { addImageLayer, canvasState } = useCanvas();
 
   useEffect(() => {
     if (isOpen && userId) {
@@ -74,16 +74,17 @@ export const LibraryThumbnailOverlay: React.FC<LibraryThumbnailOverlayProps> = (
   );
 
   const handleAddAsset = (asset: Asset) => {
-    const printCenterX = canvasState.currentProduct.printAreaBounds.x + canvasState.currentProduct.printAreaBounds.width / 2;
-    const printCenterY = canvasState.currentProduct.printAreaBounds.y + canvasState.currentProduct.printAreaBounds.height / 2;
-    
-    const layerName = asset.metadata.original_prompt 
-      ? `Asset: ${asset.metadata.original_prompt.substring(0, 20)}...`
-      : asset.name;
-    
-    addImageLayer(asset.url, printCenterX - 40, printCenterY - 40, layerName);
-    toast.success(`Added "${asset.name}" to canvas`);
-    onClose();
+    if (onAddAsset) {
+      const fileName = asset.metadata.original_prompt 
+        ? `Asset: ${asset.metadata.original_prompt.substring(0, 20)}...`
+        : asset.name;
+      
+      onAddAsset(asset.url, fileName);
+      toast.success(`Added "${asset.name}" to canvas`);
+      onClose();
+    } else {
+      toast.error('Cannot add asset - no handler provided');
+    }
   };
 
   if (!isOpen) return null;

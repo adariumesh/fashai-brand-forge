@@ -1,0 +1,376 @@
+{
+  "n8n_ocil_webhooks": {
+    "description": "n8n webhook configuration for OCIL workflows",
+    "version": "1.0.0",
+    "webhooks": {
+      "conversation_analysis": {
+        "name": "OCIL Conversation Analysis",
+        "path": "/webhook/ocil-conversation",
+        "method": "POST",
+        "authentication": {
+          "type": "Bearer Token",
+          "key": "Authorization",
+          "description": "Use N8N_API_KEY as Bearer token"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Session-ID": "string (optional, for tracking)"
+        },
+        "request_schema": {
+          "conversationHistory": {
+            "type": "array",
+            "description": "Array of conversation messages",
+            "items": {
+              "role": "string (user|assistant)",
+              "content": "string (message content)"
+            }
+          },
+          "currentContext": {
+            "type": "object",
+            "description": "Current conversation context",
+            "properties": {
+              "designType": "string (logo|graphic|illustration|pattern|text|general)",
+              "stylePreference": "string (minimalist|detailed|artistic|corporate|modern|vintage)",
+              "colorPreferences": "array of strings",
+              "useCase": "string (digital|print|both)",
+              "printSize": "string (small|medium|large|oversized)",
+              "designComplexity": "string (simple|moderate|intricate|highly-detailed)",
+              "placement": "string (front-center|back-large|front-back|all-over|custom)",
+              "printMethod": "string (screen-print|dtg|sublimation|any)"
+            }
+          },
+          "userId": "string (optional)",
+          "userTier": "string (free|premium)",
+          "sessionId": "string (for tracking)"
+        },
+        "response_schema": {
+          "success": "boolean",
+          "readyToGenerate": "boolean",
+          "response": "string (AI response to user)",
+          "contextUpdate": "object (updates to conversation context)",
+          "confidence": "number (0-1, confidence in context gathering)",
+          "reasoning": "string (explanation of AI decision)",
+          "optimizedPrompt": "string (if readyToGenerate=true)",
+          "enhancedPrompt": "string (if readyToGenerate=true)",
+          "finalContext": "object (if readyToGenerate=true)",
+          "generationMetadata": {
+            "modelRecommendation": "string (dalle3|sd3)",
+            "estimatedCost": "number",
+            "reasoning": "string",
+            "qualityPrediction": "number (0-1)"
+          }
+        }
+      },
+      "asset_generation": {
+        "name": "OCIL Asset Generation",
+        "path": "/webhook/ocil-generation",
+        "method": "POST",
+        "authentication": {
+          "type": "Bearer Token",
+          "key": "Authorization",
+          "description": "Use N8N_API_KEY as Bearer token"
+        },
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Session-ID": "string (optional, for tracking)"
+        },
+        "request_schema": {
+          "optimizedPrompt": "string",
+          "enhancedPrompt": "string",
+          "finalContext": {
+            "type": "object",
+            "description": "Complete conversation context"
+          },
+          "generationMetadata": {
+            "modelRecommendation": "string (dalle3|sd3)",
+            "userId": "string (optional)",
+            "userTier": "string (free|premium)"
+          },
+          "sessionId": "string"
+        },
+        "response_schema": {
+          "success": "boolean",
+          "imageUrl": "string (original generated image)",
+          "transparentImageUrl": "string (background-removed image)",
+          "metadata": {
+            "modelUsed": "string (dalle3|sd3)",
+            "actualCost": "number",
+            "processingTime": "number (seconds)",
+            "qualityScore": "number (0-1)",
+            "backgroundRemovalSuccess": "boolean",
+            "assetDimensions": {
+              "width": "number",
+              "height": "number"
+            }
+          },
+          "error": "string (if success=false)",
+          "errorCode": "string (if success=false)"
+        }
+      },
+      "health_check": {
+        "name": "n8n Health Check",
+        "path": "/webhook/health",
+        "method": "GET",
+        "authentication": {
+          "type": "Bearer Token",
+          "key": "Authorization"
+        },
+        "response_schema": {
+          "status": "string (healthy|degraded|unhealthy)",
+          "timestamp": "string (ISO date)",
+          "services": {
+            "openai": "string (available|unavailable)",
+            "huggingface": "string (available|unavailable)",
+            "removebg": "string (available|unavailable)"
+          }
+        }
+      }
+    },
+    "workflow_nodes": {
+      "conversation_workflow": [
+        {
+          "name": "Webhook Trigger",
+          "type": "n8n-nodes-base.webhook",
+          "position": [0, 0],
+          "parameters": {
+            "path": "ocil-conversation",
+            "httpMethod": "POST",
+            "authentication": "headerAuth"
+          }
+        },
+        {
+          "name": "Input Validation",
+          "type": "n8n-nodes-base.function",
+          "position": [200, 0],
+          "parameters": {
+            "functionCode": "// Validate required fields and structure\nconst { conversationHistory, currentContext, sessionId } = $input.item.json;\n\nif (!conversationHistory || !Array.isArray(conversationHistory)) {\n  throw new Error('Invalid conversationHistory');\n}\n\nif (!sessionId) {\n  throw new Error('sessionId required');\n}\n\nreturn { json: $input.item.json };"
+          }
+        },
+        {
+          "name": "Conversation Analysis Agent",
+          "type": "n8n-nodes-base.openAi",
+          "position": [400, 0],
+          "parameters": {
+            "resource": "chat",
+            "model": "gpt-4o-mini",
+            "messages": {
+              "values": [
+                {
+                  "role": "system",
+                  "content": "You are a design intelligence analyst. Analyze conversations to understand what users REALLY want to create. Extract: 1) True design intent, 2) Production requirements, 3) Implicit needs. Focus on single vs multiple objects, production vs concept, quality requirements."
+                },
+                {
+                  "role": "user",
+                  "content": "={{$json.conversationHistory.map(msg => `${msg.role}: ${msg.content}`).join('\\n')}}\n\nCurrent context: {{JSON.stringify($json.currentContext)}}\n\nAnalyze this conversation and determine the user's true design intent."
+                }
+              ]
+            },
+            "temperature": 0.3,
+            "maxTokens": 500
+          }
+        },
+        {
+          "name": "Intent Extraction",
+          "type": "n8n-nodes-base.function",
+          "position": [600, 0],
+          "parameters": {
+            "functionCode": "// Extract structured intent from GPT analysis\nconst analysis = $input.item.json.choices[0].message.content;\nconst currentContext = $('Webhook Trigger').item.json.currentContext;\n\n// Extract key insights using regex and keywords\nconst extractedIntent = {\n  singleObject: analysis.toLowerCase().includes('single') || analysis.toLowerCase().includes('one'),\n  productionReady: analysis.toLowerCase().includes('production') || analysis.toLowerCase().includes('professional'),\n  designCategory: extractDesignCategory(analysis),\n  qualityLevel: extractQualityLevel(analysis),\n  urgency: extractUrgency(analysis)\n};\n\nfunction extractDesignCategory(text) {\n  if (text.includes('logo')) return 'logo';\n  if (text.includes('graphic') || text.includes('t-shirt')) return 'graphic';\n  if (text.includes('illustration')) return 'illustration';\n  if (text.includes('pattern')) return 'pattern';\n  if (text.includes('text') || text.includes('typography')) return 'text';\n  return 'general';\n}\n\nfunction extractQualityLevel(text) {\n  if (text.includes('professional') || text.includes('high quality')) return 'professional';\n  if (text.includes('detailed') || text.includes('intricate')) return 'detailed';\n  return 'standard';\n}\n\nfunction extractUrgency(text) {\n  if (text.includes('urgent') || text.includes('asap')) return 'urgent';\n  return 'standard';\n}\n\nreturn {\n  json: {\n    originalInput: $('Webhook Trigger').item.json,\n    analysis: analysis,\n    extractedIntent: extractedIntent,\n    updatedContext: { ...currentContext, ...extractedIntent }\n  }\n};"
+          }
+        },
+        {
+          "name": "Readiness Check",
+          "type": "n8n-nodes-base.function",
+          "position": [800, 0],
+          "parameters": {
+            "functionCode": "// Determine if we have enough context to generate\nconst { updatedContext, extractedIntent } = $input.item.json;\n\n// Calculate completeness score\nconst requiredFields = ['designType', 'stylePreference', 'useCase'];\nconst optionalFields = ['printSize', 'designComplexity', 'placement'];\n\nconst completedRequired = requiredFields.filter(field => updatedContext[field]).length;\nconst completedOptional = optionalFields.filter(field => updatedContext[field]).length;\n\nconst completeness = (completedRequired / requiredFields.length) * 0.7 + \n                   (completedOptional / optionalFields.length) * 0.3;\n\nconst readyToGenerate = completeness >= 0.8 && \n                      updatedContext.designType && \n                      updatedContext.stylePreference;\n\nreturn {\n  json: {\n    ...updatedContext,\n    readyToGenerate,\n    completeness,\n    confidence: Math.min(completeness + (extractedIntent.singleObject ? 0.1 : 0), 1.0)\n  }\n};"
+          }
+        },
+        {
+          "name": "Route: Ready vs Continue",
+          "type": "n8n-nodes-base.if",
+          "position": [1000, 0],
+          "parameters": {
+            "conditions": {
+              "boolean": [
+                {
+                  "value1": "={{$json.readyToGenerate}}",
+                  "operation": "equal",
+                  "value2": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Prompt Construction Agent",
+          "type": "n8n-nodes-base.openAi",
+          "position": [1200, -100],
+          "parameters": {
+            "resource": "chat",
+            "model": "gpt-4",
+            "messages": {
+              "values": [
+                {
+                  "role": "system",
+                  "content": "You are a prompt engineering expert for production-ready design assets. Create precise prompts that ensure: single object generation, professional quality, production-ready specifications. NEVER create prompts that could result in multiple variations or concept boards."
+                },
+                {
+                  "role": "user",
+                  "content": "Context: {{JSON.stringify($json)}}\n\nCreate an optimized prompt for generating a single, professional, production-ready design asset."
+                }
+              ]
+            },
+            "temperature": 0.1,
+            "maxTokens": 200
+          }
+        },
+        {
+          "name": "Follow-up Question Agent",
+          "type": "n8n-nodes-base.openAi",
+          "position": [1200, 100],
+          "parameters": {
+            "resource": "chat",
+            "model": "gpt-4o-mini",
+            "messages": {
+              "values": [
+                {
+                  "role": "system",
+                  "content": "Generate a focused follow-up question to gather missing design context. Ask ONE specific question about the design requirements, focusing on production needs for large-format printing."
+                },
+                {
+                  "role": "user",
+                  "content": "Current context: {{JSON.stringify($json)}}\nCompleteness: {{$json.completeness}}\n\nGenerate the next question to ask the user."
+                }
+              ]
+            },
+            "temperature": 0.7,
+            "maxTokens": 150
+          }
+        },
+        {
+          "name": "Format Response",
+          "type": "n8n-nodes-base.function",
+          "position": [1400, 0],
+          "parameters": {
+            "functionCode": "// Format final response based on readiness\nconst input = $input.item.json;\n\nif (input.readyToGenerate) {\n  // Ready to generate response\n  const promptData = $('Prompt Construction Agent').item.json;\n  const optimizedPrompt = promptData.choices[0].message.content;\n  \n  return {\n    json: {\n      success: true,\n      readyToGenerate: true,\n      response: `Perfect! I have all the details I need to create your ${input.designType}. Let me generate this for you with optimal AI routing to save you money while delivering great results! 🎨💰`,\n      contextUpdate: input,\n      confidence: input.confidence,\n      reasoning: 'Context gathering complete - ready for OCIL generation',\n      optimizedPrompt: optimizedPrompt,\n      enhancedPrompt: optimizedPrompt + ', professional quality artwork, high-resolution design, large-format optimized, single design object isolated on white background, no variations, merchandise ready',\n      finalContext: input,\n      generationMetadata: {\n        modelRecommendation: determineModel(input),\n        estimatedCost: estimateCost(input),\n        reasoning: 'Intelligent routing based on context',\n        qualityPrediction: 0.85\n      }\n    }\n  };\n} else {\n  // Continue conversation response\n  const questionData = $('Follow-up Question Agent').item.json;\n  const nextQuestion = questionData.choices[0].message.content;\n  \n  return {\n    json: {\n      success: true,\n      readyToGenerate: false,\n      response: nextQuestion,\n      contextUpdate: input,\n      confidence: input.confidence,\n      reasoning: 'GPT-4o Mini powered conversation analysis'\n    }\n  };\n}\n\nfunction determineModel(context) {\n  // Simple routing logic - can be enhanced\n  if (context.designComplexity === 'highly-detailed' || context.printSize === 'oversized') {\n    return 'dalle3';\n  }\n  return 'sd3'; // Cheaper for most cases\n}\n\nfunction estimateCost(context) {\n  const model = determineModel(context);\n  return model === 'dalle3' ? 0.04 : 0.02;\n}"
+          }
+        }
+      ],
+      "generation_workflow": [
+        {
+          "name": "Generation Webhook",
+          "type": "n8n-nodes-base.webhook",
+          "position": [0, 0],
+          "parameters": {
+            "path": "ocil-generation",
+            "httpMethod": "POST",
+            "authentication": "headerAuth"
+          }
+        },
+        {
+          "name": "AI Generation Router",
+          "type": "n8n-nodes-base.if",
+          "position": [200, 0],
+          "parameters": {
+            "conditions": {
+              "string": [
+                {
+                  "value1": "={{$json.generationMetadata.modelRecommendation}}",
+                  "operation": "equal",
+                  "value2": "dalle3"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "DALL-E 3 Generation",
+          "type": "n8n-nodes-base.openAi",
+          "position": [400, -100],
+          "parameters": {
+            "resource": "image",
+            "operation": "generate",
+            "prompt": "={{$('Generation Webhook').item.json.enhancedPrompt}}",
+            "size": "1024x1024",
+            "quality": "hd",
+            "style": "natural"
+          }
+        },
+        {
+          "name": "Stable Diffusion 3 Generation",
+          "type": "n8n-nodes-base.httpRequest",
+          "position": [400, 100],
+          "parameters": {
+            "method": "POST",
+            "url": "https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-3-medium-diffusers",
+            "headers": {
+              "Authorization": "Bearer {{$credentials.huggingFaceApi.apiKey}}"
+            },
+            "body": {
+              "inputs": "={{$('Generation Webhook').item.json.enhancedPrompt}}",
+              "parameters": {
+                "guidance_scale": 7.5,
+                "num_inference_steps": 28
+              }
+            }
+          }
+        },
+        {
+          "name": "Background Removal",
+          "type": "n8n-nodes-base.httpRequest",
+          "position": [600, 0],
+          "parameters": {
+            "method": "POST",
+            "url": "https://api.remove.bg/v1.0/removebg",
+            "headers": {
+              "X-Api-Key": "{{$credentials.removeBgApi.apiKey}}"
+            },
+            "body": {
+              "image_url": "={{$input.item.json.imageUrl || $input.item.json.data[0].url}}",
+              "format": "png",
+              "type": "product",
+              "crop": false
+            }
+          }
+        },
+        {
+          "name": "Quality Validation",
+          "type": "n8n-nodes-base.function",
+          "position": [800, 0],
+          "parameters": {
+            "functionCode": "// Validate asset quality\nconst backgroundRemovalResult = $input.item.json;\nconst originalGeneration = $input.item.json;\n\n// Simple quality checks\nconst qualityScore = 0.8; // Would use actual image analysis\nconst backgroundRemovalSuccess = backgroundRemovalResult.resultUrl ? true : false;\n\nreturn {\n  json: {\n    success: true,\n    imageUrl: originalGeneration.imageUrl || originalGeneration.data[0].url,\n    transparentImageUrl: backgroundRemovalResult.resultUrl,\n    metadata: {\n      modelUsed: $('AI Generation Router').item.json.modelRecommendation,\n      actualCost: $('AI Generation Router').item.json.modelRecommendation === 'dalle3' ? 0.04 : 0.02,\n      processingTime: 30,\n      qualityScore: qualityScore,\n      backgroundRemovalSuccess: backgroundRemovalSuccess,\n      assetDimensions: {\n        width: 1024,\n        height: 1024\n      }\n    }\n  }\n};"
+          }
+        }
+      ]
+    },
+    "required_credentials": [
+      {
+        "name": "openAiApi",
+        "type": "openAiApi",
+        "description": "OpenAI API key for GPT-4o Mini and DALL-E 3"
+      },
+      {
+        "name": "huggingFaceApi",
+        "type": "httpHeaderAuth",
+        "description": "HuggingFace API key for Stable Diffusion 3"
+      },
+      {
+        "name": "removeBgApi",
+        "type": "httpHeaderAuth",
+        "description": "Remove.bg API key for background removal"
+      },
+      {
+        "name": "webhookAuth",
+        "type": "httpHeaderAuth",
+        "description": "Bearer token for webhook authentication"
+      }
+    ],
+    "environment_variables": [
+      "N8N_WEBHOOK_URL",
+      "N8N_API_KEY",
+      "OPENAI_API_KEY",
+      "HUGGINGFACE_API_KEY",
+      "REMOVEBG_API_KEY"
+    ]
+  }
+}

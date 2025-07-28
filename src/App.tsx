@@ -28,6 +28,16 @@ const Design = lazy(() =>
   })
 );
 
+// OCIL Design page - Conversational AI-powered design generation
+const DesignOCIL = lazy(() => 
+  import('./pages/design-ocil').then(module => ({
+    default: module.default
+  })).catch(err => {
+    console.error('Failed to load OCIL Design page:', err);
+    throw err;
+  })
+);
+
 // PHASE 1: Disabled - Catalog page
 // const Catalog = lazy(() => 
 //   import('./pages/Catalog').catch(err => {
@@ -48,6 +58,14 @@ const Canvas = lazy(() =>
 const LegacyCanvas = lazy(() => 
   import('./pages/LegacyCanvas').catch(err => {
     console.error('Failed to load LegacyCanvas page:', err);
+    throw err;
+  })
+);
+
+// Canvas Demo - Test dynamic product templates
+const CanvasDemo = lazy(() => 
+  import('./components/canvas/CanvasDemo').catch(err => {
+    console.error('Failed to load CanvasDemo component:', err);
     throw err;
   })
 );
@@ -206,6 +224,15 @@ function App() {
                     </Suspense>
                   </ErrorBoundary>
                 } />
+
+                {/* OCIL Design - Conversational AI-powered design generation */}
+                <Route path="/design-ocil" element={
+                  <ErrorBoundary fallback={<RouteErrorFallback route="OCIL Design Assistant" />}>
+                    <Suspense fallback={<CanvasLoadingFallback />}>
+                      <DesignOCIL />
+                    </Suspense>
+                  </ErrorBoundary>
+                } />
                 
                 <Route path="/canvas" element={
                   <ErrorBoundary fallback={<RouteErrorFallback route="Canvas Editor" />}>
@@ -219,6 +246,14 @@ function App() {
                   <ErrorBoundary fallback={<RouteErrorFallback route="Legacy Canvas" />}>
                     <Suspense fallback={<CanvasLoadingFallback />}>
                       <LegacyCanvas />
+                    </Suspense>
+                  </ErrorBoundary>
+                } />
+
+                <Route path="/canvas-demo" element={
+                  <ErrorBoundary fallback={<RouteErrorFallback route="Canvas Demo" />}>
+                    <Suspense fallback={<CanvasLoadingFallback />}>
+                      <CanvasDemo />
                     </Suspense>
                   </ErrorBoundary>
                 } />
