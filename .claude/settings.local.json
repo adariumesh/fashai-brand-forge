@@ -98,7 +98,10 @@
       "Bash(PRINTIFY_API_TOKEN=your_token node scripts/directPrintifyFetch.js)",
       "Bash(./deploy-ocil.sh:*)",
       "WebFetch(domain:n8n.io)",
-      "Bash(open clear-database.html)"
+      "Bash(open clear-database.html)",
+      "Bash(python:*)",
+      "Bash(pip install:*)",
+      "Bash(cat:*)"
     ],
     "deny": []
   }

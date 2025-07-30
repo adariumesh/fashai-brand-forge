@@ -4,9 +4,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/sonner';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { Suspense, lazy, useEffect } from 'react';
+import { logger } from '@/utils/logger';
 import {
   LoadingFallback,
-  CanvasLoadingFallback,
+  // CanvasLoadingFallback,     // Removed - canvas disabled
   // CatalogLoadingFallback,    // PHASE 1: Disabled
   AuthLoadingFallback,
   CheckoutLoadingFallback,
@@ -23,7 +24,7 @@ const Design = lazy(() =>
   import('./pages/Design').then(module => ({
     default: module.default
   })).catch(err => {
-    console.error('Failed to load Design page:', err);
+    logger.error('Failed to load Design page', { error: err.message });
     throw err;
   })
 );
@@ -33,7 +34,7 @@ const DesignOCIL = lazy(() =>
   import('./pages/design-ocil').then(module => ({
     default: module.default
   })).catch(err => {
-    console.error('Failed to load OCIL Design page:', err);
+    logger.error('Failed to load OCIL Design page', { error: err.message });
     throw err;
   })
 );
@@ -46,48 +47,30 @@ const DesignOCIL = lazy(() =>
 //   })
 // );
 
-// Canvas editor - Main enhanced canvas with modern features
-const Canvas = lazy(() => 
-  import('./pages/Canvas').catch(err => {
-    console.error('Failed to load Canvas page:', err);
-    throw err;
-  })
-);
+// Canvas editor removed - using direct Printify integration instead
 
-// Legacy Canvas editor - Simple backup canvas
-const LegacyCanvas = lazy(() => 
-  import('./pages/LegacyCanvas').catch(err => {
-    console.error('Failed to load LegacyCanvas page:', err);
-    throw err;
-  })
-);
+// LegacyCanvas removed during Phase 3 optimization
 
-// Canvas Demo - Test dynamic product templates
-const CanvasDemo = lazy(() => 
-  import('./components/canvas/CanvasDemo').catch(err => {
-    console.error('Failed to load CanvasDemo component:', err);
-    throw err;
-  })
-);
+// CanvasDemo removed during Phase 3 optimization
 
 // Checkout flow - critical for conversion
 const Checkout = lazy(() => 
   import('./pages/Checkout').catch(err => {
-    console.error('Failed to load Checkout page:', err);
+    logger.error('Failed to load Checkout page', { error: err.message });
     throw err;
   })
 );
 
 const GuestCheckout = lazy(() => 
   import('./pages/GuestCheckout').catch(err => {
-    console.error('Failed to load GuestCheckout page:', err);
+    logger.error('Failed to load GuestCheckout page', { error: err.message });
     throw err;
   })
 );
 
 const OrderConfirmation = lazy(() => 
   import('./pages/OrderConfirmation').catch(err => {
-    console.error('Failed to load OrderConfirmation page:', err);
+    logger.error('Failed to load OrderConfirmation page', { error: err.message });
     throw err;
   })
 );
@@ -95,14 +78,14 @@ const OrderConfirmation = lazy(() =>
 // MVP Library page - Essential for asset management
 const Library = lazy(() => 
   import('./pages/Library').catch(err => {
-    console.error('Failed to load Library page:', err);
+    logger.error('Failed to load Library page', { error: err.message });
     throw err;
   })
 );
 
 const Auth = lazy(() => 
   import('./pages/Auth').catch(err => {
-    console.error('Failed to load Auth page:', err);
+    logger.error('Failed to load Auth page', { error: err.message });
     throw err;
   })
 );
@@ -161,7 +144,7 @@ const Auth = lazy(() =>
 
 const NotFound = lazy(() => 
   import('./pages/NotFound').catch(err => {
-    console.error('Failed to load NotFound page:', err);
+    logger.error('Failed to load NotFound page', { error: err.message });
     throw err;
   })
 );
@@ -185,7 +168,7 @@ const useRoutePreloading = () => {
       const productButtons = document.querySelectorAll('[data-product-action]');
       productButtons.forEach(button => {
         button.addEventListener('click', () => {
-          import('./pages/Checkout');
+          void import('./pages/Checkout');
         }, { once: true });
       });
     };
@@ -219,7 +202,7 @@ function App() {
                 {/* Design and canvas routes - heavy components */}
                 <Route path="/design" element={
                   <ErrorBoundary fallback={<RouteErrorFallback route="Design Editor" />}>
-                    <Suspense fallback={<CanvasLoadingFallback />}>
+                    <Suspense fallback={<LoadingFallback />}>
                       <Design />
                     </Suspense>
                   </ErrorBoundary>
@@ -228,35 +211,17 @@ function App() {
                 {/* OCIL Design - Conversational AI-powered design generation */}
                 <Route path="/design-ocil" element={
                   <ErrorBoundary fallback={<RouteErrorFallback route="OCIL Design Assistant" />}>
-                    <Suspense fallback={<CanvasLoadingFallback />}>
+                    <Suspense fallback={<LoadingFallback />}>
                       <DesignOCIL />
                     </Suspense>
                   </ErrorBoundary>
                 } />
                 
-                <Route path="/canvas" element={
-                  <ErrorBoundary fallback={<RouteErrorFallback route="Canvas Editor" />}>
-                    <Suspense fallback={<CanvasLoadingFallback />}>
-                      <Canvas />
-                    </Suspense>
-                  </ErrorBoundary>
-                } />
+                {/* Canvas route removed - using direct Printify integration instead */}
 
-                <Route path="/legacy-canvas" element={
-                  <ErrorBoundary fallback={<RouteErrorFallback route="Legacy Canvas" />}>
-                    <Suspense fallback={<CanvasLoadingFallback />}>
-                      <LegacyCanvas />
-                    </Suspense>
-                  </ErrorBoundary>
-                } />
+                {/* LegacyCanvas route removed during Phase 3 optimization */}
 
-                <Route path="/canvas-demo" element={
-                  <ErrorBoundary fallback={<RouteErrorFallback route="Canvas Demo" />}>
-                    <Suspense fallback={<CanvasLoadingFallback />}>
-                      <CanvasDemo />
-                    </Suspense>
-                  </ErrorBoundary>
-                } />
+                {/* CanvasDemo route removed during Phase 3 optimization */}
 
                 {/* PHASE 1: Disabled - Non-essential route */}
                 {/* <Route path="/place" element={

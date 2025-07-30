@@ -1,4 +1,4 @@
-// OCIL Conversational Design Form - GPT-4 powered design conversation
+// Print-Production OCIL Conversational Design Form - State-of-the-art AI orchestration
 import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,11 +18,8 @@ import {
   DollarSign
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { globalCostTracker, logConversationCosts, calculateOCILCosts } from '@/utils/ocilCostCalculator';
-import { n8nOCILService, generateSessionId, type ConversationContext as N8NConversationContext } from '@/services/n8nOCILService';
-
-// Use the ConversationContext from n8n service
-type ConversationContext = N8NConversationContext;
+import { logger } from '@/utils/logger';
+import { printProductionOCIL, generateSessionId, type ConversationContext } from '@/services/ocil/printProductionOCIL';
 
 interface ChatMessage {
   id: string;
@@ -88,12 +85,12 @@ export const ConversationalPromptForm = ({ onOCILComplete, user }: Conversationa
     inputRef.current?.focus();
   }, []);
 
-  // Add initial AI greeting message and initialize cost tracking
+  // Add initial AI greeting message
   useEffect(() => {
     const initialMessage: ChatMessage = {
       id: 'initial-greeting',
       role: 'assistant',
-      content: "Hi! I'm your OCIL design assistant, specialized in creating professional, intricate designs perfect for large prints. I'll ask smart questions to understand your vision and generate detailed graphics optimized for screen printing, DTG, or any print method. What kind of large-format design do you need?",
+      content: "Hi! I'm your Print-Production OCIL assistant, specialized in creating print-ready designs for clothing and accessories. I use intelligent conversation and placement optimization to generate designs that work perfectly for screen printing, DTG, or embroidery. What design would you like to create?",
       timestamp: new Date(),
       metadata: {
         contextGathered: {},
@@ -102,13 +99,9 @@ export const ConversationalPromptForm = ({ onOCILComplete, user }: Conversationa
       }
     };
     setMessages([initialMessage]);
-    
-    // Initialize cost tracking
-    globalCostTracker.startConversation(conversationId);
-    globalCostTracker.addMessage(conversationId, 'assistant', initialMessage.content);
   }, [conversationId]);
 
-  // Handle conversation with GPT-4
+  // Handle conversation with Print-Production OCIL
   const handleConversation = async (userMessage: string) => {
     if (!userMessage.trim()) return;
 
@@ -123,20 +116,22 @@ export const ConversationalPromptForm = ({ onOCILComplete, user }: Conversationa
     setMessages(prev => [...prev, userMsg]);
     setCurrentInput('');
     setIsConversing(true);
-    
-    // Track user message cost
-    globalCostTracker.addMessage(conversationId, 'user', userMessage.trim());
 
     try {
-      // Call n8n OCIL conversation service
-      console.log('🤖 Calling n8n OCIL conversation service...');
+      // Call Print-Production OCIL conversation service
+      logger.info('Initiating Print-Production OCIL conversation', {
+        messageCount: messages.length + 1,
+        userId: user?.id,
+        sessionId,
+        contextKeys: Object.keys(conversationContext)
+      });
       
       const conversationHistory = [...messages, userMsg].map(msg => ({
         role: msg.role,
         content: msg.content
       }));
 
-      const data = await n8nOCILService.processConversation({
+      const data = await printProductionOCIL.processConversation({
         conversationHistory,
         currentContext: conversationContext,
         userId: user?.id,
@@ -144,7 +139,12 @@ export const ConversationalPromptForm = ({ onOCILComplete, user }: Conversationa
         sessionId
       });
 
-      console.log('🤖 n8n OCIL Response:', data);
+      logger.info('Print-Production OCIL conversation response received', {
+        success: data.success,
+        readyToGenerate: data.readyToGenerate,
+        confidence: data.confidence,
+        contextUpdate: !!data.contextUpdate
+      });
 
       // Add AI response
       const aiMsg: ChatMessage = {
@@ -161,19 +161,11 @@ export const ConversationalPromptForm = ({ onOCILComplete, user }: Conversationa
 
       setMessages(prev => [...prev, aiMsg]);
 
-      // Track AI response cost
-      globalCostTracker.addMessage(conversationId, 'assistant', data.response || "I understand. Let me ask you another question to perfect your design...");
-      
-      // Update real-time cost display
-      const currentMessages = [...messages, userMsg, aiMsg].map(msg => ({
-        role: msg.role,
-        content: msg.content
-      }));
-      const costs = calculateOCILCosts(currentMessages, 'openai-dalle3'); // Default estimation
+      // Update simple cost tracking
       setCurrentCosts({
-        conversation: costs.conversationCost,
-        total: costs.totalCost,
-        projected: costs.conversationCost + 0.04 // Add estimated generation cost
+        conversation: 0.001 * (messages.length + 2), // Simple estimation
+        total: 0.001 * (messages.length + 2),
+        projected: 0.001 * (messages.length + 2) + 0.04 // Add estimated generation cost
       });
 
       // Update conversation context
@@ -183,11 +175,11 @@ export const ConversationalPromptForm = ({ onOCILComplete, user }: Conversationa
 
       // Check if ready to generate
       if (data.readyToGenerate && data.optimizedPrompt && data.finalContext) {
-        console.log('✅ n8n OCIL conversation complete, ready to generate:', {
+        logger.business('OCIL conversation completed - ready for generation', {
           optimizedPrompt: data.optimizedPrompt,
-          enhancedPrompt: data.enhancedPrompt,
-          context: data.finalContext,
-          generationMetadata: data.generationMetadata
+          designType: data.finalContext.designType,
+          placement: data.finalContext.placement,
+          confidence: data.confidence
         });
         
         setConversationStage('ready');
@@ -196,7 +188,7 @@ export const ConversationalPromptForm = ({ onOCILComplete, user }: Conversationa
         const completionMsg: ChatMessage = {
           id: `completion-${Date.now()}`,
           role: 'assistant',
-          content: `Perfect! I have everything I need. I'll now generate your ${data.finalContext?.designType} with optimized AI routing. This should save you money while delivering excellent results! 🎨💰`,
+          content: `Perfect! I have everything I need. I'll now generate your print-optimized ${data.finalContext?.designType} for ${data.finalContext?.placement}. This design will be optimized for production quality! 🎨⚡`,
           timestamp: new Date(),
           metadata: {
             contextGathered: data.finalContext,
@@ -209,32 +201,38 @@ export const ConversationalPromptForm = ({ onOCILComplete, user }: Conversationa
         
         // Auto-trigger generation after brief delay
         setTimeout(() => {
-          handleN8NGeneration(data.optimizedPrompt, data.enhancedPrompt, data.finalContext, data.generationMetadata);
+          handleOCILGeneration(data.optimizedPrompt, data.enhancedPrompt, data.finalContext, data.generationMetadata);
         }, 2000);
       } else {
         setConversationStage('gathering');
       }
 
     } catch (error) {
-      console.error('❌ OCIL conversation error:', error);
+      logger.error('OCIL conversation failed', {
+        error: error instanceof Error ? error.message : String(error),
+        userId: user?.id,
+        sessionId,
+        messageCount: messages.length
+      });
       
-      // Add error recovery message
+      // Add intelligent error recovery message
       const errorMsg: ChatMessage = {
         id: `error-${Date.now()}`,
         role: 'assistant',
-        content: "I'm having trouble connecting to my analysis engine. Let me try a different approach. Can you tell me more about what you want to design?",
+        content: "I'm experiencing a temporary connection issue. Let me help you directly! Please describe your design idea in detail, including: what type of design you want, the style you prefer, and where you'd like it placed on the garment. I can still generate great results for you!",
         timestamp: new Date()
       };
       
       setMessages(prev => [...prev, errorMsg]);
-      toast.error('Conversation service temporarily unavailable - falling back to direct assistance');
+      setConversationStage('gathering');
+      toast.error('OCIL service unavailable - providing direct assistance');
     } finally {
       setIsConversing(false);
     }
   };
 
-  // Handle n8n OCIL generation with intelligent routing
-  const handleN8NGeneration = async (
+  // Handle Print-Production OCIL generation with intelligent routing
+  const handleOCILGeneration = async (
     optimizedPrompt: string, 
     enhancedPrompt?: string, 
     context?: ConversationContext, 
@@ -244,16 +242,16 @@ export const ConversationalPromptForm = ({ onOCILComplete, user }: Conversationa
     setConversationStage('generating');
 
     try {
-      console.log('🚀 Starting n8n OCIL generation:', {
+      logger.business('Starting OCIL generation', {
         optimizedPrompt,
-        enhancedPrompt,
-        context,
-        generationMetadata,
+        designType: context?.designType,
+        placement: context?.placement,
+        modelRecommendation: generationMetadata?.modelRecommendation,
         userId: user?.id,
         sessionId
       });
 
-      const result = await n8nOCILService.processGeneration({
+      const result = await printProductionOCIL.processGeneration({
         optimizedPrompt,
         enhancedPrompt: enhancedPrompt || optimizedPrompt,
         finalContext: context as ConversationContext,
@@ -265,57 +263,75 @@ export const ConversationalPromptForm = ({ onOCILComplete, user }: Conversationa
         sessionId
       });
 
-      console.log('✅ n8n OCIL generation complete:', result);
+      logger.business('OCIL generation completed successfully', {
+        modelUsed: result.metadata.modelUsed,
+        actualCost: result.metadata.actualCost,
+        processingTime: result.metadata.processingTime,
+        placementOptimized: result.metadata.placementOptimized,
+        printReady: result.metadata.printReady
+      });
 
       if (result.success && result.imageUrl) {
-        // Track final generation cost
+        // Track final generation cost for development
         const modelUsed = result.metadata.modelUsed === 'sd3' ? 'huggingface-sd3' : 'openai-dalle3';
-        globalCostTracker.setGeneration(conversationId, modelUsed);
         
-        // Log final conversation costs for development
-        const allMessages = messages.map(msg => ({ role: msg.role, content: msg.content }));
-        logConversationCosts(allMessages, modelUsed);
-        
-        // Success - call parent callback with all n8n OCIL data
+        // Success - call parent callback with Print-Production OCIL data
         onOCILComplete(
           optimizedPrompt,
           enhancedPrompt || optimizedPrompt,
           context as ConversationContext,
-          result.transparentImageUrl || result.imageUrl, // Prefer transparent version
+          result.imageUrl,
           {
             modelUsed: result.metadata.modelUsed,
             costSavings: generationMetadata?.estimatedCost ? generationMetadata.estimatedCost - result.metadata.actualCost : 0,
-            reasoning: generationMetadata?.reasoning || 'n8n OCIL routing applied',
+            reasoning: generationMetadata?.reasoning || 'Print-Production OCIL routing applied',
             conversationLength: messages.length,
             totalCost: result.metadata.actualCost,
             savingsPercentage: Math.round((1 - result.metadata.actualCost / 0.04) * 100), // vs baseline DALL-E 3
             conversationCost: currentCosts.conversation,
             totalConversationCost: currentCosts.conversation + result.metadata.actualCost,
-            // Additional n8n-specific metadata
+            // Additional Print-Production OCIL metadata
             processingTime: result.metadata.processingTime,
             qualityScore: result.metadata.qualityScore,
-            backgroundRemovalSuccess: result.metadata.backgroundRemovalSuccess,
+            placementOptimized: result.metadata.placementOptimized,
+            printReady: result.metadata.printReady,
             assetDimensions: result.metadata.assetDimensions
           }
         );
       } else {
-        throw new Error(result.error || 'n8n OCIL generation failed');
+        throw new Error(result.error || 'Print-Production OCIL generation failed');
       }
 
     } catch (error) {
-      console.error('❌ n8n OCIL generation failed:', error);
+      logger.error('Print-Production OCIL generation failed', {
+        error: error instanceof Error ? error.message : String(error),
+        userId: user?.id,
+        sessionId,
+        optimizedPrompt
+      });
       toast.error(`Generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
       
-      // Add failure message to chat
+      // Add failure message with recovery options
       const failureMsg: ChatMessage = {
         id: `failure-${Date.now()}`,
         role: 'assistant',
-        content: "I encountered an issue generating your design. Let's try rephrasing your request or I can suggest some alternatives.",
+        content: "I encountered an issue generating your design. This might be due to a temporary service issue. Would you like to try again with a slightly different description, or would you prefer to use our simple design generator instead?",
         timestamp: new Date()
       };
       
       setMessages(prev => [...prev, failureMsg]);
       setConversationStage('gathering');
+      
+      // Add recovery button or options
+      setTimeout(() => {
+        const recoveryMsg: ChatMessage = {
+          id: `recovery-${Date.now()}`,
+          role: 'assistant',
+          content: "💡 **Recovery Options:**\n• Try rewording your design request\n• Simplify the description\n• Or click here to use the simple design generator: [Switch to Simple Mode]",
+          timestamp: new Date()
+        };
+        setMessages(prev => [...prev, recoveryMsg]);
+      }, 2000);
     } finally {
       setIsGenerating(false);
     }

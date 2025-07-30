@@ -4,12 +4,14 @@ import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
 import { SimplePromptForm } from '@/components/design/SimplePromptForm';
+import { GenerationErrorBoundary } from '@/components/ui/AIErrorBoundary';
 import { imageStorageService } from '@/lib/imageStorageService';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { ArrowRight, Save, Plus, Palette } from 'lucide-react';
 import { toast } from 'sonner';
+import { logger } from '@/utils/logger';
 import { useNavigate } from 'react-router-dom';
 
 const Design = () => {
@@ -47,7 +49,12 @@ const Design = () => {
       return;
     }
 
-    console.log('🎨 Asset generated:', { prompt, imageUrl });
+    logger.business('Simple design asset generated', {
+      prompt: prompt,
+      imageUrl: imageUrl,
+      userId: user?.id,
+      timestamp: new Date().toISOString()
+    });
     setGeneratedAsset({ imageUrl, prompt });
     toast.success('Design asset created! Now save it to your gallery.');
   };
@@ -64,14 +71,16 @@ const Design = () => {
       let finalImageUrl = generatedAsset.imageUrl;
       
       // Step 1: Remove background for transparent assets
-      console.log('🎨 Attempting background removal for transparent asset...');
+      logger.info('Attempting background removal for transparent asset');
       try {
         const { data: bgRemovalResult, error: bgError } = await supabase.functions.invoke('remove-background', {
           body: { imageUrl: generatedAsset.imageUrl }
         });
 
         if (!bgError && bgRemovalResult?.success && bgRemovalResult?.processedImage) {
-          console.log('✅ Background removed successfully using:', bgRemovalResult.method);
+          logger.info('Background removed successfully', {
+            method: bgRemovalResult.method
+          });
           finalImageUrl = bgRemovalResult.processedImage; // This will be base64
           
           if (bgRemovalResult.method === 'remove_bg_api') {
@@ -80,16 +89,20 @@ const Design = () => {
             toast.info('⚠️ Using original image - Remove.bg API not configured');
           }
         } else {
-          console.warn('⚠️ Background removal service failed:', bgError?.message || 'Unknown error');
+          logger.warn('Background removal service failed', {
+            error: bgError?.message || 'Unknown error'
+          });
           toast.info('Using original image - background removal service unavailable');
         }
       } catch (bgRemovalError) {
-        console.warn('⚠️ Background removal error:', bgRemovalError);
+        logger.warn('Background removal error', {
+          error: bgRemovalError instanceof Error ? bgRemovalError.message : String(bgRemovalError)
+        });
         toast.info('Using original image - background removal service failed');
       }
 
       // Step 2: Convert to permanent storage (supports both URL and base64)
-      console.log('📥 Converting to permanent storage...');
+      logger.info('Converting to permanent storage');
       const storageResult = await imageStorageService.storeImagePermanently(
         finalImageUrl,
         user.id,
@@ -100,7 +113,10 @@ const Design = () => {
         throw new Error(storageResult.errorMessage || 'Failed to store image permanently');
       }
 
-      console.log('✅ Image stored permanently:', storageResult.permanentUrl);
+      logger.info('Image stored permanently', {
+        permanentUrl: storageResult.permanentUrl,
+        storagePath: storageResult.storagePath
+      });
 
       // Step 2: Save asset with permanent URL AND base64 to database
       const { error } = await supabase
@@ -129,9 +145,17 @@ const Design = () => {
       if (error) throw error;
       
       toast.success('Design asset saved to gallery with permanent URL!');
-      console.log('💾 Asset saved with permanent URL:', storageResult.permanentUrl);
+      logger.business('Asset saved to gallery', {
+        permanentUrl: storageResult.permanentUrl,
+        userId: user.id,
+        prompt: generatedAsset.prompt,
+        timestamp: new Date().toISOString()
+      });
     } catch (error) {
-      console.error('Save error:', error);
+      logger.error('Failed to save asset to gallery', {
+        error: error instanceof Error ? error.message : String(error),
+        userId: user?.id
+      });
       toast.error(`Failed to save asset: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setIsSaving(false);
@@ -177,10 +201,12 @@ const Design = () => {
         {/* Generation Form */}
         {!generatedAsset && (
           <div className="mb-8">
-            <SimplePromptForm 
-              onSubmit={handleAssetGeneration}
-              showSuccessFlow={false}
-            />
+            <GenerationErrorBoundary>
+              <SimplePromptForm 
+                onSubmit={handleAssetGeneration}
+                showSuccessFlow={false}
+              />
+            </GenerationErrorBoundary>
           </div>
         )}
 
@@ -256,9 +282,10 @@ const Design = () => {
             {/* Instructions */}
             <Card className="bg-promptheos-gold/10 border-promptheos-gold/30">
               <div className="p-4 text-center">
-                <p className="text-sm text-promptheos-charcoal">
-                  💡 <strong>Next Steps:</strong> Save your asset to the gallery, then go to Canvas to layer it on product templates
+                <p className="text-sm text-promptheos-charcoal mb-2">
+                  💡 <strong>Next Steps:</strong> Save your print-optimized asset to the gallery, then go to Canvas to layer it on product templates
                 </p>
+                {/* Note: Cost savings display removed for simple generation workflow */}
               </div>
             </Card>
           </div>
@@ -269,11 +296,29 @@ const Design = () => {
           <Card className="bg-blue-50 border-blue-200">
             <div className="p-6 text-center">
               <h3 className="font-semibold text-blue-900 mb-2">
-                ✨ Generate Transparent Design Assets
+                🤖 Print-Production OCIL Assistant
               </h3>
-              <p className="text-sm text-blue-800">
-                Describe your design idea and we'll create a transparent PNG asset that you can layer on product templates in the canvas editor.
+              <p className="text-sm text-blue-800 mb-3">
+                Our intelligent conversation system optimizes your designs for print production with placement intelligence and cost-effective AI routing.
               </p>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+                <div className="bg-white/50 rounded p-2">
+                  <div className="font-medium text-blue-900">🎯 Smart Questions</div>
+                  <div className="text-blue-700">1-2 rounds avg</div>
+                </div>
+                <div className="bg-white/50 rounded p-2">
+                  <div className="font-medium text-blue-900">💰 Cost Optimized</div>
+                  <div className="text-blue-700">AI model selection</div>
+                </div>
+                <div className="bg-white/50 rounded p-2">
+                  <div className="font-medium text-blue-900">📐 Placement Ready</div>
+                  <div className="text-blue-700">Print specifications</div>
+                </div>
+                <div className="bg-white/50 rounded p-2">
+                  <div className="font-medium text-blue-900">⚡ Enhanced Results</div>
+                  <div className="text-blue-700">Research-driven</div>
+                </div>
+              </div>
             </div>
           </Card>
         )}

@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Search, Filter, Heart, Download, Eye, Palette, Plus, Trash2, RefreshCw, Upload } from 'lucide-react';
 import { cleanupBrokenAssets, getCleanupSummary } from '@/utils/migrateBrokenAssets';
 import { toast } from 'sonner';
+import { logger } from '@/utils/logger';
 
 export interface Asset {
   id: string;
@@ -96,7 +97,10 @@ const Library = () => {
 
       setAssets(transformedAssets);
     } catch (error) {
-      console.error('Error fetching assets:', error);
+      logger.error('Error fetching assets', {
+        error: error instanceof Error ? error.message : String(error),
+        userId: user?.id
+      });
       toast.error('Failed to load design assets');
     }
   };
@@ -125,25 +129,9 @@ const Library = () => {
     );
   };
 
-  // Navigate to canvas with selected assets
+  // Legacy canvas navigation - removed, using direct Printify integration
   const handleUseInCanvas = () => {
-    if (selectedAssets.length === 0) {
-      toast.error('Please select at least one asset');
-      return;
-    }
-
-    const selectedAssetData = assets.filter(asset => selectedAssets.includes(asset.id));
-    console.log('🎨 Navigating to canvas with assets:', selectedAssetData);
-    
-    navigate('/canvas', {
-      state: {
-        selectedAssets: selectedAssetData.map(asset => ({
-          id: asset.id,
-          asset_url: asset.url,
-          prompt: asset.metadata.original_prompt || asset.name
-        }))
-      }
-    });
+    toast.info('Canvas feature has been replaced with direct Printify integration. Use "Upload to Printify" instead.');
   };
 
   // Generate more assets
@@ -170,7 +158,10 @@ const Library = () => {
       setSelectedAssets([]);
       fetchAssets();
     } catch (error) {
-      console.error('Delete error:', error);
+      logger.error('Delete error', {
+        error: error instanceof Error ? error.message : String(error),
+        userId: user?.id
+      });
       toast.error('Failed to delete assets');
     }
   };
@@ -207,10 +198,10 @@ const Library = () => {
           
           // Check if we have base64 data stored in metadata (faster)
           if (asset.metadata.base64_data) {
-            console.log(`⚡ Using stored base64 for: ${asset.name}`);
+            logger.info('Using stored base64 for asset', { assetName: asset.name });
             base64 = asset.metadata.base64_data;
           } else {
-            console.log(`📥 Fetching image from URL for: ${asset.name}`);
+            logger.info('Fetching image from URL for asset', { assetName: asset.name });
             // Fallback: Fetch image from Supabase Storage URL
             const response = await fetch(asset.url);
             if (!response.ok) {
@@ -226,14 +217,23 @@ const Library = () => {
               reader.readAsDataURL(blob);
             });
 
-            console.log(`📊 Image size: ${Math.round(blob.size / 1024)}KB`);
+            logger.info('Image processed for upload', { 
+              assetName: asset.name,
+              sizeKB: Math.round(blob.size / 1024)
+            });
           }
 
-          console.log(`📤 Uploading to Printify: ${asset.name}`);
+          logger.info('Starting Printify upload', { assetName: asset.name });
 
           // Upload to Printify via Edge Function
-          console.log(`🔗 Calling Edge Function: /functions/v1/printify-image-upload`);
-          console.log(`📝 Payload size: ${JSON.stringify({base64Image: base64, fileName: `${asset.name.replace(/[^a-zA-Z0-9]/g, '-')}.png`}).length} characters`);
+          const fileName = `${asset.name.replace(/[^a-zA-Z0-9]/g, '-')}.png`;
+          const payload = { base64Image: base64, fileName };
+          
+          logger.info('Calling Printify upload Edge Function', {
+            assetName: asset.name,
+            fileName,
+            payloadSizeChars: JSON.stringify(payload).length
+          });
           
           const uploadResponse = await fetch('https://nfqvhexieeqbrounrswl.supabase.co/functions/v1/printify-image-upload', {
             method: 'POST',
@@ -241,18 +241,22 @@ const Library = () => {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
             },
-            body: JSON.stringify({
-              base64Image: base64,
-              fileName: `${asset.name.replace(/[^a-zA-Z0-9]/g, '-')}.png`
-            })
+            body: JSON.stringify(payload)
           });
 
-          console.log(`📡 Response status: ${uploadResponse.status}`);
-          console.log(`📡 Response headers:`, Object.fromEntries(uploadResponse.headers.entries()));
+          logger.info('Printify upload response received', {
+            assetName: asset.name,
+            status: uploadResponse.status,
+            statusText: uploadResponse.statusText
+          });
 
           if (!uploadResponse.ok) {
             const errorText = await uploadResponse.text();
-            console.error(`❌ Upload failed: ${uploadResponse.status}`, errorText);
+            logger.error('Printify upload failed', {
+              assetName: asset.name,
+              status: uploadResponse.status,
+              errorText
+            });
             throw new Error(`Upload failed: ${uploadResponse.status} - ${errorText}`);
           }
 
@@ -271,18 +275,22 @@ const Library = () => {
             .eq('id', assetId);
 
           if (updateError) {
-            console.error('Failed to update asset metadata:', updateError);
+            logger.error('Failed to update asset metadata', {
+              assetName: asset.name,
+              error: updateError.message
+            });
           }
 
           uploadedCount++;
-          console.log(`✅ Uploaded ${asset.name} to Printify: ${uploadResult.id}`);
+          logger.business('Asset uploaded to Printify successfully', { 
+            assetName: asset.name,
+            printifyId: uploadResult.id
+          });
           
         } catch (error) {
-          console.error(`❌ Failed to upload ${asset.name}:`, error);
-          console.error(`❌ Error details:`, {
-            message: error.message,
-            stack: error.stack,
+          logger.error('Failed to upload asset to Printify', {
             assetName: asset.name,
+            error: error instanceof Error ? error.message : String(error),
             assetUrl: asset.url,
             hasBase64: !!asset.metadata.base64_data
           });
@@ -305,7 +313,10 @@ const Library = () => {
       setSelectedAssets([]);
 
     } catch (error) {
-      console.error('Upload to Printify failed:', error);
+      logger.error('Upload to Printify failed', {
+        error: error instanceof Error ? error.message : String(error),
+        userId: user?.id
+      });
       toast.error('Failed to upload to Printify. Check console for details.');
     } finally {
       setIsUploadingToPrintify(false);
@@ -331,7 +342,10 @@ const Library = () => {
         await fetchAssets();
       }
     } catch (error) {
-      console.error('Cleanup failed:', error);
+      logger.error('Cleanup failed', {
+        error: error instanceof Error ? error.message : String(error),
+        userId: user?.id
+      });
       toast.error('Failed to cleanup broken assets');
     } finally {
       setIsCleaningUp(false);
@@ -532,7 +546,7 @@ const Library = () => {
                           if (errorBadge) errorBadge.remove();
                         }}
                         onError={(e) => {
-                          console.warn('❌ Image failed to load:', asset.url);
+                          logger.warn('Image failed to load', { assetUrl: asset.url, assetName: asset.name });
                           const target = e.target as HTMLImageElement;
                           const container = target.parentElement;
                           

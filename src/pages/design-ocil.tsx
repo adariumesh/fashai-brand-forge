@@ -12,6 +12,7 @@ import { ArrowRight, Save, Plus, Palette, MessageCircle, Sparkles } from 'lucide
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { OCILCostDashboard } from '@/components/debug/OCILCostDashboard';
+import { logger } from '@/utils/logger';
 
 // OCIL-specific interfaces
 interface ConversationContext {
@@ -79,12 +80,13 @@ const DesignOCIL = () => {
       return;
     }
 
-    console.log('🤖 OCIL Asset generated:', { 
+    logger.business('OCIL Asset generated successfully', { 
       originalPrompt: prompt, 
       enhancedPrompt,
-      context,
-      imageUrl,
-      metadata 
+      designType: context.designType,
+      stylePreference: context.stylePreference,
+      modelUsed: metadata?.modelUsed,
+      imageUrl: imageUrl ? 'present' : 'missing'
     });
     
     setGeneratedAsset({ 
@@ -122,14 +124,14 @@ const DesignOCIL = () => {
       let finalImageUrl = generatedAsset.imageUrl;
       
       // Step 1: Remove background for transparent assets
-      console.log('🎨 Attempting OCIL background removal...');
+      logger.info('Attempting OCIL background removal', { assetUrl: generatedAsset.imageUrl });
       try {
         const { data: bgRemovalResult, error: bgError } = await supabase.functions.invoke('remove-background', {
           body: { imageUrl: generatedAsset.imageUrl }
         });
 
         if (!bgError && bgRemovalResult?.success && bgRemovalResult?.processedImage) {
-          console.log('✅ Background removed for OCIL asset using:', bgRemovalResult.method);
+          logger.info('Background removed for OCIL asset', { method: bgRemovalResult.method });
           finalImageUrl = bgRemovalResult.processedImage;
           
           if (bgRemovalResult.method === 'remove_bg_api') {
@@ -137,12 +139,14 @@ const DesignOCIL = () => {
           }
         }
       } catch (bgRemovalError) {
-        console.warn('⚠️ Background removal error:', bgRemovalError);
+        logger.warn('Background removal error for OCIL asset', { 
+          error: bgRemovalError instanceof Error ? bgRemovalError.message : String(bgRemovalError)
+        });
         toast.info('Using original OCIL image - background removal service failed');
       }
 
       // Step 2: Convert to permanent storage
-      console.log('📥 Converting OCIL asset to permanent storage...');
+      logger.info('Converting OCIL asset to permanent storage');
       const storageResult = await imageStorageService.storeImagePermanently(
         finalImageUrl,
         user.id,
@@ -153,7 +157,7 @@ const DesignOCIL = () => {
         throw new Error(storageResult.errorMessage || 'Failed to store OCIL image permanently');
       }
 
-      console.log('✅ OCIL image stored permanently:', storageResult.permanentUrl);
+      logger.info('OCIL image stored permanently', { permanentUrl: storageResult.permanentUrl });
 
       // Step 3: Save OCIL asset with enhanced metadata
       const { error } = await supabase
@@ -203,9 +207,16 @@ const DesignOCIL = () => {
         : '';
       
       toast.success(`🤖 OCIL design asset saved to gallery${savingsText}`);
-      console.log('💾 OCIL Asset saved with enhanced metadata:', storageResult.permanentUrl);
+      logger.business('OCIL Asset saved with enhanced metadata', { 
+        permanentUrl: storageResult.permanentUrl,
+        userId: user.id,
+        designType: generatedAsset.context.designType
+      });
     } catch (error) {
-      console.error('OCIL Save error:', error);
+      logger.error('OCIL Save error', {
+        error: error instanceof Error ? error.message : String(error),
+        userId: user.id
+      });
       toast.error(`Failed to save OCIL asset: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setIsSaving(false);
