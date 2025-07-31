@@ -1,15 +1,37 @@
 // MVP Library Page - Beautiful masonry grid with real database integration
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User } from '@supabase/supabase-js';
+import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Search, Filter, Heart, Download, Eye, Palette, Plus, Trash2, RefreshCw, Upload } from 'lucide-react';
+import { Search, Heart, Download, Eye, Palette, Plus, Trash2, RefreshCw, Upload } from 'lucide-react';
 import { cleanupBrokenAssets, getCleanupSummary } from '@/utils/migrateBrokenAssets';
 import { toast } from 'sonner';
 import { logger } from '@/utils/logger';
+
+interface DatabaseAsset {
+  id: string;
+  name: string;
+  url: string;
+  created_at: string;
+  metadata: Record<string, unknown> | null;
+  tags: string[] | null;
+  category: string | null;
+  user_id: string;
+  status: string;
+}
+
+interface PrintifyUploadResult {
+  id: string;
+  file_name: string;
+  height: number;
+  width: number;
+  size: number;
+  preview_url: string;
+  upload_time: string;
+}
 
 export interface Asset {
   id: string;
@@ -21,6 +43,7 @@ export interface Asset {
     generated_by?: string;
     created_from?: string;
     transparent_background?: boolean;
+    base64_data?: string;
   };
   tags: string[];
   category: string;
@@ -32,7 +55,7 @@ const Library = () => {
   const [assets, setAssets] = useState<Asset[]>([]);
   const [selectedAssets, setSelectedAssets] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  // const [isFilterOpen, setIsFilterOpen] = useState(false); // TODO: Implement filter functionality
   const [isCleaningUp, setIsCleaningUp] = useState(false);
   const [isUploadingToPrintify, setIsUploadingToPrintify] = useState(false);
   const navigate = useNavigate();
@@ -47,7 +70,7 @@ const Library = () => {
       }
     };
 
-    initAuth();
+    void initAuth();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
@@ -63,11 +86,11 @@ const Library = () => {
 
   useEffect(() => {
     if (user) {
-      fetchAssets();
+      void fetchAssets();
     }
-  }, [user]);
+  }, [user, fetchAssets]);
 
-  const fetchAssets = async () => {
+  const fetchAssets = useCallback(async () => {
     if (!user) return;
 
     try {
@@ -80,8 +103,10 @@ const Library = () => {
 
       if (error) throw error;
 
+      const dbAssets = data as DatabaseAsset[];
+
       // Remove duplicates and transform data
-      const uniqueAssets = data.filter((asset, index, self) => 
+      const uniqueAssets = dbAssets.filter((asset, index, self) => 
         index === self.findIndex(a => a.url === asset.url && a.name === asset.name)
       );
       
@@ -90,9 +115,9 @@ const Library = () => {
         name: asset.name,
         url: asset.url,
         created_at: asset.created_at,
-        metadata: asset.metadata || {},
-        tags: asset.tags || [],
-        category: asset.category || 'ai_generated'
+        metadata: (asset.metadata as Asset['metadata']) ?? {},
+        tags: asset.tags ?? [],
+        category: asset.category ?? 'ai_generated'
       }));
 
       setAssets(transformedAssets);
@@ -103,7 +128,7 @@ const Library = () => {
       });
       toast.error('Failed to load design assets');
     }
-  };
+  }, [user]);
 
   // Filter assets based on search term
   const filteredAssets = assets.filter(asset => 
@@ -156,7 +181,7 @@ const Library = () => {
 
       toast.success(`${selectedAssets.length} assets deleted`);
       setSelectedAssets([]);
-      fetchAssets();
+      void fetchAssets();
     } catch (error) {
       logger.error('Delete error', {
         error: error instanceof Error ? error.message : String(error),
@@ -260,7 +285,7 @@ const Library = () => {
             throw new Error(`Upload failed: ${uploadResponse.status} - ${errorText}`);
           }
 
-          const uploadResult = await uploadResponse.json();
+          const uploadResult = await uploadResponse.json() as PrintifyUploadResult;
           
           // Update asset with Printify image ID
           const { error: updateError } = await supabase
@@ -339,7 +364,7 @@ const Library = () => {
       
       // Refresh the library to hide expired assets
       if (report.brokenAssets > 0) {
-        await fetchAssets();
+        void fetchAssets();
       }
     } catch (error) {
       logger.error('Cleanup failed', {
@@ -384,7 +409,7 @@ const Library = () => {
               
               <div className="flex items-center gap-2">
                 <Button
-                  onClick={handleCleanupBrokenAssets}
+                  onClick={() => void handleCleanupBrokenAssets()}
                   variant="outline"
                   size="sm"
                   disabled={isCleaningUp}
@@ -436,7 +461,7 @@ const Library = () => {
               </span>
               <div className="flex gap-2">
                 <Button
-                  onClick={handleUploadToPrintify}
+                  onClick={() => void handleUploadToPrintify()}
                   size="sm"
                   disabled={isUploadingToPrintify}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-semibold"
@@ -460,7 +485,7 @@ const Library = () => {
                   Canvas (Disabled)
                 </Button>
                 <Button
-                  onClick={handleDeleteSelected}
+                  onClick={() => void handleDeleteSelected()}
                   variant="outline"
                   size="sm"
                   className="border-red-300 text-red-600 hover:bg-red-50"

@@ -1,6 +1,6 @@
 // MVP Design Page - Generate assets and save to gallery
 import { useState, useEffect } from 'react';
-import { User } from '@supabase/supabase-js';
+import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
 import { SimplePromptForm } from '@/components/design/SimplePromptForm';
@@ -13,6 +13,19 @@ import { ArrowRight, Save, Plus, Palette } from 'lucide-react';
 import { toast } from 'sonner';
 import { logger } from '@/utils/logger';
 import { useNavigate } from 'react-router-dom';
+
+// Type definitions for API responses
+interface BackgroundRemovalResult {
+  success: boolean;
+  processedImage?: string;
+  method?: string;
+  message?: string;
+}
+
+interface SupabaseInvokeResponse<T> {
+  data: T | null;
+  error: Error | null;
+}
 
 const Design = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -31,7 +44,7 @@ const Design = () => {
       setLoading(false);
     };
 
-    getSession();
+    void getSession();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
@@ -50,8 +63,8 @@ const Design = () => {
     }
 
     logger.business('Simple design asset generated', {
-      prompt: prompt,
-      imageUrl: imageUrl,
+      prompt,
+      imageUrl,
       userId: user?.id,
       timestamp: new Date().toISOString()
     });
@@ -73,13 +86,15 @@ const Design = () => {
       // Step 1: Remove background for transparent assets
       logger.info('Attempting background removal for transparent asset');
       try {
-        const { data: bgRemovalResult, error: bgError } = await supabase.functions.invoke('remove-background', {
+        const response: SupabaseInvokeResponse<BackgroundRemovalResult> = await supabase.functions.invoke('remove-background', {
           body: { imageUrl: generatedAsset.imageUrl }
         });
+        const bgRemovalResult = response.data;
+        const bgError = response.error;
 
         if (!bgError && bgRemovalResult?.success && bgRemovalResult?.processedImage) {
           logger.info('Background removed successfully', {
-            method: bgRemovalResult.method
+            method: bgRemovalResult.method ?? 'unknown'
           });
           finalImageUrl = bgRemovalResult.processedImage; // This will be base64
           
@@ -90,7 +105,7 @@ const Design = () => {
           }
         } else {
           logger.warn('Background removal service failed', {
-            error: bgError?.message || 'Unknown error'
+            error: bgError?.message ?? bgRemovalResult?.message ?? 'Unknown error'
           });
           toast.info('Using original image - background removal service unavailable');
         }
@@ -110,7 +125,7 @@ const Design = () => {
       );
 
       if (!storageResult.success || !storageResult.permanentUrl) {
-        throw new Error(storageResult.errorMessage || 'Failed to store image permanently');
+        throw new Error(storageResult.errorMessage ?? 'Failed to store image permanently');
       }
 
       logger.info('Image stored permanently', {
@@ -231,7 +246,7 @@ const Design = () => {
                     alt={generatedAsset.prompt}
                     className="w-full h-full object-contain"
                     showErrorMessage={true}
-                    onUrlExpired={(message) => {
+                    onUrlExpired={(message: string) => {
                       toast.warning(message);
                     }}
                   />
@@ -246,7 +261,7 @@ const Design = () => {
                 {/* Action Buttons */}
                 <div className="grid md:grid-cols-3 gap-4">
                   <Button
-                    onClick={handleSaveToGallery}
+                    onClick={() => void handleSaveToGallery()}
                     disabled={isSaving}
                     size="lg"
                     className="gold-gradient text-promptheos-charcoal font-semibold"

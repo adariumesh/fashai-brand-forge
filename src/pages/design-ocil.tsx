@@ -1,6 +1,6 @@
 // OCIL Design Page - Conversational AI-powered design generation
 import { useState, useEffect } from 'react';
-import { User } from '@supabase/supabase-js';
+import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
 import { ConversationalPromptForm } from '@/components/design/ConversationalPromptForm-OCIL';
@@ -8,11 +8,24 @@ import { imageStorageService } from '@/lib/imageStorageService';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { SafeImage } from '@/components/ui/SafeImage';
-import { ArrowRight, Save, Plus, Palette, MessageCircle, Sparkles } from 'lucide-react';
+import { ArrowRight, Save, Palette, MessageCircle, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { OCILCostDashboard } from '@/components/debug/OCILCostDashboard';
 import { logger } from '@/utils/logger';
+
+interface OCILAnalysisResult {
+  modelUsed: string;
+  costSavings: number;
+  reasoning: string;
+  conversationLength: number;
+}
+
+interface BackgroundRemovalResult {
+  success: boolean;
+  processedImage: string;
+  method: string;
+}
 
 // OCIL-specific interfaces
 interface ConversationContext {
@@ -56,7 +69,7 @@ const DesignOCIL = () => {
       setLoading(false);
     };
 
-    getSession();
+    void getSession();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
@@ -73,7 +86,7 @@ const DesignOCIL = () => {
     enhancedPrompt: string,
     context: ConversationContext,
     imageUrl?: string,
-    metadata?: any
+    metadata?: OCILAnalysisResult
   ) => {
     if (!imageUrl) {
       toast.error('OCIL asset generation failed');
@@ -95,10 +108,10 @@ const DesignOCIL = () => {
       enhancedPrompt,
       context,
       ocilMetadata: {
-        modelUsed: metadata?.modelUsed || 'unknown',
-        costSavings: metadata?.costSavings || 0,
-        reasoning: metadata?.reasoning || 'OCIL routing applied',
-        conversationLength: metadata?.conversationLength || 0
+        modelUsed: metadata?.modelUsed ?? 'unknown',
+        costSavings: metadata?.costSavings ?? 0,
+        reasoning: metadata?.reasoning ?? 'OCIL routing applied',
+        conversationLength: metadata?.conversationLength ?? 0
       }
     });
     
@@ -109,7 +122,7 @@ const DesignOCIL = () => {
       ? ` (Saved ${metadata.costSavings}¢ with smart routing!)` 
       : '';
     
-    toast.success(`🤖 OCIL design created with ${metadata?.modelUsed || 'AI'}${savingsMessage}`);
+    toast.success(`🤖 OCIL design created with ${metadata?.modelUsed ?? 'AI'}${savingsMessage}`);
   };
 
   // Save OCIL asset to gallery with enhanced metadata
@@ -126,9 +139,11 @@ const DesignOCIL = () => {
       // Step 1: Remove background for transparent assets
       logger.info('Attempting OCIL background removal', { assetUrl: generatedAsset.imageUrl });
       try {
-        const { data: bgRemovalResult, error: bgError } = await supabase.functions.invoke('remove-background', {
+        const response = await supabase.functions.invoke<BackgroundRemovalResult>('remove-background', {
           body: { imageUrl: generatedAsset.imageUrl }
         });
+        const bgRemovalResult = response.data;
+        const bgError = response.error as Error | null;
 
         if (!bgError && bgRemovalResult?.success && bgRemovalResult?.processedImage) {
           logger.info('Background removed for OCIL asset', { method: bgRemovalResult.method });
@@ -154,7 +169,7 @@ const DesignOCIL = () => {
       );
 
       if (!storageResult.success || !storageResult.permanentUrl) {
-        throw new Error(storageResult.errorMessage || 'Failed to store OCIL image permanently');
+        throw new Error(storageResult.errorMessage ?? 'Failed to store OCIL image permanently');
       }
 
       logger.info('OCIL image stored permanently', { permanentUrl: storageResult.permanentUrl });
@@ -317,7 +332,7 @@ const DesignOCIL = () => {
                     alt={generatedAsset.enhancedPrompt}
                     className="w-full h-full object-contain"
                     showErrorMessage={true}
-                    onUrlExpired={(message) => {
+                    onUrlExpired={(message: string) => {
                       toast.warning(message);
                     }}
                   />
@@ -351,7 +366,7 @@ const DesignOCIL = () => {
                 {/* Action Buttons */}
                 <div className="grid md:grid-cols-3 gap-4">
                   <Button
-                    onClick={handleSaveToGallery}
+                    onClick={() => void handleSaveToGallery()}
                     disabled={isSaving}
                     size="lg"
                     className="bg-blue-600 hover:bg-blue-700 text-white font-semibold"
