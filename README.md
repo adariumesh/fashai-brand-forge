@@ -16,12 +16,12 @@ Promptheos democratizes design creation by removing the barriers of cost, comple
 ### **The Vision**
 *"We're building the world's most intuitive design platform where anyone can turn ideas into professional products instantly."*
 
-### **Core Features** (Phase 1 Development)
+### **Core Features** (Personal Automation Tool)
 - **🤖 AI-Powered Generation** - DALL-E 3 integration for instant design creation
-- **🎨 Canvas Editor** - Professional editing tools with mobile-first interface  
-- **📱 Touch-Optimized** - 60fps performance, gesture-driven interactions
-- **🖼️ 4K Enhancement** - High-quality outputs for print and digital
-- **🔧 Real APIs** - No mock data, production-ready integrations
+- **📚 Design Library** - Organized asset management with search and filtering
+- **📤 Printify Integration** - Direct upload to your Printify account via API
+- **🖼️ 4K Enhancement** - High-quality outputs optimized for print production
+- **🔧 Personal Workflow** - Streamlined design-to-print automation
 
 ---
 
@@ -101,9 +101,15 @@ VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 # OpenAI
 VITE_OPENAI_API_KEY=your_openai_api_key
 
+# Printify (for personal automation)
+PRINTIFY_API_TOKEN=your_printify_api_token
+
 # Additional services (optional)
 VITE_REPLICATE_API_KEY=your_replicate_key
 ```
+
+### **Printify Setup**
+See [PRINTIFY_SETUP.md](./PRINTIFY_SETUP.md) for detailed configuration instructions.
 
 ---
 

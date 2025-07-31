@@ -1,0 +1,114 @@
+<svg width="360" height="300" viewBox="0 0 360 300" xmlns="http://www.w3.org/2000/svg">
+  <!-- Mug Template - Side view with wrap-around print area -->
+  <defs>
+    <linearGradient id="mugGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ffffff;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#f8fafc;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#e2e8f0;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="handleGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f1f5f9;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#cbd5e1;stop-opacity:1" />
+    </linearGradient>
+    <pattern id="ceramicPattern" patternUnits="userSpaceOnUse" width="10" height="10">
+      <circle cx="5" cy="5" r="0.5" fill="#f1f5f9" opacity="0.3"/>
+    </pattern>
+  </defs>
+  
+  <!-- Mug body (main cylinder) -->
+  <ellipse cx="180" cy="80" rx="80" ry="15" fill="#e2e8f0" opacity="0.6"/>
+  <rect x="100" y="80" width="160" height="140" fill="url(#mugGradient)" stroke="#cbd5e1" stroke-width="1.5"/>
+  <ellipse cx="180" cy="220" rx="80" ry="15" fill="#cbd5e1"/>
+  
+  <!-- Ceramic texture -->
+  <rect x="100" y="80" width="160" height="140" fill="url(#ceramicPattern)" opacity="0.5"/>
+  
+  <!-- Mug handle -->
+  <path d="M 260 120 
+           Q 290 120, 290 150 
+           Q 290 180, 260 180 
+           Q 270 180, 270 170 
+           Q 270 150, 270 150 
+           Q 270 130, 260 130 
+           Z" 
+        fill="url(#handleGradient)" 
+        stroke="#94a3b8" 
+        stroke-width="1.2"/>
+  
+  <!-- Handle highlight -->
+  <path d="M 262 125 Q 275 125, 275 140 Q 275 155, 262 165" 
+        fill="none" 
+        stroke="#ffffff" 
+        stroke-width="1" 
+        opacity="0.6"/>
+  
+  <!-- Print area boundary (wrap around surface) -->
+  <rect x="120" y="100" width="120" height="100" 
+        fill="none" 
+        stroke="#3b82f6" 
+        stroke-width="2.5" 
+        stroke-dasharray="8,4"
+        opacity="0.8"/>
+  
+  <!-- Center guidelines -->
+  <line x1="180" y1="80" x2="180" y2="220" stroke="#6366f1" stroke-width="1" opacity="0.4"/>
+  <line x1="100" y1="150" x2="260" y2="150" stroke="#6366f1" stroke-width="1" opacity="0.4"/>
+  
+  <!-- Print area corners -->
+  <circle cx="120" cy="100" r="3" fill="#3b82f6" opacity="0.8"/>
+  <circle cx="240" cy="100" r="3" fill="#3b82f6" opacity="0.8"/>
+  <circle cx="120" cy="200" r="3" fill="#3b82f6" opacity="0.8"/>
+  <circle cx="240" cy="200" r="3" fill="#3b82f6" opacity="0.8"/>
+  
+  <!-- Rim highlight -->
+  <ellipse cx="180" cy="80" rx="78" ry="13" 
+           fill="none" 
+           stroke="#ffffff" 
+           stroke-width="2" 
+           opacity="0.7"/>
+  
+  <!-- Bottom shadow -->
+  <ellipse cx="180" cy="220" rx="78" ry="13" 
+           fill="#94a3b8" 
+           opacity="0.3"/>
+  
+  <!-- Wrap indication arrows -->
+  <path d="M 110 120 Q 100 120, 100 130 Q 100 140, 110 140" 
+        fill="none" 
+        stroke="#3b82f6" 
+        stroke-width="1.5" 
+        opacity="0.6"
+        marker-end="url(#arrowhead)"/>
+  <path d="M 250 120 Q 260 120, 260 130 Q 260 140, 250 140" 
+        fill="none" 
+        stroke="#3b82f6" 
+        stroke-width="1.5" 
+        opacity="0.6"
+        marker-end="url(#arrowhead)"/>
+  
+  <!-- Arrow marker definition -->
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" 
+            refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#3b82f6" opacity="0.6"/>
+    </marker>
+  </defs>
+  
+  <!-- Template label -->
+  <text x="180" y="280" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#6b7280">
+    Mug Template (Wrap Design)
+  </text>
+  
+  <!-- Print area dimensions -->
+  <text x="180" y="240" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#3b82f6" opacity="0.7">
+    Print Area: 3.75" × 3.25" (Wrap Around)
+  </text>
+  
+  <!-- Wrap guide text -->
+  <text x="50" y="130" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" fill="#3b82f6" opacity="0.6">
+    Wraps
+  </text>
+  <text x="310" y="130" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" fill="#3b82f6" opacity="0.6">
+    Around
+  </text>
+</svg>

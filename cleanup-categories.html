@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cleanup Product Categories</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <h1>Cleanup Product Categories</h1>
+    <button id="cleanupBtn" onclick="cleanupCategories()">🧹 Remove Non-Apparel & Fix Categories</button>
+    <div id="status"></div>
+    <div id="results"></div>
+
+    <script>
+        const supabaseUrl = 'https://nfqvhexieeqbrounrswl.supabase.co'
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5mcXZoZXhpZWVxYnJvdW5yc3dsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTA4NTc5NDgsImV4cCI6MjA2NjQzMzk0OH0.mityf29pTAkrLkYmJrFBwols1t8_XhBbsa7bwI0DhrA'
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey)
+
+        async function cleanupCategories() {
+            const statusDiv = document.getElementById('status');
+            const resultsDiv = document.getElementById('results');
+            const btn = document.getElementById('cleanupBtn');
+            
+            try {
+                btn.disabled = true;
+                statusDiv.innerHTML = '🧹 Starting cleanup...';
+                resultsDiv.innerHTML = '';
+                
+                // 1. Remove non-apparel items (mugs, posters, etc.)
+                statusDiv.innerHTML += '<br>🗑️ Removing mugs...';
+                await supabase
+                    .from('printify_product_cache')
+                    .delete()
+                    .ilike('title', '%mug%');
+                
+                statusDiv.innerHTML += '<br>🗑️ Removing posters...';
+                await supabase
+                    .from('printify_product_cache')
+                    .delete()
+                    .ilike('title', '%poster%');
+                
+                statusDiv.innerHTML += '<br>🗑️ Removing stickers...';
+                await supabase
+                    .from('printify_product_cache')
+                    .delete()
+                    .ilike('title', '%sticker%');
+                
+                statusDiv.innerHTML += '<br>🗑️ Removing bags...';
+                await supabase
+                    .from('printify_product_cache')
+                    .delete()
+                    .ilike('title', '%bag%');
+                
+                statusDiv.innerHTML += '<br>🗑️ Removing pillows...';
+                await supabase
+                    .from('printify_product_cache')
+                    .delete()
+                    .ilike('title', '%pillow%');
+                
+                // 2. Fix "Other" category by re-categorizing
+                statusDiv.innerHTML += '<br>🔄 Re-categorizing "Other" products...';
+                
+                // Get all "Other" products to analyze
+                const { data: otherProducts } = await supabase
+                    .from('printify_product_cache')
+                    .select('printify_id, title, category')
+                    .eq('category', 'Other');
+                
+                statusDiv.innerHTML += `<br>📋 Found ${otherProducts?.length || 0} "Other" products`;
+                
+                // Re-categorize based on title analysis
+                for (const product of otherProducts || []) {
+                    const title = product.title.toLowerCase();
+                    let newCategory = 'Others'; // Default fallback
+                    
+                    // T-Shirts
+                    if (title.includes('t-shirt') || title.includes('tee')) {
+                        if (title.includes('men') || title.includes('unisex')) {
+                            newCategory = "Men's T-Shirts";
+                        } else if (title.includes('women') || title.includes('ladies')) {
+                            newCategory = "Women's T-Shirts";
+                        } else {
+                            newCategory = "T-Shirts";
+                        }
+                    }
+                    // Long Sleeves
+                    else if (title.includes('long sleeve') || title.includes('long-sleeve')) {
+                        if (title.includes('men') || title.includes('unisex')) {
+                            newCategory = "Men's Long Sleeves";
+                        } else if (title.includes('women') || title.includes('ladies')) {
+                            newCategory = "Women's Long Sleeves";
+                        } else {
+                            newCategory = "Long Sleeves";
+                        }
+                    }
+                    // Hoodies
+                    else if (title.includes('hoodie') || title.includes('hooded')) {
+                        if (title.includes('men') || title.includes('unisex')) {
+                            newCategory = "Men's Hoodies";
+                        } else if (title.includes('women') || title.includes('ladies')) {
+                            newCategory = "Women's Hoodies";
+                        } else {
+                            newCategory = "Hoodies";
+                        }
+                    }
+                    // Sweatshirts
+                    else if (title.includes('sweatshirt') || title.includes('pullover')) {
+                        if (title.includes('men') || title.includes('unisex')) {
+                            newCategory = "Men's Sweatshirts";
+                        } else if (title.includes('women') || title.includes('ladies')) {
+                            newCategory = "Women's Sweatshirts";
+                        } else {
+                            newCategory = "Sweatshirts";
+                        }
+                    }
+                    // Tank Tops
+                    else if (title.includes('tank')) {
+                        if (title.includes('men') || title.includes('unisex')) {
+                            newCategory = "Men's Tank Tops";
+                        } else if (title.includes('women') || title.includes('ladies')) {
+                            newCategory = "Women's Tank Tops";
+                        } else {
+                            newCategory = "Tank Tops";
+                        }
+                    }
+                    // Bottoms
+                    else if (title.includes('short') || title.includes('sweatpant') || title.includes('jogger')) {
+                        if (title.includes('men') || title.includes('unisex')) {
+                            newCategory = "Men's Bottoms";
+                        } else if (title.includes('women') || title.includes('ladies')) {
+                            newCategory = "Women's Bottoms";
+                        } else {
+                            newCategory = "Bottoms";
+                        }
+                    }
+                    // Already correctly categorized items
+                    else if (title.includes('iphone') || title.includes('samsung') || title.includes('phone') || title.includes('case')) {
+                        newCategory = "Phone Cases";
+                    }
+                    else if (title.includes('sock')) {
+                        newCategory = "Socks";
+                    }
+                    
+                    // Update the product
+                    if (newCategory !== 'Others') {
+                        await supabase
+                            .from('printify_product_cache')
+                            .update({ category: newCategory })
+                            .eq('printify_id', product.printify_id);
+                    }
+                }
+                
+                // 3. Delete any remaining "Other" products that don't fit apparel/accessories
+                statusDiv.innerHTML += '<br>🗑️ Removing non-curated "Other" items...';
+                await supabase
+                    .from('printify_product_cache')
+                    .delete()
+                    .eq('category', 'Other');
+                
+                // 4. Get final results
+                statusDiv.innerHTML += '<br>📊 Getting final results...';
+                const { data: results, error } = await supabase
+                    .from('printify_product_cache')
+                    .select('category')
+                    .order('category');
+                
+                if (error) throw error;
+                
+                // Count by category
+                const counts = {};
+                results.forEach(row => {
+                    counts[row.category] = (counts[row.category] || 0) + 1;
+                });
+                
+                statusDiv.innerHTML = '✅ Cleanup completed successfully!';
+                resultsDiv.innerHTML = '<h3>📊 Cleaned Categories:</h3>' + 
+                    Object.entries(counts)
+                        .sort(([,a], [,b]) => b - a)
+                        .map(([cat, count]) => `<div><strong>${cat}</strong>: ${count} products</div>`)
+                        .join('') +
+                    `<br><div style="margin-top: 10px; color: green;"><strong>Total: ${results.length} curated products</strong></div>`;
+                
+            } catch (err) {
+                statusDiv.innerHTML = `❌ Error: ${err.message}`;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Clear Database for Colab</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <h1>Clear Database for Google Colab</h1>
+    <button id="clearBtn" onclick="clearDatabase()">🧹 Clear Database</button>
+    <div id="status"></div>
+
+    <script>
+        const supabaseUrl = 'https://nfqvhexieeqbrounrswl.supabase.co'
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5mcXZoZXhpZWVxYnJvdW5yc3dsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTA4NTc5NDgsImV4cCI6MjA2NjQzMzk0OH0.mityf29pTAkrLkYmJrFBwols1t8_XhBbsa7bwI0DhrA'
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey)
+
+        async function clearDatabase() {
+            const statusDiv = document.getElementById('status');
+            const btn = document.getElementById('clearBtn');
+            
+            try {
+                btn.disabled = true;
+                statusDiv.innerHTML = '🧹 Clearing database...';
+                
+                const { error } = await supabase
+                    .from('printify_product_cache')
+                    .delete()
+                    .neq('id', '00000000-0000-0000-0000-000000000000');
+                
+                if (error) {
+                    statusDiv.innerHTML = `❌ Error: ${error.message}`;
+                } else {
+                    statusDiv.innerHTML = '✅ Database cleared successfully! Ready for Colab data.';
+                }
+            } catch (err) {
+                statusDiv.innerHTML = `❌ Error: ${err.message}`;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

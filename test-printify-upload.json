@@ -1,0 +1,15 @@
+{
+  "testDescription": "Test Printify upload with real Supabase Storage image",
+  "sourceUrl": "https://nfqvhexieeqbrounrswl.supabase.co/storage/v1/object/public/generated-images/435d0601-a678-4e57-868e-752206d82c7e/i-want-to-create-a-simple-cart-1753543605187-w9j7o6.png",
+  "testBody": {
+    "base64Image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUGO... [REPLACE WITH ACTUAL BASE64]",
+    "fileName": "simple-cart-design.png"
+  },
+  "instructions": [
+    "1. Fetch the image from the sourceUrl above",
+    "2. Convert it to base64 format", 
+    "3. Replace the placeholder base64 in testBody",
+    "4. Use the testBody to test the Edge Function"
+  ],
+  "curlCommand": "curl -X POST 'https://nfqvhexieeqbrounrswl.supabase.co/functions/v1/printify-image-upload' -H 'Content-Type: application/json' -H 'Authorization: Bearer YOUR_ANON_KEY' -d @test-printify-upload.json"
+}

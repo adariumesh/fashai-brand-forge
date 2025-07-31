@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Update Product Categories</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <h1>Update Product Categories</h1>
+    <button id="updateBtn" onclick="updateCategories()">🏷️ Update All Categories</button>
+    <div id="status"></div>
+    <div id="results"></div>
+
+    <script>
+        const supabaseUrl = 'https://nfqvhexieeqbrounrswl.supabase.co'
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5mcXZoZXhpZWVxYnJvdW5yc3dsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTA4NTc5NDgsImV4cCI6MjA2NjQzMzk0OH0.mityf29pTAkrLkYmJrFBwols1t8_XhBbsa7bwI0DhrA'
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey)
+
+        async function updateCategories() {
+            const statusDiv = document.getElementById('status');
+            const resultsDiv = document.getElementById('results');
+            const btn = document.getElementById('updateBtn');
+            
+            try {
+                btn.disabled = true;
+                statusDiv.innerHTML = '🔄 Updating categories...';
+                resultsDiv.innerHTML = '';
+                
+                // Phone Cases
+                statusDiv.innerHTML += '<br>📱 Updating Phone Cases...';
+                await supabase.rpc('update_phone_cases_category');
+                
+                // Socks
+                statusDiv.innerHTML += '<br>🧦 Updating Socks...';
+                await supabase.rpc('update_socks_category');
+                
+                // T-Shirts
+                statusDiv.innerHTML += '<br>👕 Updating T-Shirts...';
+                await updateTShirts();
+                
+                // Long Sleeves
+                statusDiv.innerHTML += '<br>👔 Updating Long Sleeves...';
+                await updateLongSleeves();
+                
+                // Hoodies
+                statusDiv.innerHTML += '<br>🧥 Updating Hoodies...';
+                await updateHoodies();
+                
+                // Sweatshirts
+                statusDiv.innerHTML += '<br>👘 Updating Sweatshirts...';
+                await updateSweatshirts();
+                
+                // Tank Tops
+                statusDiv.innerHTML += '<br>🎽 Updating Tank Tops...';
+                await updateTankTops();
+                
+                // Bottoms
+                statusDiv.innerHTML += '<br>👖 Updating Bottoms...';
+                await updateBottoms();
+                
+                // Others
+                statusDiv.innerHTML += '<br>📦 Updating Others...';
+                await updateOthers();
+                
+                // Get final results
+                statusDiv.innerHTML += '<br>📊 Getting results...';
+                const { data: results, error } = await supabase
+                    .from('printify_product_cache')
+                    .select('category')
+                    .order('category');
+                
+                if (error) throw error;
+                
+                // Count by category
+                const counts = {};
+                results.forEach(row => {
+                    counts[row.category] = (counts[row.category] || 0) + 1;
+                });
+                
+                statusDiv.innerHTML = '✅ Categories updated successfully!';
+                resultsDiv.innerHTML = '<h3>📊 Updated Categories:</h3>' + 
+                    Object.entries(counts)
+                        .sort(([,a], [,b]) => b - a)
+                        .map(([cat, count]) => `<div>${cat}: ${count} products</div>`)
+                        .join('');
+                
+            } catch (err) {
+                statusDiv.innerHTML = `❌ Error: ${err.message}`;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+        
+        async function updateTShirts() {
+            // Men's T-Shirts
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Men's T-Shirts" })
+                .ilike('title', '%t-shirt%')
+                .ilike('title', '%men%');
+                
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Men's T-Shirts" })
+                .ilike('title', '%tee%')
+                .ilike('title', '%unisex%');
+                
+            // Women's T-Shirts
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Women's T-Shirts" })
+                .ilike('title', '%t-shirt%')
+                .ilike('title', '%women%');
+                
+            // Generic T-Shirts
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "T-Shirts" })
+                .or('title.ilike.%t-shirt%,title.ilike.%tee%')
+                .not('title', 'ilike', '%men%')
+                .not('title', 'ilike', '%women%')
+                .not('title', 'ilike', '%long%sleeve%')
+                .not('title', 'ilike', '%tank%');
+        }
+        
+        async function updateLongSleeves() {
+            // Men's Long Sleeves
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Men's Long Sleeves" })
+                .ilike('title', '%long%sleeve%')
+                .ilike('title', '%men%');
+                
+            // Women's Long Sleeves
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Women's Long Sleeves" })
+                .ilike('title', '%long%sleeve%')
+                .ilike('title', '%women%');
+                
+            // Generic Long Sleeves
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Long Sleeves" })
+                .ilike('title', '%long%sleeve%')
+                .not('title', 'ilike', '%men%')
+                .not('title', 'ilike', '%women%');
+        }
+        
+        async function updateHoodies() {
+            // Men's Hoodies
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Men's Hoodies" })
+                .ilike('title', '%hoodie%')
+                .ilike('title', '%men%');
+                
+            // Women's Hoodies
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Women's Hoodies" })
+                .ilike('title', '%hoodie%')
+                .ilike('title', '%women%');
+                
+            // Generic Hoodies
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Hoodies" })
+                .ilike('title', '%hoodie%')
+                .not('title', 'ilike', '%men%')
+                .not('title', 'ilike', '%women%');
+        }
+        
+        async function updateSweatshirts() {
+            // Men's Sweatshirts
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Men's Sweatshirts" })
+                .ilike('title', '%sweatshirt%')
+                .ilike('title', '%men%');
+                
+            // Women's Sweatshirts
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Women's Sweatshirts" })
+                .ilike('title', '%sweatshirt%')
+                .ilike('title', '%women%');
+                
+            // Generic Sweatshirts
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Sweatshirts" })
+                .ilike('title', '%sweatshirt%')
+                .not('title', 'ilike', '%men%')
+                .not('title', 'ilike', '%women%');
+        }
+        
+        async function updateTankTops() {
+            // Men's Tank Tops
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Men's Tank Tops" })
+                .ilike('title', '%tank%')
+                .ilike('title', '%men%');
+                
+            // Women's Tank Tops
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Women's Tank Tops" })
+                .ilike('title', '%tank%')
+                .ilike('title', '%women%');
+                
+            // Generic Tank Tops
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Tank Tops" })
+                .ilike('title', '%tank%')
+                .not('title', 'ilike', '%men%')
+                .not('title', 'ilike', '%women%');
+        }
+        
+        async function updateBottoms() {
+            // Men's Bottoms
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Men's Bottoms" })
+                .or('title.ilike.%short%,title.ilike.%sweatpant%,title.ilike.%jogger%')
+                .ilike('title', '%men%');
+                
+            // Women's Bottoms
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Women's Bottoms" })
+                .or('title.ilike.%short%,title.ilike.%sweatpant%,title.ilike.%jogger%')
+                .ilike('title', '%women%');
+                
+            // Generic Bottoms
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: "Bottoms" })
+                .or('title.ilike.%short%,title.ilike.%sweatpant%,title.ilike.%jogger%')
+                .not('title', 'ilike', '%men%')
+                .not('title', 'ilike', '%women%');
+        }
+        
+        async function updateOthers() {
+            // Update remaining products to "Others"
+            const validCategories = [
+                'Phone Cases', 'Socks',
+                "Men's T-Shirts", "Women's T-Shirts", 'T-Shirts',
+                "Men's Long Sleeves", "Women's Long Sleeves", 'Long Sleeves',
+                "Men's Hoodies", "Women's Hoodies", 'Hoodies',
+                "Men's Sweatshirts", "Women's Sweatshirts", 'Sweatshirts',
+                "Men's Tank Tops", "Women's Tank Tops", 'Tank Tops',
+                "Men's Bottoms", "Women's Bottoms", 'Bottoms'
+            ];
+            
+            await supabase
+                .from('printify_product_cache')
+                .update({ category: 'Others' })
+                .not('category', 'in', `(${validCategories.map(c => `'${c}'`).join(',')})`);
+        }
+    </script>
+</body>
+</html>

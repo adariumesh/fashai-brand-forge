@@ -1,0 +1,32 @@
+{
+  "description": "Required dependencies for True AI Intelligence OCIL with LangChain + LangGraph",
+  "dependencies": {
+    "@langchain/openai": "^0.0.14",
+    "@langchain/core": "^0.1.17",
+    "@langchain/langgraph": "^0.0.11",
+    "langchain": "^0.1.25",
+    "@langchain/community": "^0.0.20",
+    "faiss-node": "^0.5.1",
+    "hnswlib-node": "^1.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0"
+  },
+  "environment_variables": {
+    "OPENAI_API_KEY": "Required for LangChain OpenAI integration",
+    "LANGCHAIN_API_KEY": "Optional: For LangSmith tracing and monitoring",
+    "LANGCHAIN_PROJECT": "Optional: LangSmith project name for analytics",
+    "LANGCHAIN_TRACING_V2": "Optional: Set to 'true' to enable tracing"
+  },
+  "installation_commands": [
+    "npm install @langchain/openai @langchain/core@langchain/langgraph langchain @langchain/community",
+    "npm install --save-dev @types/node"
+  ],
+  "configuration_notes": [
+    "LangChain components require OpenAI API key with GPT-4 access",
+    "Vector embeddings use text-embedding-3-large model (higher cost but better accuracy)",
+    "LangGraph enables sophisticated conversation state management",
+    "Multi-agent system requires significant compute resources",
+    "Consider implementing rate limiting and cost controls"
+  ]
+}

@@ -1,0 +1,37 @@
+<svg width="300" height="300" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <!-- Generic Product Template - Basic rectangular shape -->
+  <defs>
+    <pattern id="gridPattern" patternUnits="userSpaceOnUse" width="20" height="20">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e5e7eb" stroke-width="0.5"/>
+    </pattern>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="300" height="300" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+  
+  <!-- Grid pattern for design guidance -->
+  <rect width="300" height="300" fill="url(#gridPattern)" opacity="0.3"/>
+  
+  <!-- Print area boundary -->
+  <rect x="30" y="30" width="240" height="240" 
+        fill="none" 
+        stroke="#3b82f6" 
+        stroke-width="2" 
+        stroke-dasharray="8,4"
+        opacity="0.6"/>
+  
+  <!-- Center guides -->
+  <line x1="150" y1="30" x2="150" y2="270" stroke="#6366f1" stroke-width="1" opacity="0.4"/>
+  <line x1="30" y1="150" x2="270" y2="150" stroke="#6366f1" stroke-width="1" opacity="0.4"/>
+  
+  <!-- Corner markers -->
+  <circle cx="30" cy="30" r="3" fill="#3b82f6" opacity="0.8"/>
+  <circle cx="270" cy="30" r="3" fill="#3b82f6" opacity="0.8"/>
+  <circle cx="30" cy="270" r="3" fill="#3b82f6" opacity="0.8"/>
+  <circle cx="270" cy="270" r="3" fill="#3b82f6" opacity="0.8"/>
+  
+  <!-- Template label -->
+  <text x="150" y="290" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#6b7280">
+    Generic Product Template
+  </text>
+</svg>

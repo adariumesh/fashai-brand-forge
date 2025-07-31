@@ -92,7 +92,16 @@
       "WebFetch(domain:community.openai.com)",
       "WebFetch(domain:supabase.com)",
       "Bash(npm uninstall:*)",
-      "Bash(git ls-tree:*)"
+      "Bash(git ls-tree:*)",
+      "WebFetch(domain:help.printify.com)",
+      "WebFetch(domain:printify.com)",
+      "Bash(PRINTIFY_API_TOKEN=your_token node scripts/directPrintifyFetch.js)",
+      "Bash(./deploy-ocil.sh:*)",
+      "WebFetch(domain:n8n.io)",
+      "Bash(open clear-database.html)",
+      "Bash(python:*)",
+      "Bash(pip install:*)",
+      "Bash(cat:*)"
     ],
     "deny": []
   }

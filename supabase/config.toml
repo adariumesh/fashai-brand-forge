@@ -48,6 +48,9 @@ verify_jwt = false
 [functions.platform-health-check]
 verify_jwt = false
 
+[functions.printify-image-upload]
+verify_jwt = false
+
 # Legacy Functions (to be removed after verification)
 
 [functions.create-asset]
