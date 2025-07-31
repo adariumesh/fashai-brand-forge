@@ -13,7 +13,7 @@ import { UnifiedPhase1Flow } from '@/components/design/UnifiedPhase1Flow';
 import { PrintifyStyleCanvas } from '@/components/canvas/PrintifyStyleCanvas';
 
 // Services
-import { openaiService } from '@/lib/openaiService';
+import { optimizedOpenAIService } from '@/lib/optimizedOpenAIService';
 import { optimizedEnhancementService } from '@/lib/optimizedEnhancementService';
 import { PrintifyAPI } from '@/utils/printifyAPI';
 
@@ -21,12 +21,12 @@ import { PrintifyAPI } from '@/utils/printifyAPI';
 import { createMockUser, mockSupabaseAuth } from '@/test/utils';
 
 // Mock external services
-vi.mock('@/lib/openaiService');
+vi.mock('@/lib/optimizedOpenAIService');
 vi.mock('@/lib/optimizedEnhancementService');
 vi.mock('@/utils/printifyAPI');
 vi.mock('@/integrations/supabase/client');
 
-const mockOptimizedOpenAIService = vi.mocked(openaiService);
+const mockOptimizedOpenAIService = vi.mocked(optimizedOpenAIService);
 const mockOptimizedEnhancementService = vi.mocked(optimizedEnhancementService);
 const mockPrintifyAPI = vi.mocked(PrintifyAPI);
 
