@@ -87,6 +87,7 @@
     "esbuild": "^0.25.8",
     "framer-motion": "^12.23.6",
     "google-search-results-nodejs": "^2.1.0",
+    "hnswlib-node": "^3.0.0",
     "html2canvas": "^1.4.1",
     "konva": "^9.3.16",
     "langchain": "^0.3.30",

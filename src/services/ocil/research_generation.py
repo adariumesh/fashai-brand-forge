@@ -261,42 +261,18 @@ class ResearchEnhancedGenerationAgent:
         return insights
 
     def _create_knowledge_based_insights(self, placement: str, style: str) -> Dict[str, Any]:
-        """Create insights based on built-in knowledge when web research unavailable"""
+        """Create minimal fallback insights when web research is unavailable"""
         
-        knowledge_base = {
-            "oversized_tshirt_back": {
-                "vintage": {
-                    "design_patterns": ["distressed graphics", "retro typography", "band poster style", "weathered effects"],
-                    "color_trends": ["sepia tones", "muted colors", "earth tones", "cream and brown"],
-                    "typography_trends": ["serif fonts", "hand-lettered", "vintage script", "distressed text"],
-                    "composition_guidelines": ["center-focused", "full-width design", "layered elements"]
-                },
-                "streetwear": {
-                    "design_patterns": ["bold graphics", "urban themes", "graffiti style", "pop culture"],
-                    "color_trends": ["high contrast", "neon accents", "black and white", "bold primaries"],
-                    "typography_trends": ["bold sans-serif", "graffiti fonts", "impact text", "all caps"],
-                    "composition_guidelines": ["asymmetrical", "bold contrast", "maximum impact"]
-                }
-            },
-            "front_chest": {
-                "minimalist": {
-                    "design_patterns": ["clean lines", "negative space", "simple shapes", "geometric"],
-                    "color_trends": ["monochrome", "limited palette", "black and white"],
-                    "typography_trends": ["clean sans-serif", "minimal text", "simple fonts"],
-                    "composition_guidelines": ["centered", "balanced", "plenty of whitespace"]
-                }
-            }
+        # Minimal fallback - encourages proper API setup rather than relying on hardcoded data
+        insights = {
+            "design_patterns": ["professional design principles"],
+            "color_trends": ["print-optimized colors"],
+            "typography_trends": ["readable fonts"],
+            "composition_guidelines": ["balanced layout"],
+            "sources": ["fallback_system"],
+            "note": "Limited insights available - configure web research APIs for enhanced analysis"
         }
         
-        # Get specific insights or fallback to general ones
-        insights = knowledge_base.get(placement, {}).get(style, {
-            "design_patterns": ["clean design", "balanced composition"],
-            "color_trends": ["balanced colors"],
-            "typography_trends": ["readable fonts"],
-            "composition_guidelines": ["well-balanced", "clear hierarchy"]
-        })
-        
-        insights["sources"] = ["built-in_knowledge_base"]
         return insights
 
     def _select_optimal_model(
@@ -365,11 +341,7 @@ Style: Bold, print-optimized, high contrast, production-ready"""
         """Generate design using the selected AI model"""
         
         if not self.openai_client:
-            return {
-                "url": "placeholder_design_url",
-                "model": "dalle3",
-                "note": "OpenAI API key required for actual generation"
-            }
+            raise Exception("OpenAI API key is required for design generation. Please configure OPENAI_API_KEY environment variable.")
         
         try:
             response = await self.openai_client.images.generate(
@@ -421,13 +393,6 @@ Style: Bold, print-optimized, high contrast, production-ready"""
         return optimized_result
 
     async def _create_fallback_generation(self, user_prompt: str, placement: str, style: str) -> Dict[str, Any]:
-        """Create fallback generation when main process fails"""
+        """Create error response when main process fails"""
         
-        return {
-            "fallback_type": "simplified_generation",
-            "design_concept": f"Basic {style} design for {placement} placement",
-            "placement": placement,
-            "production_ready": True,
-            "cost": 0.0,
-            "note": "Fallback generation - retry with full system recommended"
-        }
+        raise Exception(f"Design generation failed for {style} {placement} design. Please ensure all required API keys are configured and try again.")

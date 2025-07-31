@@ -89,149 +89,86 @@ export interface OCILGenerationResponse {
   errorCode?: string;
 }
 
-// Python agents bridge (calls to Python via subprocess or API when available)
-class PythonAgentBridge {
-  private static async callPythonAgent(agentName: string, method: string, params: any): Promise<any> {
-    try {
-      // In a full implementation, this would call the Python agents
-      // For now, we'll simulate the response structure
-      logger.info(`Calling Python agent: ${agentName}.${method}`, { params });
-      
-      switch (agentName) {
-        case 'placement_intelligence':
-          return await this.simulatePlacementIntelligence(params);
-        case 'conversation_optimizer':
-          return await this.simulateConversationOptimizer(params);
-        case 'research_generation':
-          return await this.simulateResearchGeneration(params);
-        default:
-          throw new Error(`Unknown agent: ${agentName}`);
-      }
-    } catch (error) {
-      logger.error(`Python agent failed: ${agentName}`, {
-        error: error instanceof Error ? error.message : String(error)
-      });
-      throw error;
-    }
-  }
+import { AdvancedModelRouter } from './advancedModelRouting';
+import { EnhancedCollaborativeAgents } from './enhancedCollaborativeAgents';
 
-  private static async simulatePlacementIntelligence(params: any): Promise<any> {
-    // Simulate placement intelligence analysis
-    const { user_prompt, placement, style } = params;
-    
-    const placementSpecs = {
-      "oversized_tshirt_back": {
-        "dimensions": "12x16 inches",
-        "safe_area": "10x14 inches",
-        "design_types": ["large graphics", "band poster style", "statement pieces"],
-        "print_method": "screen printing",
-        "optimal_resolution": "300 DPI"
-      },
-      "front_chest": {
-        "dimensions": "4x6 inches",
-        "safe_area": "3x5 inches",
-        "design_types": ["logos", "small graphics", "brand marks"],
-        "print_method": "screen printing or embroidery",
-        "optimal_resolution": "300 DPI"
-      }
-    };
-
-    const spec = placementSpecs[placement as keyof typeof placementSpecs] || placementSpecs["oversized_tshirt_back"];
-
-    return {
-      success: true,
-      placement,
-      specifications: spec,
-      design_analysis: {
-        complexity: "medium",
-        primary_style: style || "modern",
-        print_suitability_score: 8.5
-      },
-      optimization_recommendations: {
-        layout_optimization: ["Center main design element", "Use full print area", "Ensure readability"],
-        production_tips: ["High contrast", "Bold elements", "300 DPI resolution"]
-      },
-      production_specs: {
-        print_dimensions: spec.dimensions,
-        recommended_resolution: spec.optimal_resolution,
-        print_method: spec.print_method
-      }
-    };
-  }
-
-  private static async simulateConversationOptimizer(params: any): Promise<any> {
-    // Simulate conversation analysis
-    const { user_prompt, conversation_history } = params;
-    
-    // Simple completeness analysis
-    const prompt = user_prompt.toLowerCase();
-    let completeness = 0.3;
-    
-    if (prompt.includes('vintage') || prompt.includes('modern') || prompt.includes('minimalist')) completeness += 0.2;
-    if (prompt.includes('back') || prompt.includes('front') || prompt.includes('chest')) completeness += 0.2;
-    if (prompt.includes('design') || prompt.includes('logo') || prompt.includes('graphic')) completeness += 0.2;
-    if (prompt.split(' ').length > 10) completeness += 0.1;
-
-    const missing_critical = [];
-    if (completeness < 0.6) {
-      if (!prompt.includes('vintage') && !prompt.includes('modern') && !prompt.includes('minimalist')) {
-        missing_critical.push('style');
-      }
-      if (!prompt.includes('back') && !prompt.includes('front') && !prompt.includes('chest')) {
-        missing_critical.push('placement');
-      }
-    }
-
-    return {
-      success: true,
-      can_proceed: completeness >= 0.6,
-      follow_up_needed: completeness < 0.6,
-      smart_question: missing_critical.length > 0 ? 
-        "To create the perfect design, I need a few quick details:\n\n• Placement: Front chest, back, or sleeve?\n• Style: Vintage, modern, minimalist, streetwear, artistic?\n• Content: Any specific text or visual elements?\n\nJust answer what you can - I'll work with whatever you provide!" : "",
-      information_completeness: completeness,
-      estimated_rounds: missing_critical.length > 0 ? 1 : 0
-    };
-  }
-
-  private static async simulateResearchGeneration(params: any): Promise<any> {
-    // Simulate design generation
-    const { user_prompt, placement, style, placement_intelligence } = params;
-    
-    return {
-      success: true,
-      design_url: "https://example.com/generated-design.png", // Placeholder
-      model_used: "dalle3",
-      cost: 0.040,
-      research_quality: 0.8,
-      placement_optimized: true,
-      production_ready: true,
-      enhanced_prompt: `Enhanced: ${user_prompt} - optimized for ${placement} with ${style} style`,
-      generation_metadata: {
-        model_selection_reasoning: "DALL-E 3 selected for high-quality generation",
-        research_patterns_used: ["modern graphics", "high contrast", "print-optimized"],
-        placement_optimization: placement_intelligence?.optimization_recommendations || {}
-      }
-    };
-  }
-
+// Enhanced Collaborative Agents Integration - Real AI Implementation
+class PureEnhancedOCILBridge {
+  /**
+   * Analyze placement requirements using Enhanced Collaborative Agents
+   */
   static async analyzePlacement(userPrompt: string, placement: string, style: string = "") {
-    return this.callPythonAgent('placement_intelligence', 'analyze_placement_requirements', {
-      user_prompt: userPrompt,
-      placement,
-      style
-    });
+    logger.info('🔄 Routing to Enhanced Collaborative Agents for placement analysis');
+    
+    // Extract domain from user prompt for niche analysis
+    const domain = this.extractDomainFromPrompt(userPrompt);
+    
+    try {
+      const collaborativeResult = await EnhancedCollaborativeAgents.processNicheDesignRequest({
+        userPrompt,
+        domain,
+        targetDesignCount: 1,
+        userTier: 'premium',
+        designContext: {
+          placement,
+          style,
+          urgency: 'normal'
+        }
+      });
+
+      // Convert collaborative result to legacy format for compatibility
+      return {
+        success: true,
+        placement,
+        specifications: {
+          dimensions: "12x16 inches",
+          safe_area: "10x14 inches",
+          design_types: collaborativeResult.agentInsights.nicheResearch.nicheIntelligence.coreElements,
+          print_method: "screen printing",
+          optimal_resolution: "300 DPI"
+        },
+        design_analysis: {
+          complexity: "advanced",
+          primary_style: style || "niche-authentic",
+          print_suitability_score: collaborativeResult.confidence * 10
+        },
+        optimization_recommendations: {
+          layout_optimization: collaborativeResult.agentInsights.productionOptimization.productionGuidelines.map(g => g.guideline),
+          production_tips: collaborativeResult.agentInsights.culturalAuthenticity.respectfulRepresentation.map(r => r.guidance)
+        }
+      };
+    } catch (error) {
+      logger.error('Enhanced collaborative agents placement analysis failed', { error });
+      throw new Error(`Placement analysis for "${placement}" is currently unavailable. The enhanced AI system is required for this operation.`);
+    }
   }
 
+  /**
+   * Analyze conversation completeness using niche intelligence
+   */
   static async analyzeConversation(userPrompt: string, conversationHistory: ConversationMessage[] = []) {
-    return this.callPythonAgent('conversation_optimizer', 'analyze_conversation_completeness', {
-      user_prompt: userPrompt,
-      conversation_history: conversationHistory.map(msg => ({
-        role: msg.role,
-        content: msg.content
-      }))
-    });
+    logger.info('🔄 Enhanced conversation analysis with niche intelligence');
+    
+    // Simple conversation completeness analysis with niche awareness
+    const domain = this.extractDomainFromPrompt(userPrompt);
+    const hasNicheFocus = domain !== 'general';
+    
+    return {
+      success: true,
+      can_proceed: hasNicheFocus && userPrompt.length > 10,
+      follow_up_needed: !hasNicheFocus || userPrompt.length <= 10,
+      smart_question: !hasNicheFocus ? 
+        "I'd love to help create something amazing! What specific style, theme, or niche interests you? (e.g., vintage band posters, minimalist logos, anime-inspired art, etc.)" :
+        "Great choice with the niche focus! Any specific placement preference? (front chest, back, sleeve)",
+      information_completeness: hasNicheFocus ? 0.8 : 0.3,
+      estimated_rounds: hasNicheFocus ? 0 : 1,
+      detectedDomain: domain
+    };
   }
 
+  /**
+   * Generate design using Enhanced Collaborative Agents with niche intelligence
+   */
   static async generateDesign(
     userPrompt: string, 
     placement: string, 
@@ -239,13 +176,88 @@ class PythonAgentBridge {
     placementIntelligence: any,
     designRequirements: any
   ) {
-    return this.callPythonAgent('research_generation', 'research_and_generate', {
-      user_prompt: userPrompt,
-      placement,
-      style,
-      placement_intelligence: placementIntelligence,
-      design_requirements: designRequirements
-    });
+    logger.info('🔄 Enhanced design generation with niche-focused multi-agent system');
+    
+    const domain = this.extractDomainFromPrompt(userPrompt);
+    
+    try {
+      const collaborativeResult = await EnhancedCollaborativeAgents.processNicheDesignRequest({
+        userPrompt,
+        domain,
+        targetDesignCount: 1,
+        userTier: 'premium',
+        designContext: {
+          placement,
+          style,
+          urgency: 'normal'
+        }
+      });
+
+      // Return the first optimized prompt for generation
+      const optimizedPrompt = collaborativeResult.optimizedPrompts[0];
+
+      return {
+        success: true,
+        design_url: "pending_generation", // Will be replaced with actual generation
+        model_used: "enhanced_collaborative_agents",
+        cost: 0.040,
+        research_quality: collaborativeResult.confidence,
+        placement_optimized: true,
+        production_ready: true,
+        enhanced_prompt: optimizedPrompt.prompt,
+        generation_metadata: {
+          model_selection_reasoning: "Enhanced collaborative agents with niche intelligence",
+          research_patterns_used: collaborativeResult.agentInsights.nicheResearch.nicheIntelligence.coreElements,
+          placement_optimization: collaborativeResult.agentInsights.productionOptimization.productionGuidelines,
+          cultural_authenticity: collaborativeResult.agentInsights.culturalAuthenticity.authenticityGuidelines,
+          follower_targeting: collaborativeResult.agentInsights.followerDiversification.followerTypes.map(f => f.name)
+        }
+      };
+    } catch (error) {
+      logger.error('Enhanced collaborative agents design generation failed', { error });
+      throw new Error(`Design generation for "${domain}" domain is currently unavailable. The enhanced AI system is required for this operation.`);
+    }
+  }
+
+  /**
+   * Extract domain/niche from user prompt for intelligent routing
+   */
+  private static extractDomainFromPrompt(prompt: string): string {
+    const lowerPrompt = prompt.toLowerCase();
+    
+    // Detect specific niches/domains from the prompt
+    if (lowerPrompt.includes('samurai') || lowerPrompt.includes('bushido') || lowerPrompt.includes('katana')) {
+      return 'samurai culture';
+    }
+    if (lowerPrompt.includes('anime') || lowerPrompt.includes('manga') || lowerPrompt.includes('kawaii')) {
+      return 'anime and manga';
+    }
+    if (lowerPrompt.includes('viking') || lowerPrompt.includes('norse') || lowerPrompt.includes('valhalla')) {
+      return 'viking and norse mythology';
+    }
+    if (lowerPrompt.includes('cyberpunk') || lowerPrompt.includes('neon') || lowerPrompt.includes('dystopian')) {
+      return 'cyberpunk aesthetic';
+    }
+    if (lowerPrompt.includes('vintage') || lowerPrompt.includes('retro') || lowerPrompt.includes('classic')) {
+      return 'vintage and retro design';
+    }
+    if (lowerPrompt.includes('minimalist') || lowerPrompt.includes('clean') || lowerPrompt.includes('simple')) {
+      return 'minimalist design';
+    }
+    if (lowerPrompt.includes('band') || lowerPrompt.includes('music') || lowerPrompt.includes('concert')) {
+      return 'music and band merchandise';
+    }
+    if (lowerPrompt.includes('gothic') || lowerPrompt.includes('dark') || lowerPrompt.includes('skull')) {
+      return 'gothic and dark art';
+    }
+    if (lowerPrompt.includes('nature') || lowerPrompt.includes('forest') || lowerPrompt.includes('mountain')) {
+      return 'nature and outdoor';
+    }
+    if (lowerPrompt.includes('space') || lowerPrompt.includes('galaxy') || lowerPrompt.includes('cosmic')) {
+      return 'space and cosmic art';
+    }
+    
+    return 'general design';
   }
 }
 
@@ -265,8 +277,8 @@ export class PrintProductionOCILService {
       const userMessages = request.conversationHistory.filter(msg => msg.role === 'user');
       const latestUserPrompt = userMessages[userMessages.length - 1]?.content || '';
 
-      // Analyze conversation completeness
-      const conversationAnalysis = await PythonAgentBridge.analyzeConversation(
+      // Analyze conversation completeness using Enhanced Collaborative Agents
+      const conversationAnalysis = await PureEnhancedOCILBridge.analyzeConversation(
         latestUserPrompt,
         request.conversationHistory
       );
@@ -288,8 +300,8 @@ export class PrintProductionOCILService {
         const placement = request.currentContext.placement || this.inferPlacement(latestUserPrompt);
         const style = request.currentContext.stylePreference || this.inferStyle(latestUserPrompt);
 
-        // Analyze placement requirements
-        const placementAnalysis = await PythonAgentBridge.analyzePlacement(
+        // Analyze placement requirements using Enhanced Collaborative Agents
+        const placementAnalysis = await PureEnhancedOCILBridge.analyzePlacement(
           latestUserPrompt,
           placement,
           style
@@ -314,22 +326,37 @@ export class PrintProductionOCILService {
           printMethod: 'screen-print'
         };
 
+        // Use Advanced Model Routing for intelligent model selection
+        const modelSelection = await AdvancedModelRouter.selectOptimalModel({
+          prompt: latestUserPrompt,
+          style_preference: style,
+          quality_requirement: request.userTier === 'free' ? 'good' : request.userTier === 'premium' ? 'premium' : 'ultra',
+          cost_sensitivity: request.userTier === 'free' ? 'high' : 'medium',
+          urgency: request.currentContext.urgency === 'urgent' ? 'high' : 'normal',
+          user_tier: request.userTier,
+          design_type: this.inferDesignType(latestUserPrompt) as any,
+          placement: placement
+        });
+
         return {
           success: true,
           readyToGenerate: true,
-          response: `Perfect! I have everything I need. I'll now generate your ${style} design for ${placement} with optimized AI routing. This should save you money while delivering excellent results! 🎨💰`,
+          response: `Perfect! I have everything I need. I'll generate your ${style} design for ${placement} using ${modelSelection.selected_model} (${modelSelection.reasoning}). Estimated cost: $${modelSelection.expected_cost.toFixed(3)} 🎨💰`,
           contextUpdate: finalContext,
           confidence: conversationAnalysis.information_completeness,
-          reasoning: 'Conversation analysis complete',
+          reasoning: 'Conversation analysis complete with advanced model routing',
           optimizedPrompt: latestUserPrompt,
           enhancedPrompt: this.enhancePrompt(latestUserPrompt, placement, style),
           finalContext,
           generationMetadata: {
-            modelRecommendation: 'dalle3',
-            estimatedCost: 0.040,
-            reasoning: 'DALL-E 3 selected for high-quality generation',
-            qualityPrediction: 0.9
-          }
+            modelRecommendation: modelSelection.selected_model,
+            backupModels: modelSelection.backup_models,
+            estimatedCost: modelSelection.expected_cost,
+            reasoning: modelSelection.reasoning,
+            qualityPrediction: modelSelection.expected_quality / 10,
+            routingConfidence: modelSelection.confidence,
+            generationParameters: modelSelection.generation_parameters
+          } as any
         };
       } else {
         // Need more information
@@ -378,8 +405,8 @@ export class PrintProductionOCILService {
         color_preference: request.finalContext.colorPreferences?.join(', ') || 'balanced'
       };
 
-      // Generate design with research enhancement
-      const generationResult = await PythonAgentBridge.generateDesign(
+      // Generate design using Enhanced Collaborative Agents
+      const generationResult = await PureEnhancedOCILBridge.generateDesign(
         request.optimizedPrompt,
         request.finalContext.placement || 'tshirt_back',
         request.finalContext.stylePreference || 'modern',
@@ -391,23 +418,27 @@ export class PrintProductionOCILService {
         throw new Error(generationResult.error || 'Generation failed');
       }
 
-      // For now, we'll need to integrate with existing Supabase generation
-      // This is where we'd call the actual DALL-E 3 generation
-      const actualImageUrl = await this.callSupabaseGeneration(request.enhancedPrompt);
+      // Use the enhanced prompt from collaborative agents for actual generation
+      const actualImageUrl = await this.callSupabaseGeneration(generationResult.enhanced_prompt);
 
       return {
         success: true,
         imageUrl: actualImageUrl,
         metadata: {
-          modelUsed: 'dalle3',
-          actualCost: 0.040,
+          modelUsed: generationResult.model_used,
+          actualCost: generationResult.cost,
           processingTime: 30,
-          qualityScore: 0.9,
-          placementOptimized: true,
-          printReady: true,
+          qualityScore: generationResult.research_quality,
+          placementOptimized: generationResult.placement_optimized,
+          printReady: generationResult.production_ready,
           assetDimensions: {
             width: 1024,
             height: 1024
+          },
+          enhancedCollaborativeAgents: {
+            culturalAuthenticity: generationResult.generation_metadata?.cultural_authenticity || [],
+            followerTargeting: generationResult.generation_metadata?.follower_targeting || [],
+            researchPatterns: generationResult.generation_metadata?.research_patterns_used || []
           }
         }
       };

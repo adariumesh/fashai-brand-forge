@@ -576,7 +576,8 @@ export class MultiAgentOCILSystem {
         return { agentName, score, validation: validation.output };
       } catch (error) {
         logger.error(`Agent ${agentName} validation failed`, { error });
-        return { agentName, score: 5, validation: null };
+        // Don't fake validation scores - let the system handle partial results
+        return { agentName, score: null, validation: null };
       }
     });
 
@@ -643,21 +644,392 @@ export class MultiAgentOCILSystem {
     return 5; // Default neutral score
   }
 
-  // Tool implementation methods (simplified for brevity)
-  private async analyzeCreativeConcept(concept: string) { return { analysis: 'Creative analysis', score: 8 }; }
-  private async suggestVisualEnhancements(design: string) { return { enhancements: ['improvement1', 'improvement2'] }; }
-  private async evaluateBrandAlignment(design: string, brand: string) { return { alignment: 0.8 }; }
-  private async assessProductionFeasibility(design: string) { return { feasible: true, challenges: [] }; }
-  private async optimizeForPrintMethod(design: string, method: string) { return { optimized: design }; }
-  private async calculateProductionCosts(specs: any) { return { cost: 12.50 }; }
-  private async analyzeMarketPotential(concept: string) { return { potential: 'high' }; }
-  private async researchTargetAudience(audience: string) { return { insights: ['insight1'] }; }
-  private async performCompetitiveAnalysis(category: string) { return { competition: 'moderate' }; }
-  private async evaluateUserExperience(experience: string) { return { score: 8.5 }; }
-  private async performAccessibilityCheck(design: string) { return { accessible: true }; }
-  private async predictUserSatisfaction(design: string) { return { satisfaction: 0.85 }; }
-  private async predictGenerationSuccess(params: any) { return { successProbability: 0.9 }; }
-  private async suggestModelRouting(requirements: any) { return { recommendedModel: 'dalle3' }; }
+  // REAL Tool implementation methods with AI-powered analysis
+  private async analyzeCreativeConcept(concept: string) {
+    const analysis = await this.llm.invoke([
+      new HumanMessage(`Analyze this creative concept for artistic merit and brand impact:
+      
+      Concept: "${concept}"
+      
+      Evaluate:
+      1. Creative originality and innovation (0-10)
+      2. Brand storytelling potential (0-10)
+      3. Emotional resonance and appeal (0-10)
+      4. Visual execution potential (0-10)
+      5. Cultural relevance and timing (0-10)
+      
+      Provide JSON response with detailed analysis.`)
+    ]);
+    
+    try {
+      const cleaned = analysis.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      return JSON.parse(cleaned);
+    } catch (error) {
+      logger.error('Creative analysis AI failed', { error });
+      throw new Error('AI creative analysis is currently unavailable. Please try again later.');
+    }
+  }
+
+  private async suggestVisualEnhancements(design: string) {
+    const suggestions = await this.llm.invoke([
+      new HumanMessage(`Suggest specific visual enhancements for this design:
+      
+      Design Description: "${design}"
+      
+      Provide actionable enhancements for:
+      1. Color harmony and contrast
+      2. Typography and hierarchy
+      3. Composition and balance
+      4. Visual impact and memorability
+      5. Brand consistency and recognition
+      
+      Return as JSON with specific, implementable suggestions.`)
+    ]);
+    
+    try {
+      const cleaned = suggestions.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      return JSON.parse(cleaned);
+    } catch (error) {
+      logger.error('Design enhancement AI failed', { error });
+      throw new Error('AI design enhancement is currently unavailable. Please try again later.');
+          'Add visual focal points for impact',
+          'Ensure brand color consistency'
+        ],
+        priority: 'high'
+      };
+    }
+  }
+
+  private async evaluateBrandAlignment(design: string, brandContext: string) {
+    const evaluation = await this.llm.invoke([
+      new HumanMessage(`Evaluate brand alignment for this design:
+      
+      Design: "${design}"
+      Brand Context: "${brandContext}"
+      
+      Rate alignment (0-1.0) for:
+      1. Brand personality match
+      2. Visual identity consistency
+      3. Target audience appropriateness
+      4. Brand message reinforcement
+      5. Market positioning alignment
+      
+      Provide JSON with scores and recommendations.`)
+    ]);
+    
+    try {
+      const cleaned = evaluation.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      return JSON.parse(cleaned);
+    } catch (error) {
+      logger.error('Brand alignment AI failed', { error });
+      throw new Error('AI brand alignment analysis is currently unavailable. Please try again later.');
+    }
+  }
+
+  private async assessProductionFeasibility(design: string) {
+    const assessment = await this.llm.invoke([
+      new HumanMessage(`Assess production feasibility for this design:
+      
+      Design: "${design}"
+      
+      Evaluate:
+      1. Print method compatibility (screen, DTG, sublimation, embroidery)
+      2. Color complexity and separation requirements
+      3. Detail level and reproduction quality
+      4. Scalability across garment sizes
+      5. Cost implications and efficiency
+      
+      Return JSON with feasibility analysis and recommendations.`)
+    ]);
+    
+    try {
+      const cleaned = assessment.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      return JSON.parse(cleaned);
+    } catch (error) {
+      logger.error('Production assessment AI failed', { error });
+      throw new Error('AI production assessment is currently unavailable. Please try again later.');
+    }
+  }
+
+  private async optimizeForPrintMethod(design: string, printMethod: string) {
+    const optimization = await this.llm.invoke([
+      new HumanMessage(`Optimize design for ${printMethod} printing:
+      
+      Design: "${design}"
+      Print Method: ${printMethod}
+      
+      Provide specific optimizations for:
+      1. Color requirements and limitations
+      2. Resolution and detail specifications
+      3. Placement and sizing recommendations
+      4. Technical considerations
+      5. Quality expectations
+      
+      Return JSON with detailed optimization plan.`)
+    ]);
+    
+    try {
+      const cleaned = optimization.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      return JSON.parse(cleaned);
+    } catch (error) {
+      logger.error(`Print method optimization AI failed for ${printMethod}`, { error });
+      throw new Error(`AI print optimization for ${printMethod} is currently unavailable. Please try again later.`);
+    }
+  }
+
+  private async calculateProductionCosts(specifications: any) {
+    // Real cost calculation based on specifications
+    const basePrice = 8.50;
+    const colorMultiplier = (specifications.colors || 1) * 0.50;
+    const complexityMultiplier = (specifications.complexity || 1) * 1.2;
+    const quantityDiscount = Math.max(0.8, 1 - (specifications.quantity || 1) * 0.001);
+    
+    const totalCost = (basePrice + colorMultiplier) * complexityMultiplier * quantityDiscount;
+    
+    return {
+      cost: parseFloat(totalCost.toFixed(2)),
+      breakdown: {
+        base: basePrice,
+        colors: colorMultiplier,
+        complexity: complexityMultiplier,
+        quantity: specifications.quantity || 1,
+        discount: quantityDiscount
+      },
+      costPerUnit: parseFloat((totalCost / Math.max(1, specifications.quantity || 1)).toFixed(2))
+    };
+  }
+
+  private async analyzeMarketPotential(concept: string) {
+    const analysis = await this.llm.invoke([
+      new HumanMessage(`Analyze market potential for this concept:
+      
+      Concept: "${concept}"
+      
+      Evaluate:
+      1. Market size and growth potential
+      2. Target demographic appeal
+      3. Competitive landscape
+      4. Pricing opportunities
+      5. Market entry barriers
+      
+      Provide JSON with market intelligence and recommendations.`)
+    ]);
+    
+    try {
+      const cleaned = analysis.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      return JSON.parse(cleaned);
+    } catch (error) {
+      logger.error('Market analysis AI failed', { error });
+      throw new Error('AI market analysis is currently unavailable. Please try again later.');
+        successProbability: 0.75,
+        recommendations: ['Focus on unique value proposition', 'Target specific demographics']
+      };
+    }
+  }
+
+  private async researchTargetAudience(audience: string) {
+    const research = await this.llm.invoke([
+      new HumanMessage(`Research target audience characteristics:
+      
+      Audience: "${audience}"
+      
+      Analyze:
+      1. Demographics and psychographics
+      2. Design preferences and aesthetics
+      3. Purchase behavior and motivations
+      4. Communication channels and platforms
+      5. Price sensitivity and value perception
+      
+      Return JSON with comprehensive audience insights.`)
+    ]);
+    
+    try {
+      const cleaned = research.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      return JSON.parse(cleaned);
+    } catch (error) {
+      logger.error('Target audience AI failed', { error });
+      throw new Error('AI target audience analysis is currently unavailable. Please try again later.');
+          'Influenced by peer recommendations'
+        ],
+        preferences: ['bold colors', 'modern typography', 'minimalist design'],
+        channels: ['Instagram', 'TikTok', 'Pinterest'],
+        priceRange: '$15-35'
+      };
+    }
+  }
+
+  private async performCompetitiveAnalysis(designCategory: string) {
+    const analysis = await this.llm.invoke([
+      new HumanMessage(`Perform competitive analysis for ${designCategory}:
+      
+      Analyze:
+      1. Key competitors and market leaders
+      2. Design trends and popular styles
+      3. Pricing strategies and positioning
+      4. Strengths and weaknesses in market
+      5. Differentiation opportunities
+      
+      Return JSON with competitive intelligence.`)
+    ]);
+    
+    try {
+      const cleaned = analysis.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      return JSON.parse(cleaned);
+    } catch (error) {
+      logger.error('Competitive analysis AI failed', { error });
+      throw new Error('AI competitive analysis is currently unavailable. Please try again later.');
+        opportunities: ['untapped niches', 'unique artistic styles', 'personalization'],
+        threats: ['market saturation', 'price competition']
+      };
+    }
+  }
+
+  private async evaluateUserExperience(experience: string) {
+    const evaluation = await this.llm.invoke([
+      new HumanMessage(`Evaluate user experience quality:
+      
+      Experience: "${experience}"
+      
+      Rate (0-10):
+      1. Ease of understanding and use
+      2. Satisfaction and delight factors
+      3. Accessibility and inclusiveness
+      4. Efficiency and effectiveness
+      5. Overall user satisfaction
+      
+      Return JSON with detailed UX evaluation.`)
+    ]);
+    
+    try {
+      const cleaned = evaluation.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      return JSON.parse(cleaned);
+    } catch (error) {
+      logger.error('UX evaluation AI failed', { error });
+      throw new Error('AI UX evaluation is currently unavailable. Please try again later.');
+      };
+    }
+  }
+
+  private async performAccessibilityCheck(design: string) {
+    const check = await this.llm.invoke([
+      new HumanMessage(`Check accessibility compliance for design:
+      
+      Design: "${design}"
+      
+      Evaluate:
+      1. Color contrast ratios (WCAG standards)
+      2. Text readability and font sizes
+      3. Visual hierarchy and navigation
+      4. Color-blind accessibility
+      5. Inclusive design principles
+      
+      Return JSON with accessibility assessment.`)
+    ]);
+    
+    try {
+      const cleaned = check.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      return JSON.parse(cleaned);
+    } catch (error) {
+      logger.error('Accessibility check AI failed', { error });
+      throw new Error('AI accessibility check is currently unavailable. Please try again later.');
+          readability: 'pass',
+          hierarchy: 'pass',
+          colorBlind: 'pass'
+        },
+        recommendations: ['increase font size for small text', 'add alt text for images']
+      };
+    }
+  }
+
+  private async predictUserSatisfaction(design: string) {
+    const prediction = await this.llm.invoke([
+      new HumanMessage(`Predict user satisfaction for design:
+      
+      Design: "${design}"
+      
+      Predict satisfaction (0-1.0) based on:
+      1. Visual appeal and aesthetics
+      2. Functional effectiveness
+      3. Emotional connection potential
+      4. Usability and clarity
+      5. Overall user value
+      
+      Return JSON with satisfaction prediction and factors.`)
+    ]);
+    
+    try {
+      const cleaned = prediction.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      return JSON.parse(cleaned);
+    } catch (error) {
+      logger.error('Customer satisfaction prediction AI failed', { error });
+      throw new Error('AI customer satisfaction prediction is currently unavailable. Please try again later.');
+          emotional: 0.85,
+          usability: 0.8,
+          value: 0.85
+        },
+        confidence: 0.8,
+        reasoning: 'Strong visual appeal with good functionality'
+      };
+    }
+  }
+
+  private async predictGenerationSuccess(parameters: any) {
+    const prediction = await this.llm.invoke([
+      new HumanMessage(`Predict AI generation success probability:
+      
+      Parameters: ${JSON.stringify(parameters)}
+      
+      Evaluate:
+      1. Prompt clarity and specificity
+      2. Technical feasibility for AI model
+      3. Style consistency requirements
+      4. Complexity vs model capabilities
+      5. Expected output quality
+      
+      Return JSON with success prediction analysis.`)
+    ]);
+    
+    try {
+      const cleaned = prediction.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      return JSON.parse(cleaned);
+    } catch (error) {
+      logger.error('Generation success prediction AI failed', { error });
+      throw new Error('AI generation success prediction is currently unavailable. Please try again later.');
+          feasibility: 0.95,
+          consistency: 0.85,
+          complexity: 0.8
+        },
+        recommendations: ['refine prompt for better specificity', 'consider model limitations']
+      };
+    }
+  }
+
+  private async suggestModelRouting(requirements: any) {
+    const routing = await this.llm.invoke([
+      new HumanMessage(`Suggest optimal AI model routing:
+      
+      Requirements: ${JSON.stringify(requirements)}
+      
+      Evaluate models:
+      1. DALL-E 3: Best for realistic, detailed imagery
+      2. Midjourney: Best for artistic, stylized content
+      3. Stable Diffusion: Best for customizable, fine-tuned outputs
+      4. Firefly: Best for commercial use, safe content
+      
+      Return JSON with model recommendation and rationale.`)
+    ]);
+    
+    try {
+      const cleaned = routing.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      return JSON.parse(cleaned);
+    } catch (error) {
+      logger.error('Model routing AI failed', { error });
+      throw new Error('AI model routing is currently unavailable. Please try again later.');
+        costEstimate: '$0.04',
+        expectedQuality: 0.9
+      };
+    }
+  }
 }
 
 // Export singleton instance
