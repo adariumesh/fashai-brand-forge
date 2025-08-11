@@ -218,6 +218,37 @@ export interface ProductionSpec {
   qualityTier: string;
 }
 
+export interface ScoredPromptVariation {
+  id: string;
+  prompt: string;
+  domainBranch: {
+    historicalPeriod: string;
+    subculture: string;
+    coreElements: string[];
+    targetFollower: string;
+    aestheticStyle: string;
+    complexity: 'simple' | 'moderate' | 'complex';
+  };
+  culturalAuthenticity: number;
+  followerAppeal: number;
+  printReadiness: number;
+  distinctiveness: number;
+  scores?: {
+    quality: number;
+    printReadiness: number;
+    culturalSensitivity: number;
+    followerAppeal: number;
+    final: number;
+  };
+  scoringWeights?: {
+    quality: number;
+    printReadiness: number;
+    culturalSensitivity: number;
+    followerAppeal: number;
+    reasoning: string;
+  };
+}
+
 export class EnhancedCollaborativeAgents {
 
   /**
@@ -667,23 +698,68 @@ Focus on creating a strategy that will generate highly distinct, culturally auth
   }
 
   /**
-   * Generate optimized design prompts from all agent insights
+   * Generate optimized design prompts with domain-driven variation count  
    */
   private static async generateOptimizedPrompts(
     request: CollaborativeAgentRequest,
     insights: AgentInsightCollection
   ): Promise<OptimizedDesignPrompt[]> {
     
-    // Create branching dimensions and combinations
-    const branchingDimensions = await NicheIntelligenceSystem.createBranchingDimensions(
+    // Calculate optimal variation count based on domain complexity using AI
+    const optimalVariationCount = await this.calculateOptimalVariationCount(
       insights.nicheResearch.nicheIntelligence,
-      request.targetDesignCount
+      insights.followerDiversification.followerTypes.length,
+      request.targetDesignCount,
+      request.domain
     );
 
-    const optimizedCombinations = await NicheIntelligenceSystem.optimizeDistinctness(
-      branchingDimensions,
-      request.targetDesignCount
+    logger.info('📊 Domain-driven variation calculation', {
+      domain: request.domain,
+      requestedCount: request.targetDesignCount,
+      optimalVariationCount,
+      followerTypes: insights.followerDiversification.followerTypes.length,
+      culturalComplexity: insights.nicheResearch.nicheIntelligence.culturalComplexity
+    });
+
+    // Generate comprehensive prompt variations based on domain depth
+    const promptVariations = await this.generateDomainDrivenVariations({
+      baseRequest: request.userPrompt,
+      domain: request.domain,
+      nicheIntelligence: insights.nicheResearch.nicheIntelligence,
+      culturalGuidelines: insights.culturalAuthenticity.authenticityGuidelines,
+      followerTypes: insights.followerDiversification.followerTypes,
+      productionSpecs: insights.productionOptimization.productionGuidelines,
+      optimalVariationCount,
+      designContext: request.designContext
+    });
+
+    // Score and rank all variations using AI-optimized weights
+    const scoredPrompts = await this.scorePromptVariations(promptVariations, {
+      nicheComplexity: insights.nicheResearch.nicheIntelligence.culturalComplexity,
+      culturalAuthenticity: insights.culturalAuthenticity.culturalSensitivity.sensitivityLevel,
+      followerCoverage: insights.followerDiversification.diversificationMatrix.coveragePercentage,
+      productionOptimization: insights.productionOptimization.costOptimization.qualityCostBalance,
+      domain: request.domain
+    });
+
+    // Calculate dynamic quality threshold
+    const qualityThreshold = await this.getQualityThreshold(
+      request.domain, 
+      insights.nicheResearch.domainExpertise ? {
+        culturalSensitivity: insights.culturalAuthenticity.culturalSensitivity.sensitivityLevel,
+        complexityLevel: insights.nicheResearch.nicheIntelligence.culturalComplexity,
+        confidence: insights.nicheResearch.confidence
+      } : undefined
     );
+
+    // Select optimal prompts based on quality and diversity
+    const selectedPrompts = await this.selectOptimalPrompts(scoredPrompts, {
+      targetCount: request.targetDesignCount,
+      qualityThreshold,
+      diversityWeight: this.getDiversityWeight(insights.nicheResearch.nicheIntelligence),
+      culturalWeight: this.getCulturalWeight(insights.culturalAuthenticity.culturalSensitivity.sensitivityLevel),
+      domain: request.domain
+    });
 
     // Generate individual prompts for each combination
     const promptGenerationTasks = optimizedCombinations.map(async (combination, index) => {
@@ -771,7 +847,1059 @@ Ensure the prompt will generate a design that is culturally authentic, appeals t
       averageDistinctness: optimizedPrompts.reduce((sum, p) => sum + p.distinctnessScore, 0) / optimizedPrompts.length
     });
 
-    return optimizedPrompts;
+    return selectedPrompts;
+  }
+
+  /**
+   * AI-powered adaptive variation count calculation
+   */
+  private static async calculateOptimalVariationCount(
+    nicheIntelligence: NicheIntelligence,
+    followerTypeCount: number,
+    targetDesignCount: number,
+    domain: string
+  ): Promise<number> {
+    try {
+      const { aiReliabilitySystem } = await import('../ai/aiReliabilitySystem');
+      
+      const variationAnalysisPrompt = `As a design variation specialist, determine the optimal number of prompt variations for the "${domain}" domain:
+
+DOMAIN INTELLIGENCE:
+- Cultural Complexity: ${nicheIntelligence.culturalComplexity}
+- Historical Periods: ${nicheIntelligence.historicalPeriods.length} (${nicheIntelligence.historicalPeriods.join(', ')})
+- Subcultures: ${nicheIntelligence.subcultures.length} 
+- Core Elements: ${nicheIntelligence.coreElements.length}
+- Follower Types: ${followerTypeCount}
+- Target Design Count: ${targetDesignCount}
+
+Calculate optimal variation count considering:
+1. **Domain Richness**: More complex domains need more variations
+2. **Cultural Depth**: Deeper cultural contexts require more exploration
+3. **Design Potential**: How many meaningful variations are possible
+4. **Quality vs Quantity**: Balance between variation count and quality
+5. **Efficiency**: Avoid redundant or low-value variations
+
+Provide analysis as JSON:
+{
+  "optimalVariationCount": [YOUR_AI_CALCULATED_NUMBER],
+  "reasoning": "Detailed explanation for this count based on domain analysis",
+  "factors": {
+    "domainRichness": [YOUR_ANALYSIS],
+    "culturalDepth": [YOUR_ANALYSIS],
+    "designPotential": [YOUR_ANALYSIS],
+    "qualityBalance": [YOUR_ANALYSIS],
+    "efficiency": [YOUR_ANALYSIS]
+  },
+  "breakdown": {
+    "baseVariations": [YOUR_CALCULATED_BASE],
+    "culturalDepthBonus": [YOUR_CALCULATED_BONUS],
+    "followerTypeBonus": [YOUR_CALCULATED_BONUS],
+    "complexityAdjustment": [YOUR_CALCULATED_ADJUSTMENT]
+  },
+  "qualityExpectation": [YOUR_PREDICTED_QUALITY],
+  "recommendedDistribution": {
+    "simple": [YOUR_CALCULATED_RATIO],
+    "moderate": [YOUR_CALCULATED_RATIO],
+    "complex": [YOUR_CALCULATED_RATIO]
+  }
+}
+
+Calculate based purely on domain characteristics and your AI analysis - no artificial limits.`;
+
+      const response = await aiReliabilitySystem.makeReliableAIRequest({
+        prompt: variationAnalysisPrompt,
+        priority: 'normal',
+        maxTokens: 1200,
+        temperature: 0.4
+      });
+
+      const analysis = JSON.parse(response.content);
+      
+      // Use pure AI determination - no hardcoded limits or mathematical overrides
+      const aiOptimalCount = analysis.optimalVariationCount;
+      
+      logger.info('🤖 Pure AI-calculated optimal variation count', {
+        domain,
+        culturalComplexity: nicheIntelligence.culturalComplexity,
+        requestedCount: targetDesignCount,
+        aiDetermined: aiOptimalCount,
+        reasoning: analysis.reasoning,
+        qualityExpectation: analysis.qualityExpectation,
+        trulyAgentic: true,
+        noHardcodedLimits: true
+      });
+
+      return aiOptimalCount;
+
+    } catch (error) {
+      logger.error('AI variation count calculation failed, using fallback', { error, domain });
+      return this.fallbackVariationCount(nicheIntelligence, followerTypeCount, targetDesignCount);
+    }
+  }
+
+  /**
+   * AI-powered calculation for optimal variation count based on domain characteristics
+   */
+  private static async aiVariationCount(
+    nicheIntelligence: NicheIntelligence,
+    followerTypeCount: number,
+    targetDesignCount: number
+  ): Promise<number> {
+    try {
+      // Use AI to calculate optimal variation count based on domain complexity
+      const variationAnalysisPrompt = `As a domain complexity analyst, calculate the optimal number of design variations for this niche:
+
+NICHE INTELLIGENCE:
+- Domain: ${nicheIntelligence.domain}
+- Cultural Complexity: ${nicheIntelligence.culturalComplexity}
+- Historical Periods: ${nicheIntelligence.historicalPeriods?.length || 0} periods
+- Subcultures: ${nicheIntelligence.subcultures?.length || 0} subcultures  
+- Core Elements: ${nicheIntelligence.coreElements?.length || 0} elements
+- Follower Types: ${followerTypeCount} types
+- Target Design Count: ${targetDesignCount}
+
+Calculate optimal variation count considering:
+1. **Domain Depth**: How many historical/cultural layers exist
+2. **Audience Diversity**: Number of distinct follower types to satisfy
+3. **Creative Potential**: How much variation the domain supports
+4. **Authenticity Requirements**: Balance between variety and cultural respect
+5. **Production Feasibility**: Practical limits for quality generation
+
+Provide analysis as JSON:
+{
+  "optimalVariationCount": 25,
+  "reasoning": "Detailed explanation of calculation methodology",
+  "domainComplexityScore": 0.85,
+  "audienceDiversityFactor": 0.75,
+  "creativePotentialScore": 0.9,
+  "authenticityConcerns": 0.8,
+  "productionFeasibility": 0.95,
+  "calculationMethod": "AI-driven domain analysis with authenticity weighting",
+  "confidenceLevel": 0.88
+}
+
+Calculate intelligently based on domain characteristics, not fixed multipliers.`;
+
+      const response = await aiReliabilitySystem.makeReliableAIRequest({
+        prompt: variationAnalysisPrompt,
+        priority: 'high',
+        maxTokens: 1500,
+        temperature: 0.2
+      });
+
+      const analysis = JSON.parse(response.content);
+      
+      logger.info('🤖 AI-powered variation count calculation', {
+        domain: nicheIntelligence.domain,
+        optimalCount: analysis.optimalVariationCount,
+        confidence: analysis.confidenceLevel,
+        reasoning: analysis.reasoning,
+        calculationMethod: analysis.calculationMethod
+      });
+
+      // Use AI-determined optimal count directly - no hardcoded limits
+      // The AI should be intelligent enough to provide reasonable values
+      const aiCalculatedCount = analysis.optimalVariationCount;
+
+      logger.info('🤖 Using pure AI-calculated variation count', {
+        aiCalculatedCount,
+        noHardcodedLimits: true,
+        reasoning: 'Trusting AI intelligence over hardcoded safety limits'
+      });
+
+      return aiCalculatedCount;
+
+    } catch (error) {
+      logger.error('AI variation count calculation failed, using intelligent fallback', { 
+        error: error instanceof Error ? error.message : String(error),
+        domain: nicheIntelligence.domain
+      });
+      
+      return this.fallbackVariationCount(nicheIntelligence, followerTypeCount, targetDesignCount);
+    }
+  }
+
+  /**
+   * Fallback variation count calculation (maintained for reliability)
+   */
+  private static fallbackVariationCount(
+    nicheIntelligence: NicheIntelligence,
+    followerTypeCount: number,
+    targetDesignCount: number
+  ): number {
+    // Intelligent fallback based on domain characteristics
+    const complexityMultipliers = {
+      low: 8,      // Simple domains
+      medium: 15,  // Moderate domains  
+      high: 25,    // Complex domains
+      ultra: 40    // Ultra-complex domains
+    };
+
+    const baseMultiplier = complexityMultipliers[nicheIntelligence.culturalComplexity] || 15;
+    
+    // Adaptive factor calculation
+    const historicalFactor = Math.min(nicheIntelligence.historicalPeriods?.length * 2.5 || 0, 15);
+    const subcultureFactor = Math.min(nicheIntelligence.subcultures?.length * 1.8 || 0, 12);  
+    const elementFactor = Math.min(nicheIntelligence.coreElements?.length * 1.2 || 0, 10);
+    const followerFactor = Math.min(followerTypeCount * 1.5, 12);
+
+    // Calculate with diminishing returns
+    const calculatedVariations = Math.min(
+      baseMultiplier + historicalFactor + subcultureFactor + elementFactor + followerFactor,
+      120 // Safety maximum for fallback
+    );
+
+    // Ensure minimum meaningful variations but not excessive
+    const optimalCount = Math.max(
+      Math.min(calculatedVariations, targetDesignCount * 4), 
+      targetDesignCount * 1.5
+    );
+
+    logger.info('🧮 Fallback variation calculation', {
+      culturalComplexity: nicheIntelligence.culturalComplexity,
+      baseMultiplier,
+      factors: { historicalFactor, subcultureFactor, elementFactor, followerFactor },
+      calculatedVariations,
+      optimalCount
+    });
+
+    return Math.round(optimalCount);
+  }
+
+  /**
+   * Generate domain-driven prompt variations
+   */
+  private static async generateDomainDrivenVariations(params: {
+    baseRequest: string;
+    domain: string;
+    nicheIntelligence: NicheIntelligence;
+    culturalGuidelines: AuthenticityGuideline[];
+    followerTypes: DetailedFollowerType[];
+    productionSpecs: ProductionGuideline[];
+    optimalVariationCount: number;
+    designContext?: any;
+  }): Promise<ScoredPromptVariation[]> {
+
+    const variationPrompt = `As a domain-driven prompt variation specialist, generate ${params.optimalVariationCount} distinct design prompt variations for the "${params.domain}" domain:
+
+BASE REQUEST: "${params.baseRequest}"
+DOMAIN CONTEXT: ${JSON.stringify(params.nicheIntelligence, null, 2)}
+
+VARIATION STRATEGY:
+- Historical periods: ${params.nicheIntelligence.historicalPeriods.join(', ')}
+- Subcultures: ${params.nicheIntelligence.subcultures.join(', ')}
+- Core elements: ${params.nicheIntelligence.coreElements.join(', ')}
+- Follower types: ${params.followerTypes.map(f => f.name).join(', ')}
+
+Generate ${params.optimalVariationCount} variations using systematic domain branching:
+{
+  "variations": [
+    {
+      "id": "var_001",
+      "prompt": "Detailed design prompt incorporating specific domain elements",
+      "domainBranch": {
+        "historicalPeriod": "Edo Period (1603-1868)",
+        "subculture": "Traditional Martial Arts",
+        "coreElements": ["Honor", "Discipline", "Artistry"],
+        "targetFollower": "Historical Enthusiasts",
+        "aestheticStyle": "Traditional ink painting",
+        "complexity": "moderate"
+      },
+      "culturalAuthenticity": 0.95,
+      "followerAppeal": 0.88,
+      "printReadiness": 0.92,
+      "distinctiveness": 0.87
+    }
+  ]
+}
+
+Ensure each variation:
+1. Explores different combinations of domain dimensions
+2. Maintains cultural authenticity and respect
+3. Appeals to specific follower types
+4. Is optimized for print production
+5. Has high distinctiveness from other variations`;
+
+    try {
+      const response = await aiReliabilitySystem.makeReliableAIRequest({
+        prompt: variationPrompt,
+        priority: 'high',
+        maxTokens: 8000,
+        temperature: 0.7
+      });
+
+      const variationData = JSON.parse(response.content);
+      return variationData.variations || [];
+
+    } catch (error) {
+      logger.error('Domain-driven variation generation failed', { error, domain: params.domain });
+      
+      // Fallback: Generate basic variations
+      return this.generateFallbackVariations(params);
+    }
+  }
+
+  /**
+   * Generate fallback variations when main system fails
+   */
+  private static generateFallbackVariations(params: {
+    baseRequest: string;
+    domain: string;
+    nicheIntelligence: NicheIntelligence;
+    followerTypes: DetailedFollowerType[];
+    optimalVariationCount: number;
+  }): ScoredPromptVariation[] {
+    
+    const fallbackVariations: ScoredPromptVariation[] = [];
+    
+    // Create systematic combinations
+    const historicalPeriods = params.nicheIntelligence.historicalPeriods;
+    const subcultures = params.nicheIntelligence.subcultures;
+    const coreElements = params.nicheIntelligence.coreElements;
+    const followerTypes = params.followerTypes;
+
+    for (let i = 0; i < params.optimalVariationCount && i < 50; i++) {
+      const historicalPeriod = historicalPeriods[i % historicalPeriods.length];
+      const subculture = subcultures[i % subcultures.length];
+      const coreElement = coreElements[i % coreElements.length];
+      const followerType = followerTypes[i % followerTypes.length];
+
+      fallbackVariations.push({
+        id: `fallback_${i + 1}`,
+        prompt: `${params.baseRequest}, ${historicalPeriod} style, ${subculture} influence, emphasizing ${coreElement}, designed for ${followerType.name}, ${followerType.complexity} complexity, culturally authentic`,
+        domainBranch: {
+          historicalPeriod,
+          subculture,
+          coreElements: [coreElement],
+          targetFollower: followerType.name,
+          aestheticStyle: followerType.visualPreferences[0] || 'traditional',
+          complexity: followerType.complexity
+        },
+        culturalAuthenticity: 0.8,
+        followerAppeal: 0.75,
+        printReadiness: 0.85,
+        distinctiveness: 0.7 + (i * 0.01) // Slight variation for ranking
+      });
+    }
+
+    logger.warn('Using fallback variation generation', { 
+      domain: params.domain, 
+      generatedCount: fallbackVariations.length 
+    });
+
+    return fallbackVariations;
+  }
+
+  /**
+   * Score prompt variations using AI-optimized domain-specific weights
+   */
+  private static async scorePromptVariations(
+    variations: ScoredPromptVariation[],
+    scoringContext: {
+      nicheComplexity: 'low' | 'medium' | 'high' | 'ultra';
+      culturalAuthenticity: 'high' | 'medium' | 'low';
+      followerCoverage: number;
+      productionOptimization: number;
+      domain?: string;
+    }
+  ): Promise<ScoredPromptVariation[]> {
+    
+    // Get AI-optimized scoring weights for this domain
+    const scoringWeights = await this.calculateOptimalScoringWeights(
+      scoringContext.domain || 'general',
+      scoringContext
+    );
+
+    return variations.map(variation => {
+      // Calculate individual component scores
+      const qualityScore = this.calculateQualityScore(variation, scoringContext);
+      const printScore = this.calculatePrintReadinessScore(variation);
+      const culturalScore = this.calculateCulturalScore(variation, scoringContext.culturalAuthenticity);
+      const followerScore = this.calculateFollowerAppealScore(variation);
+      
+      // Apply AI-optimized weights for domain-specific scoring
+      const finalScore = (
+        qualityScore * scoringWeights.quality +
+        printScore * scoringWeights.printReadiness +
+        culturalScore * scoringWeights.culturalSensitivity +
+        followerScore * scoringWeights.followerAppeal
+      );
+
+      return {
+        ...variation,
+        scores: {
+          quality: qualityScore,
+          printReadiness: printScore,
+          culturalSensitivity: culturalScore,
+          followerAppeal: followerScore,
+          final: finalScore
+        },
+        scoringWeights // Store weights for analysis
+      };
+    }).sort((a, b) => (b.scores?.final || 0) - (a.scores?.final || 0));
+  }
+
+  /**
+   * AI-powered calculation of optimal scoring weights based on domain characteristics
+   */
+  private static async calculateOptimalScoringWeights(
+    domain: string,
+    context: {
+      nicheComplexity: 'low' | 'medium' | 'high' | 'ultra';
+      culturalAuthenticity: 'high' | 'medium' | 'low';
+      followerCoverage: number;
+      productionOptimization: number;
+    }
+  ): Promise<{
+    quality: number;
+    printReadiness: number;
+    culturalSensitivity: number;
+    followerAppeal: number;
+    reasoning: string;
+  }> {
+    try {
+      const { aiReliabilitySystem } = await import('../ai/aiReliabilitySystem');
+      
+      const weightOptimizationPrompt = `As a domain-specific scoring optimization expert, determine the optimal weights for evaluating design prompt variations in the "${domain}" domain:
+
+DOMAIN CONTEXT:
+- Domain: "${domain}"
+- Niche Complexity: ${context.nicheComplexity}
+- Cultural Authenticity Level: ${context.culturalAuthenticity}
+- Follower Coverage: ${context.followerCoverage.toFixed(2)}
+- Production Optimization: ${context.productionOptimization.toFixed(2)}
+
+SCORING CRITERIA:
+1. **Quality Score** (0-1): Overall design quality, coherence, visual appeal
+2. **Print Readiness** (0-1): Production feasibility, technical specifications
+3. **Cultural Sensitivity** (0-1): Authenticity, respectful representation
+4. **Follower Appeal** (0-1): Target audience engagement potential
+
+Optimize weights considering:
+- **Cultural Domains** (Japanese, Norse, etc.): High cultural weight, authentic representation critical
+- **Commercial Domains** (Corporate, Brand): High print readiness, professional standards
+- **Artistic Domains** (Illustration, Art): High quality score, creative excellence
+- **Technical Domains** (Patterns, Graphics): Balanced approach with quality emphasis
+- **Community Domains** (Gaming, Music): High follower appeal, engagement focus
+
+Provide weight optimization as JSON:
+{
+  "quality": 0.30,
+  "printReadiness": 0.25,
+  "culturalSensitivity": 0.35,
+  "followerAppeal": 0.10,
+  "reasoning": "Detailed explanation for these weight allocations",
+  "domainType": "cultural|commercial|artistic|technical|community",
+  "primaryFocus": "What this domain prioritizes most",
+  "riskFactors": ["Factors that require special attention"],
+  "optimizationRationale": "Why these weights optimize for this domain"
+}
+
+Weights must sum to 1.0. Consider domain-specific priorities and success factors.`;
+
+      const response = await aiReliabilitySystem.makeReliableAIRequest({
+        prompt: weightOptimizationPrompt,
+        priority: 'normal',
+        maxTokens: 1200,
+        temperature: 0.3
+      });
+
+      const weightAnalysis = JSON.parse(response.content);
+      
+      // Normalize weights to ensure they sum to 1.0
+      const totalWeight = weightAnalysis.quality + weightAnalysis.printReadiness + 
+                         weightAnalysis.culturalSensitivity + weightAnalysis.followerAppeal;
+      
+      const normalizedWeights = {
+        quality: weightAnalysis.quality / totalWeight,
+        printReadiness: weightAnalysis.printReadiness / totalWeight,
+        culturalSensitivity: weightAnalysis.culturalSensitivity / totalWeight,
+        followerAppeal: weightAnalysis.followerAppeal / totalWeight,
+        reasoning: weightAnalysis.reasoning
+      };
+
+      logger.info('🎯 AI-optimized scoring weights calculated', {
+        domain,
+        weights: normalizedWeights,
+        domainType: weightAnalysis.domainType,
+        primaryFocus: weightAnalysis.primaryFocus
+      });
+
+      return normalizedWeights;
+
+    } catch (error) {
+      logger.error('AI weight optimization failed, using intelligent fallback', { error, domain });
+      return this.getFallbackScoringWeights(domain, context);
+    }
+  }
+
+  /**
+   * Intelligent fallback scoring weights based on domain analysis
+   */
+  private static getFallbackScoringWeights(
+    domain: string,
+    context: {
+      nicheComplexity: 'low' | 'medium' | 'high' | 'ultra';
+      culturalAuthenticity: 'high' | 'medium' | 'low';
+      followerCoverage: number;
+      productionOptimization: number;
+    }
+  ): {
+    quality: number;
+    printReadiness: number;
+    culturalSensitivity: number;
+    followerAppeal: number;
+    reasoning: string;
+  } {
+    
+    const lowerDomain = domain.toLowerCase();
+    let weights = { quality: 0.25, printReadiness: 0.25, culturalSensitivity: 0.25, followerAppeal: 0.25 };
+    let reasoning = 'Balanced fallback weights';
+
+    // Cultural domains - high cultural sensitivity
+    if (lowerDomain.includes('samurai') || lowerDomain.includes('japanese') || 
+        lowerDomain.includes('viking') || lowerDomain.includes('norse') ||
+        lowerDomain.includes('medieval') || context.culturalAuthenticity === 'high') {
+      weights = { quality: 0.25, printReadiness: 0.20, culturalSensitivity: 0.40, followerAppeal: 0.15 };
+      reasoning = 'Cultural domain: Prioritizing authenticity and respectful representation';
+    }
+    
+    // Commercial/Corporate domains - high print readiness
+    else if (lowerDomain.includes('corporate') || lowerDomain.includes('brand') || 
+             lowerDomain.includes('business') || lowerDomain.includes('professional')) {
+      weights = { quality: 0.30, printReadiness: 0.40, culturalSensitivity: 0.15, followerAppeal: 0.15 };
+      reasoning = 'Commercial domain: Prioritizing professional standards and production quality';
+    }
+    
+    // Artistic domains - high quality emphasis
+    else if (lowerDomain.includes('art') || lowerDomain.includes('illustration') || 
+             lowerDomain.includes('creative') || lowerDomain.includes('artistic')) {
+      weights = { quality: 0.45, printReadiness: 0.25, culturalSensitivity: 0.15, followerAppeal: 0.15 };
+      reasoning = 'Artistic domain: Prioritizing creative excellence and visual quality';
+    }
+    
+    // Community domains - high follower appeal
+    else if (lowerDomain.includes('gaming') || lowerDomain.includes('music') || 
+             lowerDomain.includes('band') || lowerDomain.includes('community')) {
+      weights = { quality: 0.25, printReadiness: 0.20, culturalSensitivity: 0.15, followerAppeal: 0.40 };
+      reasoning = 'Community domain: Prioritizing audience engagement and appeal';
+    }
+    
+    // Technical domains - balanced with quality emphasis
+    else if (lowerDomain.includes('technical') || lowerDomain.includes('pattern') || 
+             lowerDomain.includes('geometric') || context.nicheComplexity === 'low') {
+      weights = { quality: 0.35, printReadiness: 0.30, culturalSensitivity: 0.15, followerAppeal: 0.20 };
+      reasoning = 'Technical domain: Balanced approach with quality and production emphasis';
+    }
+
+    // Adjust based on complexity level
+    if (context.nicheComplexity === 'ultra' || context.nicheComplexity === 'high') {
+      weights.quality += 0.05;
+      weights.followerAppeal -= 0.05;
+      reasoning += ' (Complex domain: Increased quality emphasis)';
+    }
+
+    logger.info('🔄 Fallback scoring weights applied', {
+      domain,
+      weights,
+      reasoning,
+      culturalAuthenticity: context.culturalAuthenticity,
+      complexity: context.nicheComplexity
+    });
+
+    return { ...weights, reasoning };
+  }
+
+  /**
+   * Select optimal prompts from scored variations
+   */
+  private static async selectOptimalPrompts(
+    scoredVariations: ScoredPromptVariation[],
+    selectionCriteria: {
+      targetCount: number;
+      qualityThreshold: number;
+      diversityWeight: number;
+      culturalWeight: number;
+      domain: string;
+    }
+  ): Promise<OptimizedDesignPrompt[]> {
+    
+    const filteredVariations = scoredVariations.filter(
+      variation => (variation.scores?.final || 0) >= selectionCriteria.qualityThreshold
+    );
+
+    // Ensure diversity in selection using AI-powered similarity
+    const selectedVariations = await this.ensureDiverseSelection(
+      filteredVariations,
+      selectionCriteria.targetCount,
+      selectionCriteria.diversityWeight
+    );
+
+    return selectedVariations.slice(0, selectionCriteria.targetCount).map((variation, index) => ({
+      id: `selected_${index + 1}`,
+      prompt: variation.prompt,
+      designCombination: {
+        dimensions: variation.domainBranch,
+        complexity: variation.domainBranch.complexity,
+        followerAppeal: [variation.domainBranch.targetFollower],
+        distinctnessScore: variation.distinctiveness
+      },
+      followerTargets: [variation.domainBranch.targetFollower],
+      culturalConsiderations: [`${variation.domainBranch.historicalPeriod} authenticity`, `${variation.domainBranch.subculture} respect`],
+      productionSpecs: {
+        complexity: variation.domainBranch.complexity,
+        colorCount: variation.domainBranch.complexity === 'simple' ? 2 : variation.domainBranch.complexity === 'moderate' ? 4 : 6,
+        detailLevel: variation.domainBranch.complexity,
+        printMethod: 'screen printing',
+        qualityTier: 'professional'
+      },
+      expectedQuality: variation.scores?.final || 0.8,
+      distinctnessScore: variation.distinctiveness
+    }));
+  }
+
+  // Helper scoring methods
+  private static calculateQualityScore(variation: ScoredPromptVariation, context: any): number {
+    return (variation.culturalAuthenticity + variation.printReadiness + variation.distinctiveness) / 3;
+  }
+
+  private static calculatePrintReadinessScore(variation: ScoredPromptVariation): number {
+    return variation.printReadiness;
+  }
+
+  private static calculateCulturalScore(variation: ScoredPromptVariation, sensitivityLevel: string): number {
+    const weight = sensitivityLevel === 'high' ? 1.2 : sensitivityLevel === 'medium' ? 1.0 : 0.8;
+    return Math.min(variation.culturalAuthenticity * weight, 1.0);
+  }
+
+  private static calculateFollowerAppealScore(variation: ScoredPromptVariation): number {
+    return variation.followerAppeal;
+  }
+
+  private static async ensureDiverseSelection(
+    variations: ScoredPromptVariation[], 
+    targetCount: number, 
+    diversityWeight: number
+  ): Promise<ScoredPromptVariation[]> {
+    // AI-powered diversity selection with semantic similarity
+    const selected: ScoredPromptVariation[] = [];
+    const remaining = [...variations];
+
+    while (selected.length < targetCount && remaining.length > 0) {
+      const nextSelection = remaining.shift()!;
+      selected.push(nextSelection);
+      
+      // Remove similar variations using AI-powered similarity
+      if (diversityWeight > 0.5 && remaining.length > 0) {
+        const similarThreshold = 0.75; // Slightly lower threshold for AI similarity
+        const toRemove: number[] = [];
+        
+        // Check similarity against newly selected variation
+        for (let i = 0; i < remaining.length; i++) {
+          try {
+            const similarity = await this.calculateSimilarity(nextSelection, remaining[i]);
+            if (similarity > similarThreshold) {
+              toRemove.push(i);
+            }
+          } catch (error) {
+            // If similarity calculation fails, keep the variation
+            logger.warn('Similarity calculation failed, keeping variation', { error, index: i });
+          }
+        }
+        
+        // Remove similar variations (in reverse order to maintain indices)
+        toRemove.reverse().forEach(index => remaining.splice(index, 1));
+        
+        logger.debug('🎯 Diversity filtering', {
+          selected: selected.length,
+          remaining: remaining.length,
+          removed: toRemove.length,
+          similarityThreshold: similarThreshold
+        });
+      }
+    }
+
+    logger.info('✨ Diverse selection completed', {
+      targetCount,
+      selectedCount: selected.length,
+      diversityWeight,
+      finalDiversityRatio: selected.length / (selected.length + remaining.length)
+    });
+
+    return selected;
+  }
+
+  private static async calculateSimilarity(var1: ScoredPromptVariation, var2: ScoredPromptVariation): Promise<number> {
+    try {
+      // Use AI-powered semantic similarity analysis
+      return await this.calculateSemanticSimilarity(var1, var2);
+    } catch (error) {
+      logger.warn('Semantic similarity calculation failed, using fallback', { error });
+      return this.calculateStructuralSimilarity(var1, var2);
+    }
+  }
+
+  /**
+   * AI-powered semantic similarity calculation
+   */
+  private static async calculateSemanticSimilarity(var1: ScoredPromptVariation, var2: ScoredPromptVariation): Promise<number> {
+    const { aiReliabilitySystem } = await import('../ai/aiReliabilitySystem');
+    
+    const similarityAnalysisPrompt = `As a semantic similarity expert, analyze the similarity between these two design prompt variations:
+
+VARIATION 1:
+- Prompt: "${var1.prompt}"
+- Historical Period: ${var1.domainBranch.historicalPeriod}
+- Subculture: ${var1.domainBranch.subculture}
+- Core Elements: ${var1.domainBranch.coreElements.join(', ')}
+- Target Follower: ${var1.domainBranch.targetFollower}
+- Aesthetic Style: ${var1.domainBranch.aestheticStyle}
+- Complexity: ${var1.domainBranch.complexity}
+
+VARIATION 2:
+- Prompt: "${var2.prompt}"
+- Historical Period: ${var2.domainBranch.historicalPeriod}
+- Subculture: ${var2.domainBranch.subculture}
+- Core Elements: ${var2.domainBranch.coreElements.join(', ')}
+- Target Follower: ${var2.domainBranch.targetFollower}
+- Aesthetic Style: ${var2.domainBranch.aestheticStyle}
+- Complexity: ${var2.domainBranch.complexity}
+
+Analyze semantic similarity considering:
+1. **Prompt Meaning**: Conceptual similarity of design descriptions
+2. **Cultural Context**: Related historical/cultural elements
+3. **Visual Outcome**: Expected visual similarity of generated designs
+4. **Target Audience**: Overlap in intended audience appeal
+5. **Aesthetic Direction**: Similarity in artistic style and approach
+
+Provide similarity analysis as JSON:
+{
+  "semanticSimilarity": 0.73,
+  "reasoning": "Explanation of similarity assessment",
+  "similarities": {
+    "promptConcepts": 0.8,
+    "culturalContext": 0.6,
+    "visualOutcome": 0.9,
+    "targetAudience": 0.5,
+    "aestheticDirection": 0.7
+  },
+  "differences": ["Key differences that reduce similarity"],
+  "diversityValue": 0.27,
+  "recommendKeepBoth": true
+}
+
+Similarity range: 0.0 (completely different) to 1.0 (nearly identical).`;
+
+    const response = await aiReliabilitySystem.makeReliableAIRequest({
+      prompt: similarityAnalysisPrompt,
+      priority: 'low',
+      maxTokens: 800,
+      temperature: 0.2
+    });
+
+    const analysis = JSON.parse(response.content);
+    
+    logger.debug('🔍 Semantic similarity calculated', {
+      similarity: analysis.semanticSimilarity,
+      diversityValue: analysis.diversityValue,
+      keepBoth: analysis.recommendKeepBoth
+    });
+
+    return Math.min(Math.max(analysis.semanticSimilarity, 0), 1);
+  }
+
+  /**
+   * Enhanced structural similarity calculation (fallback)
+   */
+  private static calculateStructuralSimilarity(var1: ScoredPromptVariation, var2: ScoredPromptVariation): number {
+    const branch1 = var1.domainBranch;
+    const branch2 = var2.domainBranch;
+    
+    let totalSimilarity = 0;
+    let weightSum = 0;
+
+    // Historical period similarity (weight: 0.25)
+    const historicalSim = branch1.historicalPeriod === branch2.historicalPeriod ? 1.0 : 
+                         this.calculateHistoricalPeriodSimilarity(branch1.historicalPeriod, branch2.historicalPeriod);
+    totalSimilarity += historicalSim * 0.25;
+    weightSum += 0.25;
+
+    // Subculture similarity (weight: 0.25)
+    const subcultureSim = branch1.subculture === branch2.subculture ? 1.0 : 
+                         this.calculateSubcultureSimilarity(branch1.subculture, branch2.subculture);
+    totalSimilarity += subcultureSim * 0.25;
+    weightSum += 0.25;
+
+    // Target follower similarity (weight: 0.20)
+    const followerSim = branch1.targetFollower === branch2.targetFollower ? 1.0 : 0.0;
+    totalSimilarity += followerSim * 0.20;
+    weightSum += 0.20;
+
+    // Aesthetic style similarity (weight: 0.15)
+    const styleSim = branch1.aestheticStyle === branch2.aestheticStyle ? 1.0 : 
+                    this.calculateStyleSimilarity(branch1.aestheticStyle, branch2.aestheticStyle);
+    totalSimilarity += styleSim * 0.15;
+    weightSum += 0.15;
+
+    // Complexity similarity (weight: 0.10)
+    const complexitySim = branch1.complexity === branch2.complexity ? 1.0 : 
+                         this.calculateComplexitySimilarity(branch1.complexity, branch2.complexity);
+    totalSimilarity += complexitySim * 0.10;
+    weightSum += 0.10;
+
+    // Core elements overlap (weight: 0.05)
+    const elementOverlap = this.calculateElementOverlap(branch1.coreElements, branch2.coreElements);
+    totalSimilarity += elementOverlap * 0.05;
+    weightSum += 0.05;
+
+    const finalSimilarity = totalSimilarity / weightSum;
+
+    logger.debug('🔧 Structural similarity calculated', {
+      historicalSim,
+      subcultureSim,
+      followerSim,
+      styleSim,
+      complexitySim,
+      elementOverlap,
+      finalSimilarity
+    });
+
+    return finalSimilarity;
+  }
+
+  // Helper methods for similarity calculations
+  private static calculateHistoricalPeriodSimilarity(period1: string, period2: string): number {
+    // Simple temporal proximity - could be enhanced with historical knowledge
+    const historicalGroups = {
+      'ancient': ['ancient', 'classical', 'antiquity'],
+      'medieval': ['medieval', 'feudal', 'middle ages'],
+      'renaissance': ['renaissance', 'early modern'],
+      'modern': ['modern', 'contemporary', 'current'],
+      'edo': ['edo', 'tokugawa', 'early modern japan'],
+      'meiji': ['meiji', 'modern japan']
+    };
+
+    for (const [group, periods] of Object.entries(historicalGroups)) {
+      if (periods.some(p => period1.toLowerCase().includes(p)) && 
+          periods.some(p => period2.toLowerCase().includes(p))) {
+        return 0.7; // Related historical periods
+      }
+    }
+    return 0.0;
+  }
+
+  private static calculateSubcultureSimilarity(sub1: string, sub2: string): number {
+    // Cultural domain relationships
+    const culturalGroups = {
+      'martial': ['martial arts', 'warrior', 'samurai', 'knight'],
+      'artistic': ['traditional art', 'fine art', 'artistic', 'creative'],
+      'spiritual': ['spiritual', 'religious', 'philosophical', 'zen'],
+      'entertainment': ['gaming', 'music', 'entertainment', 'pop culture']
+    };
+
+    for (const [group, cultures] of Object.entries(culturalGroups)) {
+      if (cultures.some(c => sub1.toLowerCase().includes(c)) && 
+          cultures.some(c => sub2.toLowerCase().includes(c))) {
+        return 0.6; // Related subcultures
+      }
+    }
+    return 0.0;
+  }
+
+  private static calculateStyleSimilarity(style1: string, style2: string): number {
+    const styleGroups = {
+      'traditional': ['traditional', 'classical', 'authentic', 'historical'],
+      'modern': ['modern', 'contemporary', 'current', 'trendy'],
+      'artistic': ['artistic', 'creative', 'expressive', 'painterly'],
+      'minimalist': ['minimalist', 'clean', 'simple', 'geometric']
+    };
+
+    for (const [group, styles] of Object.entries(styleGroups)) {
+      if (styles.some(s => style1.toLowerCase().includes(s)) && 
+          styles.some(s => style2.toLowerCase().includes(s))) {
+        return 0.8; // Related styles
+      }
+    }
+    return 0.0;
+  }
+
+  private static calculateComplexitySimilarity(comp1: string, comp2: string): number {
+    const complexityOrder = ['simple', 'moderate', 'complex'];
+    const index1 = complexityOrder.indexOf(comp1);
+    const index2 = complexityOrder.indexOf(comp2);
+    
+    if (index1 === -1 || index2 === -1) return 0.0;
+    
+    const distance = Math.abs(index1 - index2);
+    return distance === 0 ? 1.0 : distance === 1 ? 0.5 : 0.0;
+  }
+
+  private static calculateElementOverlap(elements1: string[], elements2: string[]): number {
+    const set1 = new Set(elements1.map(e => e.toLowerCase()));
+    const set2 = new Set(elements2.map(e => e.toLowerCase()));
+    const intersection = new Set([...set1].filter(x => set2.has(x)));
+    const union = new Set([...set1, ...set2]);
+    
+    return union.size > 0 ? intersection.size / union.size : 0;
+  }
+
+  // Dynamic quality threshold calculation based on domain characteristics
+  private static async getQualityThreshold(domain: string, domainClassification?: any): Promise<number> {
+    try {
+      // Use AI classification metadata if available
+      if (domainClassification) {
+        const baseThreshold = this.calculateBaseThresholdFromClassification(domainClassification);
+        logger.info('🎯 Dynamic quality threshold calculated', {
+          domain,
+          culturalSensitivity: domainClassification.culturalSensitivity,
+          complexityLevel: domainClassification.complexityLevel,
+          calculatedThreshold: baseThreshold
+        });
+        return baseThreshold;
+      }
+
+      // AI-powered threshold calculation
+      const { aiReliabilitySystem } = await import('../ai/aiReliabilitySystem');
+      
+      const thresholdAnalysisPrompt = `As a quality assessment expert, determine the appropriate quality threshold for the "${domain}" domain:
+
+DOMAIN: "${domain}"
+
+Consider these factors for quality threshold determination:
+1. **Cultural Sensitivity**: Higher sensitivity requires higher thresholds
+2. **Complexity Requirements**: More complex domains need higher quality standards
+3. **Commercial Viability**: Professional use cases need higher thresholds
+4. **Authenticity Requirements**: Cultural domains need careful representation
+5. **Print Production Standards**: Technical requirements for production
+
+Provide threshold analysis as JSON:
+{
+  "recommendedThreshold": 0.82,
+  "reasoning": "Explanation for this threshold level",
+  "factors": {
+    "culturalSensitivity": 0.9,
+    "complexityRequirement": 0.8,
+    "commercialViability": 0.85,
+    "authenticityRequirement": 0.9,
+    "technicalStandards": 0.75
+  },
+  "riskLevel": "high|medium|low",
+  "adjustmentFactors": ["List of factors that influence threshold"]
+}
+
+Thresholds should range from 0.60 (low standards) to 0.95 (ultra-high standards).`;
+
+      const response = await aiReliabilitySystem.makeReliableAIRequest({
+        prompt: thresholdAnalysisPrompt,
+        priority: 'normal',
+        maxTokens: 1000,
+        temperature: 0.2
+      });
+
+      const analysis = JSON.parse(response.content);
+      
+      logger.info('🎯 AI-calculated quality threshold', {
+        domain,
+        threshold: analysis.recommendedThreshold,
+        riskLevel: analysis.riskLevel,
+        reasoning: analysis.reasoning
+      });
+
+      return Math.min(Math.max(analysis.recommendedThreshold, 0.6), 0.95);
+
+    } catch (error) {
+      logger.error('Dynamic threshold calculation failed, using fallback', { error, domain });
+      return this.getFallbackQualityThreshold(domain);
+    }
+  }
+
+  /**
+   * Calculate quality threshold from domain classification metadata
+   */
+  private static calculateBaseThresholdFromClassification(classification: any): number {
+    let baseThreshold = 0.70; // Default base
+
+    // Cultural sensitivity adjustment
+    switch (classification.culturalSensitivity) {
+      case 'high':
+        baseThreshold += 0.15;
+        break;
+      case 'medium':
+        baseThreshold += 0.05;
+        break;
+      case 'low':
+        baseThreshold += 0.0;
+        break;
+    }
+
+    // Complexity level adjustment
+    switch (classification.complexityLevel) {
+      case 'ultra':
+        baseThreshold += 0.10;
+        break;
+      case 'high':
+        baseThreshold += 0.07;
+        break;
+      case 'medium':
+        baseThreshold += 0.03;
+        break;
+      case 'low':
+        baseThreshold += 0.0;
+        break;
+    }
+
+    // Confidence adjustment - lower confidence requires higher threshold
+    if (classification.confidence < 0.8) {
+      baseThreshold += 0.05;
+    }
+
+    return Math.min(baseThreshold, 0.95);
+  }
+
+  /**
+   * Fallback quality thresholds for known domains
+   */
+  private static getFallbackQualityThreshold(domain: string): number {
+    const domainThresholds = {
+      'japanese/samurai culture': 0.85,
+      'samurai culture': 0.85,
+      'viking and norse mythology': 0.80,
+      'medieval fantasy': 0.80,
+      'anime and manga': 0.75,
+      'cyberpunk aesthetic': 0.70,
+      'minimalist design': 0.80,
+      'music and band merchandise': 0.70,
+      'gothic and dark art': 0.75,
+      'nature and outdoor': 0.70,
+      'space and cosmic art': 0.75,
+      'street and urban culture': 0.70,
+      'vintage and retro design': 0.75,
+      'general design': 0.70
+    };
+    
+    const lowerDomain = domain.toLowerCase();
+    return domainThresholds[lowerDomain as keyof typeof domainThresholds] || 0.75;
+  }
+
+  private static getDiversityWeight(nicheIntelligence: NicheIntelligence): number {
+    const complexityWeights = {
+      low: 0.3,
+      medium: 0.5,
+      high: 0.7,
+      ultra: 0.9
+    };
+    
+    return complexityWeights[nicheIntelligence.culturalComplexity] || 0.5;
+  }
+
+  private static getCulturalWeight(sensitivityLevel: string): number {
+    const weights = {
+      high: 0.9,
+      medium: 0.7,
+      low: 0.5
+    };
+    
+    return weights[sensitivityLevel as keyof typeof weights] || 0.7;
   }
 
   /**

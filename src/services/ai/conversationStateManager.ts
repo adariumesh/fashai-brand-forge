@@ -116,10 +116,20 @@ export class ConversationStateManager {
   private emotionDetector: RunnableSequence;
   
   constructor() {
+    // Get API key from environment - handle both Vite and Node environments
+    const apiKey = import.meta.env?.VITE_OPENAI_API_KEY || 
+                   process.env.VITE_OPENAI_API_KEY || 
+                   process.env.OPENAI_API_KEY;
+    
+    if (!apiKey) {
+      console.warn('OpenAI API key not found - conversation state manager will work with limited functionality');
+    }
+    
     this.llm = new ChatOpenAI({
       modelName: 'gpt-4-1106-preview',
       temperature: 0.4, // Balanced for conversation analysis
       maxTokens: 1500,
+      apiKey: apiKey,
     });
     
     this.initializeAnalysisChains();

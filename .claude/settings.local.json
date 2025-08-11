@@ -101,7 +101,8 @@
       "Bash(open clear-database.html)",
       "Bash(python:*)",
       "Bash(pip install:*)",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "Bash(echo $SHELL)"
     ],
     "deny": []
   }

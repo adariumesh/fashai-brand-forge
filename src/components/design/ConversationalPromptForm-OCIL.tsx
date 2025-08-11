@@ -19,7 +19,20 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { logger } from '@/utils/logger';
-import { printProductionOCIL, generateSessionId, type ConversationContext } from '@/services/ocil/printProductionOCIL';
+import { conversationalBridge, type ChatMessage as BridgeMessage } from '@/services/conversationalBridge';
+
+// Simple session ID generator
+const generateSessionId = () => `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+// Simple conversation context type
+interface ConversationContext {
+  designType?: string;
+  style?: string;
+  colors?: string[];
+  placement?: string;
+  theme?: string;
+  rawDescription?: string;
+}
 
 interface ChatMessage {
   id: string;
@@ -101,7 +114,7 @@ export const ConversationalPromptForm = ({ onOCILComplete, user }: Conversationa
     setMessages([initialMessage]);
   }, [conversationId]);
 
-  // Handle conversation with Print-Production OCIL
+  // Handle conversation with the bridge
   const handleConversation = async (userMessage: string) => {
     if (!userMessage.trim()) return;
 
@@ -118,69 +131,40 @@ export const ConversationalPromptForm = ({ onOCILComplete, user }: Conversationa
     setIsConversing(true);
 
     try {
-      // Call Print-Production OCIL conversation service
-      logger.info('Initiating Print-Production OCIL conversation', {
-        messageCount: messages.length + 1,
-        userId: user?.id,
-        sessionId,
-        contextKeys: Object.keys(conversationContext)
-      });
-      
-      const conversationHistory = [...messages, userMsg].map(msg => ({
+      // Convert to bridge format
+      const conversationHistory: BridgeMessage[] = [...messages, userMsg].map(msg => ({
         role: msg.role,
         content: msg.content
       }));
 
-      const data = await printProductionOCIL.processConversation({
-        conversationHistory,
-        currentContext: conversationContext,
-        userId: user?.id,
-        userTier: user ? 'premium' : 'free',
-        sessionId
-      });
-
-      logger.info('Print-Production OCIL conversation response received', {
-        success: data.success,
-        readyToGenerate: data.readyToGenerate,
-        confidence: data.confidence,
-        contextUpdate: !!data.contextUpdate
-      });
+      // Call conversational bridge
+      const result = await conversationalBridge.processConversation(conversationHistory);
 
       // Add AI response
       const aiMsg: ChatMessage = {
         id: `ai-${Date.now()}`,
         role: 'assistant',
-        content: data.response || "I understand. Let me ask you another question to perfect your design...",
+        content: result.response,
         timestamp: new Date(),
         metadata: {
-          contextGathered: data.contextUpdate || {},
-          analysisComplete: data.readyToGenerate || false,
-          confidenceScore: data.confidence || 0.5
+          contextGathered: result.extractedContext || {},
+          analysisComplete: result.conversationComplete,
+          confidenceScore: result.conversationComplete ? 0.9 : 0.5
         }
       };
 
       setMessages(prev => [...prev, aiMsg]);
 
-      // Update simple cost tracking
+      // Update cost tracking
       setCurrentCosts({
-        conversation: 0.001 * (messages.length + 2), // Simple estimation
+        conversation: 0.001 * (messages.length + 2),
         total: 0.001 * (messages.length + 2),
-        projected: 0.001 * (messages.length + 2) + 0.04 // Add estimated generation cost
+        projected: 0.001 * (messages.length + 2) + 0.04
       });
 
-      // Update conversation context
-      if (data.contextUpdate) {
-        setConversationContext(prev => ({ ...prev, ...data.contextUpdate }));
-      }
-
-      // Check if ready to generate
-      if (data.readyToGenerate && data.optimizedPrompt && data.finalContext) {
-        logger.business('OCIL conversation completed - ready for generation', {
-          optimizedPrompt: data.optimizedPrompt,
-          designType: data.finalContext.designType,
-          placement: data.finalContext.placement,
-          confidence: data.confidence
-        });
+      // If conversation complete, trigger agentic system
+      if (result.readyForAgentic && result.extractedContext) {
+        logger.info('🤖 Conversation complete, triggering agentic system', result.extractedContext);
         
         setConversationStage('ready');
         
@@ -188,10 +172,10 @@ export const ConversationalPromptForm = ({ onOCILComplete, user }: Conversationa
         const completionMsg: ChatMessage = {
           id: `completion-${Date.now()}`,
           role: 'assistant',
-          content: `Perfect! I have everything I need. I'll now generate your print-optimized ${data.finalContext?.designType} for ${data.finalContext?.placement}. This design will be optimized for production quality! 🎨⚡`,
+          content: `Great! Now I'll use our advanced AI system to create multiple optimized design concepts for you. This may take a moment... 🤖✨`,
           timestamp: new Date(),
           metadata: {
-            contextGathered: data.finalContext,
+            contextGathered: result.extractedContext,
             analysisComplete: true,
             confidenceScore: 1.0
           }
@@ -199,115 +183,102 @@ export const ConversationalPromptForm = ({ onOCILComplete, user }: Conversationa
         
         setMessages(prev => [...prev, completionMsg]);
         
-        // Auto-trigger generation after brief delay
+        // Trigger agentic system
         setTimeout(() => {
-          handleOCILGeneration(data.optimizedPrompt, data.enhancedPrompt, data.finalContext, data.generationMetadata);
+          handleAgenticGeneration(result.extractedContext);
         }, 2000);
       } else {
         setConversationStage('gathering');
       }
 
     } catch (error) {
-      logger.error('OCIL conversation failed', {
-        error: error instanceof Error ? error.message : String(error),
-        userId: user?.id,
-        sessionId,
-        messageCount: messages.length
-      });
+      logger.error('Conversation bridge failed', error);
       
-      // Add intelligent error recovery message
       const errorMsg: ChatMessage = {
         id: `error-${Date.now()}`,
         role: 'assistant',
-        content: "I'm experiencing a temporary connection issue. Let me help you directly! Please describe your design idea in detail, including: what type of design you want, the style you prefer, and where you'd like it placed on the garment. I can still generate great results for you!",
+        content: "I'm having trouble right now. Could you describe your design idea again?",
         timestamp: new Date()
       };
       
       setMessages(prev => [...prev, errorMsg]);
       setConversationStage('gathering');
-      toast.error('OCIL service unavailable - providing direct assistance');
+      toast.error('Connection issue - please try again');
     } finally {
       setIsConversing(false);
     }
   };
 
-  // Handle Print-Production OCIL generation with intelligent routing
-  const handleOCILGeneration = async (
-    optimizedPrompt: string, 
-    enhancedPrompt?: string, 
-    context?: ConversationContext, 
-    generationMetadata?: any
-  ) => {
+  // Handle agentic system generation
+  const handleAgenticGeneration = async (extractedContext: any) => {
     setIsGenerating(true);
     setConversationStage('generating');
 
     try {
-      logger.business('Starting OCIL generation', {
-        optimizedPrompt,
-        designType: context?.designType,
-        placement: context?.placement,
-        modelRecommendation: generationMetadata?.modelRecommendation,
-        userId: user?.id,
-        sessionId
+      logger.info('🤖 Starting agentic system generation', extractedContext);
+
+      // Call your agentic system through the bridge
+      const result = await conversationalBridge.triggerAgenticSystem(
+        extractedContext,
+        user ? 'premium' : 'free'
+      );
+
+      logger.info('✅ Agentic system completed', {
+        promptsGenerated: result.optimizedPrompts?.length,
+        confidence: result.confidence
       });
 
-      const result = await printProductionOCIL.processGeneration({
-        optimizedPrompt,
-        enhancedPrompt: enhancedPrompt || optimizedPrompt,
-        finalContext: context as ConversationContext,
-        generationMetadata: {
-          modelRecommendation: generationMetadata?.modelRecommendation || 'dalle3',
-          userId: user?.id,
-          userTier: user ? 'premium' : 'free'
-        },
-        sessionId
-      });
-
-      logger.business('OCIL generation completed successfully', {
-        modelUsed: result.metadata.modelUsed,
-        actualCost: result.metadata.actualCost,
-        processingTime: result.metadata.processingTime,
-        placementOptimized: result.metadata.placementOptimized,
-        printReady: result.metadata.printReady
-      });
-
-      if (result.success && result.imageUrl) {
-        // Track final generation cost for development
-        const modelUsed = result.metadata.modelUsed === 'sd3' ? 'huggingface-sd3' : 'openai-dalle3';
+      if (result.success && result.optimizedPrompts?.length > 0) {
+        // Use the first optimized prompt for now (you could present all prompts for selection)
+        const firstPrompt = result.optimizedPrompts[0];
         
-        // Success - call parent callback with Print-Production OCIL data
-        onOCILComplete(
-          optimizedPrompt,
-          enhancedPrompt || optimizedPrompt,
-          context as ConversationContext,
-          result.imageUrl,
-          {
-            modelUsed: result.metadata.modelUsed,
-            costSavings: generationMetadata?.estimatedCost ? generationMetadata.estimatedCost - result.metadata.actualCost : 0,
-            reasoning: generationMetadata?.reasoning || 'Print-Production OCIL routing applied',
-            conversationLength: messages.length,
-            totalCost: result.metadata.actualCost,
-            savingsPercentage: Math.round((1 - result.metadata.actualCost / 0.04) * 100), // vs baseline DALL-E 3
-            conversationCost: currentCosts.conversation,
-            totalConversationCost: currentCosts.conversation + result.metadata.actualCost,
-            // Additional Print-Production OCIL metadata
-            processingTime: result.metadata.processingTime,
-            qualityScore: result.metadata.qualityScore,
-            placementOptimized: result.metadata.placementOptimized,
-            printReady: result.metadata.printReady,
-            assetDimensions: result.metadata.assetDimensions
-          }
-        );
+        // Generate the actual image using the optimized prompt
+        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+        const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+        
+        const imageResult = await fetch(`${supabaseUrl}/functions/v1/quick-generate`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${supabaseKey}`
+          },
+          body: JSON.stringify({
+            prompt: firstPrompt.prompt,
+            enhanced_mode: true,
+            user_id: user?.id
+          })
+        });
+
+        const imageData = await imageResult.json();
+        
+        if (imageData.success && imageData.asset_url) {
+          // Success - call parent callback
+          onOCILComplete(
+            firstPrompt.prompt,
+            firstPrompt.prompt,
+            extractedContext,
+            imageData.asset_url,
+            {
+              agenticResult: result,
+              conversationLength: messages.length,
+              totalCost: imageData.cost || 0.04,
+              conversationCost: currentCosts.conversation,
+              promptsGenerated: result.optimizedPrompts.length,
+              selectedPrompt: firstPrompt
+            }
+          );
+        } else {
+          throw new Error(imageData.error || 'Image generation failed');
+        }
       } else {
-        throw new Error(result.error || 'Print-Production OCIL generation failed');
+        throw new Error(result.error || 'Agentic system failed');
       }
 
     } catch (error) {
-      logger.error('Print-Production OCIL generation failed', {
+      logger.error('Agentic generation failed', {
         error: error instanceof Error ? error.message : String(error),
         userId: user?.id,
-        sessionId,
-        optimizedPrompt
+        extractedContext
       });
       toast.error(`Generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
       
@@ -315,23 +286,12 @@ export const ConversationalPromptForm = ({ onOCILComplete, user }: Conversationa
       const failureMsg: ChatMessage = {
         id: `failure-${Date.now()}`,
         role: 'assistant',
-        content: "I encountered an issue generating your design. This might be due to a temporary service issue. Would you like to try again with a slightly different description, or would you prefer to use our simple design generator instead?",
+        content: "I encountered an issue generating your design. Would you like to try again with a different description?",
         timestamp: new Date()
       };
       
       setMessages(prev => [...prev, failureMsg]);
       setConversationStage('gathering');
-      
-      // Add recovery button or options
-      setTimeout(() => {
-        const recoveryMsg: ChatMessage = {
-          id: `recovery-${Date.now()}`,
-          role: 'assistant',
-          content: "💡 **Recovery Options:**\n• Try rewording your design request\n• Simplify the description\n• Or click here to use the simple design generator: [Switch to Simple Mode]",
-          timestamp: new Date()
-        };
-        setMessages(prev => [...prev, recoveryMsg]);
-      }, 2000);
     } finally {
       setIsGenerating(false);
     }

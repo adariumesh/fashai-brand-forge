@@ -229,26 +229,50 @@ export class AIReliabilitySystem {
     
     for (let attempt = 0; attempt <= this.retryConfig.maxRetries; attempt++) {
       try {
-        const llm = new ChatOpenAI({
-          modelName: provider.model,
-          temperature: request.temperature || 0.3,
-          maxTokens: request.maxTokens || 2000,
-          apiKey: process.env.VITE_OPENAI_API_KEY,
-          timeout: 30000 // 30 second timeout
-        });
+        // Use Supabase Edge Function instead of direct OpenAI API call
+        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+        const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+        
+        if (!supabaseUrl || !supabaseKey) {
+          throw new Error('Supabase configuration missing');
+        }
 
         const startTime = Date.now();
-        const result = await llm.invoke([new HumanMessage(request.prompt)]);
+        const response = await fetch(`${supabaseUrl}/functions/v1/ai-chat-request`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${supabaseKey}`
+          },
+          body: JSON.stringify({
+            model: provider.model,
+            prompt: request.prompt,
+            maxTokens: request.maxTokens || 2000,
+            temperature: request.temperature || 0.3,
+            provider: provider.name
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`AI request failed: ${response.status} ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        
+        if (!data.success) {
+          throw new Error(data.error || 'AI request failed');
+        }
+
         const responseTime = Date.now() - startTime;
 
         // Estimate cost (simplified)
-        const estimatedCost = (request.prompt.length + result.content.length) * provider.costPerToken;
+        const estimatedCost = (request.prompt.length + data.content.length) * provider.costPerToken;
 
         // Calculate confidence based on response quality
-        const confidence = this.calculateResponseConfidence(result.content, request);
+        const confidence = this.calculateResponseConfidence(data.content, request);
 
         return {
-          content: result.content,
+          content: data.content,
           cost: estimatedCost,
           confidence,
           responseTime
@@ -417,6 +441,12 @@ export class AIReliabilitySystem {
   }
 
   private startHealthMonitoring(): void {
+    // Skip health monitoring in browser environments to avoid Node.js-specific issues
+    if (typeof window !== 'undefined') {
+      logger.info('🔍 AI health monitoring skipped in browser environment');
+      return;
+    }
+    
     this.healthCheckInterval = setInterval(() => {
       this.performHealthChecks();
     }, 30000); // Check every 30 seconds

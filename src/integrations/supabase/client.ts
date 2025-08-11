@@ -48,7 +48,6 @@ if (typeof window !== 'undefined') {
                           window.location.hostname.includes('preview') ||
                           window.location.hostname.includes('staging') ||
                           window.location.protocol === 'file:' ||
-                          (window.location.hostname === 'localhost' && window.location.port !== '8080') ||
                           window.location.hostname.includes('netlify') ||
                           window.location.hostname.includes('vercel');
   

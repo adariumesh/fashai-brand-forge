@@ -48,17 +48,28 @@ export class RealWebResearch {
   private initialized = false;
 
   constructor() {
-    // Initialize Google Search API
-    const serpApiKey = process.env.SERPAPI_KEY || import.meta.env?.VITE_SERPAPI_KEY;
+    // Initialize Google Search API with multiple environment variable options
+    const serpApiKey = process.env.SERPAPI_KEY || 
+                      import.meta.env?.VITE_SERPAPI_KEY || 
+                      import.meta.env?.SERPAPI_KEY;
     
     if (serpApiKey) {
       this.googleSearch = new GoogleSearch(serpApiKey);
+      logger.info('🔍 Google Search API initialized with real key');
     } else {
-      logger.warn('SERPAPI_KEY not found - Google search will be simulated');
+      logger.warn('🚨 SERPAPI_KEY not found - Google search will be simulated for development');
+      logger.info('💡 To enable real web research, set SERPAPI_KEY environment variable');
     }
 
-    // Initialize GPT for research synthesis
-    const apiKey = import.meta.env?.VITE_OPENAI_API_KEY || process.env.VITE_OPENAI_API_KEY;
+    // Initialize GPT for research synthesis with multiple environment variable options
+    const apiKey = process.env.OPENAI_API_KEY || 
+                   import.meta.env?.VITE_OPENAI_API_KEY || 
+                   process.env.VITE_OPENAI_API_KEY;
+    
+    if (!apiKey) {
+      throw new Error('OPENAI_API_KEY is required for web research synthesis');
+    }
+    
     this.llm = new ChatOpenAI({
       modelName: 'gpt-4-1106-preview',
       temperature: 0.3,

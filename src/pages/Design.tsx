@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Header } from '@/components/layout/Header';
-import { SimplePromptForm } from '@/components/design/SimplePromptForm';
+import { SimpleConversationalTest } from '@/components/design/SimpleConversationalTest';
 import { GenerationErrorBoundary } from '@/components/ui/AIErrorBoundary';
 import { imageStorageService } from '@/lib/imageStorageService';
 import { Button } from '@/components/ui/button';
@@ -55,21 +55,35 @@ const Design = () => {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Handle AI generation completion
-  const handleAssetGeneration = (prompt: string, imageUrl?: string) => {
+  // Handle OCIL conversation completion and generation
+  const handleOCILComplete = (
+    originalPrompt: string,
+    enhancedPrompt: string,
+    context: any,
+    imageUrl?: string,
+    metadata?: any
+  ) => {
     if (!imageUrl) {
-      toast.error('Asset generation failed');
+      toast.error('OCIL generation failed');
       return;
     }
 
-    logger.business('Simple design asset generated', {
-      prompt,
+    logger.business('OCIL conversational design generated', {
+      originalPrompt,
+      enhancedPrompt,
+      context,
       imageUrl,
+      metadata,
       userId: user?.id,
       timestamp: new Date().toISOString()
     });
-    setGeneratedAsset({ imageUrl, prompt });
-    toast.success('Design asset created! Now save it to your gallery.');
+    
+    setGeneratedAsset({ 
+      imageUrl, 
+      prompt: enhancedPrompt || originalPrompt 
+    });
+    
+    toast.success('🤖 OCIL conversation completed! Design asset created with enhanced context.');
   };
 
   // Save asset to gallery/library with background removal
@@ -206,24 +220,17 @@ const Design = () => {
         {/* Page Header */}
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-promptheos-charcoal mb-2">
-            Generate Design Assets
+            🤖 Conversational AI Design Studio
           </h1>
           <p className="text-promptheos-muted-blue">
-            Create transparent design assets that you can layer on product templates
+            Chat with our intelligent OCIL assistant to create production-ready design assets with enhanced context understanding
           </p>
         </div>
 
-        {/* Generation Form */}
-        {!generatedAsset && (
-          <div className="mb-8">
-            <GenerationErrorBoundary>
-              <SimplePromptForm 
-                onSubmit={handleAssetGeneration}
-                showSuccessFlow={false}
-              />
-            </GenerationErrorBoundary>
-          </div>
-        )}
+        {/* Simple Conversational Test */}
+        <div className="mb-8">
+          <SimpleConversationalTest />
+        </div>
 
         {/* Generated Asset Display */}
         {generatedAsset && (

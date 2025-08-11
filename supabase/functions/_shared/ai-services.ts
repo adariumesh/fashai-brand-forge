@@ -31,7 +31,7 @@ export class AIImageService {
     width: 1024,
     height: 1024,
     quality: 'hd' as const,
-    timeout: 30000
+    timeout: 300000 // 5 minutes - realistic for AI generation
   }
 
   /**
