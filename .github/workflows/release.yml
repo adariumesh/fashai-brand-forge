@@ -23,7 +23,7 @@ jobs:
       is-prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - name: 📥 Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -90,7 +90,7 @@ jobs:
     needs: validate-release
     steps:
       - name: 📥 Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -192,7 +192,7 @@ jobs:
     environment: production
     steps:
       - name: 📥 Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: ⚡ Setup Node.js
         uses: actions/setup-node@v4
