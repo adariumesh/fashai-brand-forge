@@ -86,7 +86,7 @@ jobs:
           exit 1
 
       - name: 📤 Upload bundle report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: bundle-analysis-report
           path: bundle-report.txt
@@ -173,7 +173,7 @@ jobs:
           echo "Sub-3-second load times are mandatory for impulse buying psychology"
 
       - name: 📤 Upload Lighthouse reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: lighthouse-reports
           path: |
@@ -215,7 +215,7 @@ jobs:
           fi
 
       - name: 📤 Upload RUM status
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: rum-status-report
           path: rum-status.txt
@@ -249,7 +249,7 @@ jobs:
           echo "💡 Recommendation: Set up baseline storage for regression detection" >> regression-report.txt
 
       - name: 📤 Upload regression analysis
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: performance-regression-report
           path: regression-report.txt
@@ -299,7 +299,7 @@ jobs:
           echo "✅ Performance monitoring for business metrics" >> performance-dashboard.md
 
       - name: 📤 Upload performance dashboard
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: performance-dashboard
           path: performance-dashboard.md
